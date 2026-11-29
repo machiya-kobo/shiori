@@ -293,7 +293,7 @@ test("off Apple only: the scene at 15 fps and the glass without a blur while it 
   const apple = /\/Mac\|iPhone\|iPad\|iPod\/\.test\(\(typeof navigator === (?:'object'|"object") && navigator\.platform\) \|\| (?:''|"")\)/;
   assert.match(BG_JS, new RegExp('const SCENE_MS = ' + apple.source + ' \\? 33 : 66;'));
   assert.match(BG_JS, /if \(t - last < SCENE_MS\) return;/);
-  assert.match(BG_JS, /function rainLoop\(t\) \{\s+R\.raf = requestAnimationFrame\(rainLoop\);\s+if \(t - R\.last < 33\) return;/, 'the rain keeps 30 fps');
+  assert.match(BG_JS, /function rainLoop\(t\) \{\s+R\.raf = RAF\(rainLoop\);\s+if \(t - R\.last < 33\) return;/, 'the rain keeps 30 fps');
   assert.match(CONTROLLER, new RegExp('const APPLE = ' + apple.source + ';'));
   assert.match(CONTROLLER, /root\.classList\.toggle\('bg-lite', on && !APPLE\);/);
   for (const platform of ['MacIntel', 'iPhone', 'iPad', 'MacPPC']) assert.ok(/Mac|iPhone|iPad|iPod/.test(platform), platform);
@@ -303,3 +303,111 @@ test("off Apple only: the scene at 15 fps and the glass without a blur while it 
     for (const [sel] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[^{}]*bg-moving[^{]*\{/g)) assert.match(sel, /html\.bg-lite\.bg-moving/, sel.trim());
   }
 });
+
+// ---- bg.js in a worker (OffscreenCanvas): the page only posts messages; the drawing is the same file's ----------
+// A 2D context that takes every call, so the scenes can be drawn with no real canvas.
+function fakeCtx(calls) {
+  const grad = { addColorStop() {} };
+  return new Proxy({}, {
+    get: (t, k) => (k in t ? t[k] : k === 'measureText' ? () => ({ width: 10 }) : /^create/.test(String(k)) ? () => grad
+      : () => { if (calls) calls.n++; }),
+    set: (t, k, v) => ((t[k] = v), true),
+  });
+}
+
+test('the page hands #bg and #rainfx to a worker running bg.js itself, and draws on its own if the worker fails', () => {
+  const els = [], workers = [], drawn = { n: 0 };
+  const canvas = (id) => ({
+    id, clientWidth: 400, clientHeight: 800, transferred: false, contexts: 0,
+    setAttribute() {}, remove() { els.splice(els.indexOf(this), 1); },
+    getContext() { this.contexts++; return fakeCtx(drawn); },
+    transferControlToOffscreen() { this.transferred = true; return { from: this.id }; },
+  });
+  const doc = {
+    hidden: false, currentScript: { src: 'https://shiori.example/_shiori/bg.js?v=abc' },
+    createElement: () => canvas(''),
+    getElementById: (id) => els.find((e) => e.id === id) || null,
+    addEventListener() {},
+    body: { prepend: (c) => els.unshift(c) },
+  };
+  class FakeWorker {
+    constructor(src) { Object.assign(this, { src, posted: [], dead: false }); workers.push(this); }
+    postMessage(m, transfer) { this.posted.push({ m, transfer }); }
+    terminate() { this.dead = true; }
+  }
+  const window = {
+    document: doc, Worker: FakeWorker, OffscreenCanvas: function () {}, HTMLCanvasElement: { prototype: { transferControlToOffscreen() {} } },
+    matchMedia: () => ({ matches: false }), requestAnimationFrame: () => 1, cancelAnimationFrame() {}, setTimeout, clearTimeout,
+    addEventListener() {}, innerWidth: 400, innerHeight: 800, screen: { height: 800 }, devicePixelRatio: 2, performance,
+    navigator: { platform: 'iPhone' },
+  };
+  window.window = window;
+  vm.runInNewContext(BG_JS, window);
+  window.annaiBg.start('alley', ['shiori']);
+  window.annaiBg.rain(true);
+  assert.equal(workers.length, 1, 'one worker for the scene and the rain');
+  const w = workers[0];
+  assert.equal(w.src, 'https://shiori.example/_shiori/bg.js?v=abc', 'the worker is bg.js itself, with its build stamp');
+  const scene = w.posted.find((p) => p.m.t === 'scene'), rain = w.posted.find((p) => p.m.t === 'rain');
+  assert.deepEqual(plain({ ...scene.m, cnv: undefined }), { t: 'scene', sc: 'alley', words: ['shiori'], still: false, hidden: false, w: 400, h: 800, dp: 2 });
+  assert.deepEqual(plain(scene.transfer), [{ from: 'bg' }], 'the canvas is transferred, not copied');
+  assert.equal(rain.m.h, 800);
+  assert.ok(els.every((e) => e.transferred && e.contexts === 0), 'the page draws nothing itself');
+  // The worker fails: it goes, and the page draws on fresh canvases (a transferred one can't be drawn on again).
+  w.onmessage({ data: { t: 'fail', e: 'x' } });
+  assert.ok(w.dead);
+  assert.deepEqual(els.map((e) => e.id).sort(), ['bg', 'rainfx']);
+  assert.ok(els.every((e) => !e.transferred && e.contexts === 1), 'fresh canvases, drawn on the page');
+  assert.ok(drawn.n > 0);
+  assert.equal(workers.length, 1, 'no second worker after a failure');
+});
+
+test('without OffscreenCanvas the page draws as before, and no worker is made', () => {
+  const els = [];
+  let made = 0;
+  const doc = {
+    hidden: false, currentScript: { src: 'https://shiori.example/_shiori/bg.js' },
+    createElement: () => ({ id: '', clientWidth: 400, clientHeight: 800, setAttribute() {}, remove() { els.splice(els.indexOf(this), 1); }, getContext: () => fakeCtx() }),
+    getElementById: (id) => els.find((e) => e.id === id) || null, addEventListener() {}, body: { prepend: (c) => els.unshift(c) },
+  };
+  const window = { document: doc, Worker: function () { made++; }, matchMedia: () => ({ matches: false }), requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {}, setTimeout, clearTimeout, addEventListener() {}, innerWidth: 400, innerHeight: 800, screen: { height: 800 },
+    devicePixelRatio: 3, performance, navigator: { platform: 'Linux x86_64' } };
+  window.window = window;
+  vm.runInNewContext(BG_JS, window);
+  window.annaiBg.start('city', []);
+  assert.equal(made, 0);
+  assert.equal(els[0].width, 600, 'device pixels capped at 1.5');
+});
+
+test('in the worker every scene and the rain draw on an OffscreenCanvas, pause while hidden, and still draws once', () => {
+  const sent = [];
+  let frames = 0;
+  class OffscreenCanvas { constructor(w, h) { this.width = w; this.height = h; } getContext() { return fakeCtx(); } }
+  const self = { OffscreenCanvas, postMessage: (m) => sent.push(m), navigator: { platform: 'iPhone' }, performance, setTimeout, clearTimeout,
+    requestAnimationFrame: () => (frames++, frames), cancelAnimationFrame() {} };
+  self.self = self;
+  vm.runInNewContext(BG_JS, self);
+  assert.equal(typeof self.onmessage, 'function');
+  assert.equal(self.annaiBg, undefined, 'the worker has no page API');
+  for (const sc of engineScenes()) {
+    const cnv = new OffscreenCanvas(1, 1);
+    self.onmessage({ data: { t: 'scene', cnv, sc, words: ['shiori', 'notes'], still: false, hidden: false, w: 400, h: 800, dp: 2 } });
+    assert.deepEqual([cnv.width, cnv.height], [600, 1200], sc);
+  }
+  self.onmessage({ data: { t: 'rain', cnv: new OffscreenCanvas(1, 1), still: false, hidden: false, w: 400, h: 800, dp: 2 } });
+  self.onmessage({ data: { t: 'size', which: 'scene', w: 500, h: 800, dp: 2 } });
+  assert.deepEqual(sent, [], 'no scene failed');
+  const before = frames;
+  self.onmessage({ data: { t: 'hidden', v: true } });
+  assert.equal(frames, before, 'hidden: no frames asked for');
+  self.onmessage({ data: { t: 'hidden', v: false } });
+  assert.equal(frames, before + 2, 'back: the scene and the rain go on');
+  self.onmessage({ data: { t: 'stopScene' } });
+  self.onmessage({ data: { t: 'stopRain' } });
+  const still = frames;
+  self.onmessage({ data: { t: 'scene', cnv: new OffscreenCanvas(1, 1), sc: 'city', words: [], still: true, hidden: false, w: 400, h: 800, dp: 1 } });
+  assert.equal(frames, still, 'reduced motion: one still frame, no animation');
+  assert.deepEqual(sent, []);
+});
+

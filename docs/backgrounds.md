@@ -37,7 +37,8 @@ The hosted pages' Content Security Policy allows `media-src 'self' blob:` for yo
 
 Off draws nothing: no canvas, no timers, and `bg.js` isn't loaded. A scene is drawn once per window width; each frame
 only flickers its signs, blinks its beacons and moves its few extras, at most 30 times a second, at no more than 1.5
-device pixels per point, and not at all while the page is hidden. With Reduce Motion on, a scene and the rain are one
+device pixels per point, and not at all while the page is hidden. Where the browser has OffscreenCanvas, the drawing
+runs in a worker (`bg.js` itself), off the page's own thread; without it, or if the worker fails, the page draws it. With Reduce Motion on, a scene and the rain are one
 still frame and a video shows its first frame.
 
 ## Reading over it

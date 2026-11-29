@@ -5,8 +5,18 @@
 // (#rainfx). 30 fps cap (the scene 15 off Apple), device pixels capped at 1.5, paused while the page is hidden; reduced motion draws one still
 // frame. No network, no libraries. window.annaiBg.start(scene, words), .stop(), .rain(true | false): the API keeps
 // annai's name so the two copies stay easy to compare. `words` are the page's own names for the signs.
+// Where OffscreenCanvas is available this same file also runs as a Worker (as annai's): the page hands #bg and #rainfx
+// to it with transferControlToOffscreen() and only posts messages (size, hidden, scene, rain). On iOS a canvas drawn
+// from a worker is presented without waiting for the page's own frame, and none of the drawing is on the page's thread,
+// so scrolling and taps over a moving scene stay smooth. The drawing, the frame caps and the rest are unchanged.
+// Without OffscreenCanvas, or if the worker fails, the page draws as before.
 (function () {
   "use strict";
+  const IN_WORKER = typeof document === "undefined";
+  const SRC = IN_WORKER ? "" : (document.currentScript && document.currentScript.src) || "";   // the worker is this very file
+  const mkCanvas = (w, h) => { const c = IN_WORKER ? new OffscreenCanvas(w, h) : document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const RAF = typeof requestAnimationFrame === "function" ? (f) => requestAnimationFrame(f) : (f) => setTimeout(() => f(performance.now()), 16);
+  const CAF = typeof cancelAnimationFrame === "function" ? (i) => cancelAnimationFrame(i) : (i) => clearTimeout(i);
   const C = { sky0: "#07081a", sky1: "#141331", sky2: "#2a1840", haze: "#f56cc7", haze2: "#7dcfff",
               far: "#151733", mid: "#10122a", near: "#0a0b1c", street: "#06070f" };
   const NEON = ["#f56cc7", "#7dcfff", "#ff9e64", "#bb9af7", "#73daca", "#ff5f87", "#e0af68"];
@@ -71,7 +81,7 @@
     // the same street engine carries three places: the Tokyo alley, Osaka's Dōtonbori (the road is the canal) and
     // Stray's walled city (a ceiling of pipes for a sky, bulbs strung across, a cat)
     const V = scene;
-    city = document.createElement("canvas"); city.width = W; city.height = H;
+    city = mkCanvas(W, H);
     const g = city.getContext("2d"), r = rng({ osaka: 20261024, stray: 20220719 }[V] || 20261014);
     signs = []; beacons = []; fore = null; extras = [];
     const vx = W / 2, vy = Math.round(H * 0.6), f = Math.max(W, H) * 0.62, eye = 0.55, hw = W > H ? 1.15 : 0.8;
@@ -245,7 +255,7 @@
   }
 
   function buildCity() {
-    city = document.createElement("canvas"); city.width = W; city.height = H;
+    city = mkCanvas(W, H);
     const g = city.getContext("2d"), r = rng({ seoul: 20261014, sf: 20261015, la: 20261016, chicago: 20261017, br: 20191101, hk: 20261018, sh: 20261019, tp: 20261020,
                                                   sg: 20261021, lv: 20261022, bkk: 20261023, akira: 20190716 }[scene] || 20261013);
     fore = null; extras = []; beacons = [];
@@ -405,7 +415,7 @@
   let fore = null, extras = [];
   const U = () => Math.min(W, H * 1.2) / 100;
   function buildFore(r) {
-    fore = document.createElement("canvas"); fore.width = W; fore.height = H;
+    fore = mkCanvas(W, H);
     const g = fore.getContext("2d"), u = U();
     if (scene === "sf") {                                                 // the Golden Gate, lower left, over the water
       const deck = horizon + (H - horizon) * 0.1, x1 = W * 0.07, x2 = W * (W > H ? 0.33 : 0.55), top = deck - Math.min(horizon * 0.5, H * 0.36);
@@ -1294,35 +1304,37 @@
   // the whole window cost the most (an iPad says MacIntel). The rain keeps 30 everywhere.
   const SCENE_MS = /Mac|iPhone|iPad|iPod/.test((typeof navigator === "object" && navigator.platform) || "") ? 33 : 66;
   function loop(t) {
-    raf = requestAnimationFrame(loop);
+    raf = RAF(loop);
     if (t - last < SCENE_MS) return;
     last = t; frame(t);
   }
 
-  let cssW = 0;
-  function resize(force) {
+  let cssW = 0, hiddenFlag = false;
+  const isHidden = () => (IN_WORKER ? hiddenFlag : document.hidden);
+  // w, h, dp come from the page when this runs in the worker (it can't measure anything); otherwise measure the element
+  function resize(force, w, h, dp) {
     if (!canvas) return;
     // the canvas is 100lvh tall (the viewport with the browser's toolbars hidden), so a phone's toolbars sliding in and
     // out while scrolling never change it; only a new width (rotation, a desktop window) rebuilds the scene
-    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || Math.max(innerHeight, screen.height || 0);
+    if (w == null) { w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || Math.max(innerHeight, screen.height || 0); dp = window.devicePixelRatio; }
     if (force !== true && w === cssW) return;
     cssW = w;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(dp || 1, 1.5);
     W = canvas.width = Math.round(w * dpr); H = canvas.height = Math.round(h * dpr);
     if (["alley", "osaka", "stray"].includes(scene)) buildAlley(); else buildCity();
     pickFlickers();
-    if (mode !== "rain" || document.hidden) frame(performance.now());
+    if (mode !== "rain" || isHidden()) frame(performance.now());
   }
 
   const SCENES = ["city", "alley", "seoul", "sf", "la", "chicago", "br", "hk", "sh", "tp", "sg", "lv", "bkk", "akira", "osaka", "stray"];
-  // start(scene, words): a scene's name (else "city"), the page's words for the signs. Animated unless reduced motion.
-  function start(sc, words) {
-    stop();
+  // sceneBegin(canvas, scene, words, still, w, h, dp): a scene's name (else "city"), the page's words for the signs.
+  // Animated unless still (reduced motion).
+  function sceneBegin(cnv, sc, words, still, w, h, dp) {
     const LATIN = ["sf", "la", "chicago", "sg", "lv", "stray"], ZH = ["hk", "sh", "tp", "bkk"];
     scene = SCENES.includes(sc) ? sc : "city";
     FONT = ["sf", "la", "chicago", "lv", "stray"].includes(scene) ? LATIN_FONT : CJK_FONT;
     const base = US_WORDS[scene] || MORE_WORDS[scene] || (scene === "seoul" ? KO_TECH : scene === "br" ? BR_WORDS : TECH);
-    const kana = /[\u3040-\u30ff]/;
+    const kana = /[぀-ヿ]/;
     const own = [...new Set((words || []).map((w) => {
       const k = String(w).toLowerCase().replace(/[^a-z0-9]/g, "");
       if (LATIN.includes(scene)) return String(w).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 9) || null;
@@ -1332,22 +1344,14 @@
     }).filter((w) => w && (w.length >= 2 || /[^\x00-\x7f]/.test(w))))];
     SIGNS = (own.length ? own.concat(own, base) : base).concat(scene === "alley" ? ALLEY_FOOD : []);   // the page's words twice as likely as the rest
     HSIGNS = scene === "bkk" ? THAI : SIGNS;                                // facade boards (Thai can't stack vertically)
-    mode = matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "rain";
-    canvas = document.getElementById("bg");
-    if (!canvas) { canvas = document.createElement("canvas"); canvas.id = "bg"; canvas.setAttribute("aria-hidden", "true"); document.body.prepend(canvas); }
+    mode = still ? "still" : "rain";
+    canvas = cnv;
     ctx = canvas.getContext("2d");
-    cssW = 0; resize(true);
-    addEventListener("resize", onResize);
-    document.addEventListener("visibilitychange", onVis);
-    if (mode === "rain" && !document.hidden) raf = requestAnimationFrame(loop); else frame(performance.now());
+    cssW = 0; resize(true, w, h, dp);
+    if (mode === "rain" && !isHidden()) raf = RAF(loop); else frame(performance.now());
   }
-  let rt = 0;
-  function onResize() { clearTimeout(rt); rt = setTimeout(resize, 150); }
-  function onVis() { cancelAnimationFrame(raf); if (canvas && mode === "rain" && !document.hidden) raf = requestAnimationFrame(loop); }
-  function stop() {
-    cancelAnimationFrame(raf); raf = 0; clearTimeout(rt);
-    removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", onVis);
-    const c = document.getElementById("bg"); if (c) c.remove();
+  function sceneEnd() {
+    CAF(raf); raf = 0;
     canvas = ctx = city = fore = null; mode = null; beacons = []; signs = []; extras = []; wins = []; dark = []; horizon = 0;
   }
 
@@ -1359,14 +1363,14 @@
     return { x: Math.random() * R.W * 1.2 - R.W * 0.1, y: anywhere ? Math.random() * R.H : -20 * d,
              len: (8 + z * 22) * d, v: (9 + z * 16) * d, a: 0.12 + z * 0.35, w: (0.6 + z * 0.9) * d };
   }
-  function rainSize(force) {
+  function rainSize(force, w, h, dp) {
     if (!R.canvas) return;
-    const w = R.canvas.clientWidth || innerWidth, h = R.canvas.clientHeight || innerHeight;
+    if (w == null) { w = R.canvas.clientWidth || innerWidth; h = R.canvas.clientHeight || innerHeight; dp = window.devicePixelRatio; }
     if (force !== true && w === R.cssW) return;
-    R.cssW = w; R.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    R.cssW = w; R.dpr = Math.min(dp || 1, 1.5);
     R.W = R.canvas.width = Math.round(w * R.dpr); R.H = R.canvas.height = Math.round(h * R.dpr);
     R.drops = Array.from({ length: Math.round(R.W * R.H / (R.dpr * R.dpr) / 2600) }, () => rainDrop(true));
-    if (R.still || document.hidden) rainFrame();
+    if (R.still || isHidden()) rainFrame();
   }
   function rainFrame() {
     const c = R.ctx, slant = 0.18;
@@ -1393,26 +1397,113 @@
     c.restore();
   }
   function rainLoop(t) {
-    R.raf = requestAnimationFrame(rainLoop);
+    R.raf = RAF(rainLoop);
     if (t - R.last < 33) return;
     R.last = t; rainFrame();
   }
-  let rrt = 0;
-  function rainOnResize() { clearTimeout(rrt); rrt = setTimeout(rainSize, 150); }
-  function rainOnVis() { cancelAnimationFrame(R.raf); if (R.canvas && !R.still && !document.hidden) R.raf = requestAnimationFrame(rainLoop); }
+  function rainBegin(cnv, still, w, h, dp) {
+    R.still = still;
+    R.canvas = cnv;
+    R.ctx = cnv.getContext("2d");
+    R.cssW = 0; rainSize(true, w, h, dp);
+    if (!R.still && !isHidden()) R.raf = RAF(rainLoop); else rainFrame();
+  }
+  function rainEnd() { CAF(R.raf); R.raf = 0; R.canvas = R.ctx = null; R.splashes = []; R.drops = []; }
+  function setHidden(v) {                        // the page went to the background or came back
+    hiddenFlag = v;
+    CAF(raf); if (canvas && mode === "rain" && !v) raf = RAF(loop);
+    CAF(R.raf); if (R.canvas && !R.still && !v) R.raf = RAF(rainLoop);
+  }
+
+  // ---- in the worker: the page only sends messages
+  if (IN_WORKER) {
+    self.onmessage = (e) => {
+      const m = e.data;
+      try {
+        if (m.t === "scene") { hiddenFlag = m.hidden; sceneEnd(); sceneBegin(m.cnv, m.sc, m.words, m.still, m.w, m.h, m.dp); }
+        else if (m.t === "stopScene") sceneEnd();
+        else if (m.t === "rain") { hiddenFlag = m.hidden; rainEnd(); rainBegin(m.cnv, m.still, m.w, m.h, m.dp); }
+        else if (m.t === "stopRain") rainEnd();
+        else if (m.t === "size") { if (m.which === "scene") resize(false, m.w, m.h, m.dp); else rainSize(false, m.w, m.h, m.dp); }
+        else if (m.t === "hidden") setHidden(m.v);
+      } catch (err) { postMessage({ t: "fail", e: String(err) }); }     // the page then draws on its own thread instead
+    };
+    return;
+  }
+
+  // ---- on the page: hand each canvas to the worker, or (no OffscreenCanvas, or the worker failed) draw here as before
+  let worker = null, useWorker = !!SRC && typeof Worker === "function" && typeof OffscreenCanvas === "function" &&
+    !!(window.HTMLCanvasElement && HTMLCanvasElement.prototype.transferControlToOffscreen);
+  const want = { scene: null, rain: false };             // what is on, so a failed worker can be replaced
+  let listening = false, rt = 0;
+  const reducedNow = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function ensureWorker() {
+    if (!useWorker) return null;
+    if (worker) return worker;
+    try {
+      worker = new Worker(SRC);
+      worker.onmessage = (e) => { if (e.data && e.data.t === "fail") fallback(); };
+      worker.onerror = () => fallback();
+    } catch (err) { useWorker = false; worker = null; }
+    return worker;
+  }
+  function fallback() {
+    if (worker) { worker.terminate(); worker = null; }
+    if (!useWorker) return;
+    useWorker = false;
+    const s = want.scene, r = want.rain;
+    for (const id of ["bg", "rainfx"]) { const el = document.getElementById(id); if (el) el.remove(); }   // transferred: can't be drawn on again
+    if (r) rain(true);
+    if (s) start(s.sc, s.words);
+  }
+  function newCanvas(id) {          // a fresh element every time: a transferred canvas can't be drawn on again
+    const c = document.createElement("canvas"); c.id = id; c.setAttribute("aria-hidden", "true"); document.body.prepend(c);
+    return c;
+  }
+  const boxOf = (c, tall) => ({ w: c.clientWidth || innerWidth, h: c.clientHeight || (tall ? Math.max(innerHeight, screen.height || 0) : innerHeight), dp: window.devicePixelRatio || 1 });
+  function listen() {
+    if (listening) return;
+    listening = true;
+    addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(onResize, 150); });
+    document.addEventListener("visibilitychange", () => { if (worker) worker.postMessage({ t: "hidden", v: document.hidden }); else setHidden(document.hidden); });
+  }
+  function onResize() {
+    if (worker) {
+      const b = document.getElementById("bg"), r = document.getElementById("rainfx");
+      if (b) worker.postMessage(Object.assign({ t: "size", which: "scene" }, boxOf(b, true)));
+      if (r) worker.postMessage(Object.assign({ t: "size", which: "rain" }, boxOf(r, false)));
+    } else { resize(); rainSize(); }
+  }
+
+  // start(scene, words): a scene's name (else "city"), the page's words for the signs. Animated unless reduced motion.
+  function start(sc, words) {
+    stop();
+    want.scene = { sc, words };
+    const c = newCanvas("bg"), still = reducedNow();
+    if (ensureWorker()) {
+      const off = c.transferControlToOffscreen();
+      worker.postMessage(Object.assign({ t: "scene", cnv: off, sc, words, still, hidden: document.hidden }, boxOf(c, true)), [off]);
+    } else sceneBegin(c, sc, words, still);
+    listen();
+  }
+  function stop() {
+    want.scene = null;
+    if (worker) worker.postMessage({ t: "stopScene" });
+    sceneEnd();
+    const c = document.getElementById("bg"); if (c) c.remove();
+  }
   function rain(on) {
-    cancelAnimationFrame(R.raf); R.raf = 0; clearTimeout(rrt);
-    removeEventListener("resize", rainOnResize); document.removeEventListener("visibilitychange", rainOnVis);
+    want.rain = !!on;
+    if (worker) worker.postMessage({ t: "stopRain" });
+    rainEnd();
     const old = document.getElementById("rainfx"); if (old) old.remove();
-    R.canvas = R.ctx = null; R.splashes = []; R.drops = [];
     if (!on) return;
-    R.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    R.canvas = document.createElement("canvas"); R.canvas.id = "rainfx"; R.canvas.setAttribute("aria-hidden", "true");
-    document.body.prepend(R.canvas);
-    R.ctx = R.canvas.getContext("2d");
-    R.cssW = 0; rainSize(true);
-    addEventListener("resize", rainOnResize); document.addEventListener("visibilitychange", rainOnVis);
-    if (!R.still && !document.hidden) R.raf = requestAnimationFrame(rainLoop); else rainFrame();
+    const c = newCanvas("rainfx"), still = reducedNow();
+    if (ensureWorker()) {
+      const off = c.transferControlToOffscreen();
+      worker.postMessage(Object.assign({ t: "rain", cnv: off, still, hidden: document.hidden }, boxOf(c, false)), [off]);
+    } else rainBegin(c, still);
+    listen();
   }
   window.annaiBg = { start, stop, rain, scenes: SCENES.slice() };
 })();

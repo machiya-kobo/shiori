@@ -5,6 +5,15 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.31.0 (2026-11-29)
+
+- A moving background (a scene or the rain) is drawn in a background
+  worker where the browser can (OffscreenCanvas), not on the page's own
+  thread, so scrolling and taps over it stay smooth. On iPhone and iPad
+  it no longer waits for the page's own frame either. Where a browser
+  can't, or the worker fails, the page draws it as before. The scenes,
+  their frame rates and the pause while hidden are unchanged.
+
 ## 1.30.2 (2026-11-20)
 
 - For hosts: with Machiya's sign-in helper, the shiori-web image reads
