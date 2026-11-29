@@ -23,7 +23,7 @@ RUN scripts/build-web.sh /dist/search http://shiori-web.invalid/ @runtime \
 RUN mkdir -p /basic && cp web/basic.mjs docker/shiori-web/basic-njs.mjs /basic/ \
  && { cat patches/shiori/search-core.js; printf '\nexport default globalThis.ShioriSearch;\n'; } >/basic/search-core.mjs
 
-FROM public.ecr.aws/nginx/nginx-unprivileged:stable-alpine@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
+FROM public.ecr.aws/nginx/nginx-unprivileged:stable-alpine@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a
 USER root
 RUN apk add --no-cache python3 ca-certificates
 COPY --from=build /dist /opt/shiori/dist

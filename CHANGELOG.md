@@ -5,6 +5,12 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.31.1 (2026-11-29)
+
+- For hosts: the shiori-web image's nginx base is pinned to its current
+  digest, with its latest fixes. 1.31.0 was tagged but never built; this
+  is the same Shiori, with 1.31.0's changes below.
+
 ## 1.31.0 (2026-11-29)
 
 - A moving background (a scene or the rain) is drawn in a background
