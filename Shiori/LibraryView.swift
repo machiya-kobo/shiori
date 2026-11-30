@@ -178,6 +178,8 @@ struct LibraryView: View {
         // No search while typing (the user's call): Return, a recent search
         // or a pill runs it, and the field keeps the keyboard meanwhile.
         .onChange(of: session.scope) { _, scope in
+            // A universal link's pill: the link runs its own search.
+            if session.takeLinkScope(scope) { return }
             // A tap on the Web pill (or Images, Videos, News) asks the web: that's on purpose.
             if scope.searchesWeb { session.webAllowed = session.text.trimmingCharacters(in: .whitespaces) }
             // A pill runs a search of the words in the field (the rule, as
@@ -247,7 +249,55 @@ struct LibraryView: View {
             }
             run()
         }
+        // A universal link (AppLinks.swift), on the Mac and a wide iPad; the
+        // tabs open theirs in RootView. Initial too: a link that launched the app.
+        .onChange(of: app.appLinkRequest, initial: true) { _, link in
+            guard let link else { return }
+            app.appLinkRequest = nil
+            open(link)
+        }
         .task { await app.loadCardsIfNeeded() }
+    }
+
+    /// A universal link as a sidebar row: the Library (Labels are in the
+    /// sidebar), a search, a label or collection, or a page in the pane
+    /// (pushed over the results in two columns).
+    private func open(_ link: AppLink) {
+        switch link {
+        case .library(let scope):
+            session.text = ""
+            session.submitted = nil
+            session.chooseLinkScope(app.appLinkScope(scope))
+            item = .recent
+        case .labels:
+            item = .recent
+        case .search(let query, let scope, let web):
+            search(link: query, scope: scope, web: web)
+        case .list(let query, _):
+            if let row = AppLinkList.item(query: query) { item = row } else { search(link: query, scope: nil, web: false) }
+        case .page(let url):
+            let page = app.appLinkPage(url)
+            if threeColumns {
+                session.selected = page
+            } else {
+                narrowPath = NavigationPath()
+                narrowPath.append(page)
+            }
+        case .settings:
+            // `settingsRequests` opens it (AppState.openAppLink).
+            break
+        }
+    }
+
+    /// A link's search: shown as the sidebar's current search, not put in
+    /// Recent (it wasn't typed); the web only when the link says so.
+    private func search(link query: String, scope: String?, web: Bool) {
+        session.text = query
+        session.webAllowed = web ? query : nil
+        session.chooseLinkScope(app.appLinkScope(scope))
+        session.submitted = query
+        item = .search(query)
+        session.selected = nil
     }
 
     /// The widths saved 400 ms after the last change, once they settle.

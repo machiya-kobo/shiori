@@ -546,3 +546,94 @@ test('the timing log is off unless SHIORI_TIMING_LOG names a file, and never wri
     }
   }
 });
+
+// Universal links (docs/app-links.md): the web app's apple-app-site-association, with SHIORI_APPLE_APP_IDS.
+/** Apple's component pattern: `*` any run of characters, `?` any one; whole-string match. */
+const aasaPattern = (pattern, value) =>
+  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`, 's').test(value);
+/** Whether an AASA's components send an address to the app: the first component that matches decides (exclude or not). */
+function claims(doc, address) {
+  const u = new URL(address);
+  const fragment = u.hash.replace(/^#/, '');
+  for (const c of doc.applinks.details[0].components) {
+    if ('/' in c && !aasaPattern(c['/'], u.pathname)) continue;
+    if ('#' in c && !aasaPattern(c['#'], fragment)) continue;
+    if ('?' in c) throw new Error('a query component: teach this matcher');
+    return !c.exclude;
+  }
+  return false;
+}
+
+test('SHIORI_APPLE_APP_IDS: a malformed app ID is refused, by name', { skip }, () => {
+  for (const value of ['ABCDE12345', 'abcde12345.io.example.shiori', 'ABCDE1234.io.example.shiori', 'ABCDE12345.shiori',
+    'ABCDE12345.io.example.shiori x', 'ABCDE12345.io.example.shiori"}', 'ABCDE12345.io.example.shiori;']) {
+    const x = run({ ...BASE, SHIORI_APPLE_APP_IDS: value });
+    assert.equal(x.r.status, 2, value);
+    assert.match(x.r.stderr, /SHIORI_APPLE_APP_IDS: .* is not an app ID: <team ID>\.<bundle ID>/, value);
+    x.cleanup();
+  }
+});
+
+test('without SHIORI_APPLE_APP_IDS: no association file, and its address answers 404 on both sites (never Nogon)', { skip }, () => {
+  const x = run(BASE);
+  try {
+    assert.equal(x.r.status, 0, x.r.stderr);
+    assert.equal(existsSync(join(x.out, 'www/app/.well-known/apple-app-site-association')), false);
+    const [search, app] = x.sites().split(/\nserver \{/).slice(1);
+    assert.match(search, /location = \/\.well-known\/apple-app-site-association \{\s+return 404;\s+\}/);
+    assert.match(app, /location = \/\.well-known\/apple-app-site-association \{[\s\S]*?try_files \/\.well-known\/apple-app-site-association =404;\s+\}/);
+    assert.match(x.r.stdout, /app links: off/);
+    assert.equal(JSON.parse(x.read('www/app/_shiori/config.json')).appLinks, false);
+  } finally {
+    x.cleanup();
+  }
+});
+
+test("with SHIORI_APPLE_APP_IDS: the web app's views go to the apps, as JSON, outside the sign-in; nothing else does", { skip }, () => {
+  const ids = 'ABCDE12345.io.example.shiori, ABCDE12345.io.example.shiori,FGHIJ67890.org.example.shiori';
+  for (const login of [{}, { SHIORI_LOGIN_URL: 'http://nogon-login:8080' }]) {
+    const x = run({ ...BASE, ...login, SHIORI_APPLE_APP_IDS: ids, SHIORI_APP_URL: 'https://shiori.example.ts.net' });
+    try {
+      assert.equal(x.r.status, 0, x.r.stderr);
+      assert.match(x.r.stdout, /app links: ABCDE12345\.io\.example\.shiori, FGHIJ67890\.org\.example\.shiori/);
+      const doc = JSON.parse(x.read('www/app/.well-known/apple-app-site-association'));
+      assert.deepEqual(Object.keys(doc), ['applinks']);
+      assert.equal(doc.applinks.details.length, 1);
+      assert.deepEqual(doc.applinks.details[0].appIDs, ['ABCDE12345.io.example.shiori', 'FGHIJ67890.org.example.shiori']);
+      // Only on the web app's site: the search page's is a 404, never Nogon's.
+      assert.equal(existsSync(join(x.out, 'www/search/.well-known')), false);
+      const [search, app] = x.sites().split(/\nserver \{/).slice(1);
+      assert.match(search, /location = \/\.well-known\/apple-app-site-association \{\s+return 404;\s+\}/);
+      const loc = app.match(/location = \/\.well-known\/apple-app-site-association \{([\s\S]*?)\n    \}/)[1];
+      assert.match(loc, /default_type application\/json;\s+types \{ \}/);
+      assert.match(loc, /try_files \/\.well-known\/apple-app-site-association =404;/);
+      // The device asks with no cookie: no sign-in, no proxy, no redirect.
+      assert.doesNotMatch(loc, /auth_request|proxy_pass|return 30|rewrite/);
+      assert.equal(JSON.parse(x.read('www/app/_shiori/config.json')).appLinks, true);
+      // Every case the apps open is claimed, and nothing else on this host is (its files, the APIs, /basic).
+      const cases = JSON.parse(readFileSync(join(repo, 'scripts/app-link-cases.json'), 'utf8')).cases;
+      for (const c of cases) assert.equal(claims(doc, c.url), c.claimed, c.url);
+      for (const c of cases) if (c.claimed === false) assert.ok(c.want === null || c.want.view === 'library', `${c.url}: unclaimed, so it must not need the app`);
+    } finally {
+      x.cleanup();
+    }
+  }
+});
+
+test("the association names every view the web app's router draws (web/app/app.js), and the Library's #/", { skip }, () => {
+  const x = run({ ...BASE, SHIORI_APPLE_APP_IDS: 'ABCDE12345.io.example.shiori' });
+  try {
+    const doc = JSON.parse(x.read('www/app/.well-known/apple-app-site-association'));
+    const app = readFileSync(join(repo, 'web/app/app.js'), 'utf8');
+    const render = app.slice(app.indexOf('\nfunction render() {'), app.indexOf('\n}\n', app.indexOf('\nfunction render() {')));
+    const views = new Set([...render.matchAll(/view === '([a-z]+)'/g)].map((m) => m[1]));
+    assert.ok(views.size >= 5, [...views].join());
+    for (const view of [...views, 'library']) {
+      assert.ok(claims(doc, `https://shiori.example.ts.net/#/${view}`), view);
+      assert.ok(claims(doc, `https://shiori.example.ts.net/#/${view}?a=b`), `${view}?…`);
+    }
+    assert.ok(claims(doc, 'https://shiori.example.ts.net/#/'));
+  } finally {
+    x.cleanup();
+  }
+});

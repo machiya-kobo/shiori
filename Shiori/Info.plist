@@ -33,6 +33,8 @@
 	<false/>
 	<key>ShioriAppGroup</key>
 	<string>$(SHIORI_APP_GROUP)</string>
+	<key>ShioriAppLinkHosts</key>
+	<string>$(SHIORI_APPLINKS_HOSTS)</string>
 	<key>ShioriDefaultKonbiniURL</key>
 	<string>$(SHIORI_KONBINI_URL)</string>
 	<key>ShioriDefaultKuraURL</key>

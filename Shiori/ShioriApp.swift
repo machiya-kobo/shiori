@@ -30,8 +30,14 @@ struct ShioriApp: App {
                 #endif
                 .modifier(SpotlightOpening())
                 .onOpenURL { url in
+                    // A universal link: the hosted web app's address, opened as the same view (AppLinks.swift).
+                    if app.openAppLink(url) { return }
                     if url.scheme?.lowercased() == "shiori", url.host()?.lowercased() == "settings" { app.settingsRequests += 1 }
                     if let target = SaveLinksTarget(url: url) { app.saveLinksRequest = target }
+                }
+                // The same link handed over as a browsing activity (the Mac may, and a scene brought back with one).
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { app.openAppLink(url) }
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     // A delete waiting out its Undo goes now: the app may not

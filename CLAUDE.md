@@ -7,7 +7,7 @@ the code and these notes still say Hister; the apps say Nogon). It's one app of
 self-hosted apps. Read this before changing code: it holds the rules and
 the traps the code can't tell you. README has a short Quickstart; `docs/` has
 the rest (quickstart.md is the tested walkthrough; build.md, extension.md,
-signing-in.md, ai.md, linux.md, haiku.md, classic.md, smallweb.md,
+signing-in.md, app-links.md, ai.md, linux.md, haiku.md, classic.md, smallweb.md,
 media.md, backgrounds.md, features.md). `CONTRIBUTING.md` says how to send a change.
 
 ## Layout
@@ -69,7 +69,8 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
   applied to the built `dist/` by `scripts/build-extension.sh`. Upgrade by
   moving the submodule to an upstream tag; the Hister server runs the
   matching version.
-- **Never edit generated files**: `Shiori.xcodeproj/`,
+- **Never edit generated files**: `Shiori.xcodeproj/`, `Generated/` (the apps'
+  entitlements, from project.yml and `scripts/applinks-entitlements.py`),
   `ShioriExtension/Resources/`, `build/`, `web/app/palettes.css` and
   `HisterKit/Palettes.swift` (made by `node scripts/palettes.mjs` from
   `web/app/palettes.json`). Change `project.yml`, `patches/` or the table.

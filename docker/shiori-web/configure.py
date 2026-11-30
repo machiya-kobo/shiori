@@ -65,6 +65,12 @@ HOST_RE = re.compile(r"^[A-Za-z0-9._-]+(?::[0-9]{1,5})?$")
 COOKIE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ROOM_ORIGIN_RE = re.compile(r"^https?://[A-Za-z0-9._-]+(:[0-9]{1,5})?$")
 VERSION_RE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
+# SHIORI_APPLE_APP_IDS: "<team ID>.<bundle ID>", the apps whose universal links this web app's addresses are.
+APPLE_APP_ID_RE = re.compile(r"^[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
+# The web app's own views (its router, `#/<view>?…` in web/app/app.js), which the apps open as the same view
+# (HisterKit's AppLink): only these addresses are claimed, never a file, an API path or another route.
+APP_LINK_VIEWS = ("library", "search", "list", "labels", "page", "settings")
+AASA_PATH = ".well-known/apple-app-site-association"
 TIMING_LOG_RE = re.compile(r"^/[A-Za-z0-9._/-]{1,200}$")
 # The most of an upstream's answer the start-up probe reads: SearXNG's JSON for one search is often past 64 KiB.
 PROBE_MAX = 2 << 20
@@ -211,7 +217,30 @@ def settings(env):
     s["nogon_version"] = env.get("SHIORI_NOGON_VERSION", "").strip()
     if s["nogon_version"] and not VERSION_RE.match(s["nogon_version"]):
         raise ConfigError(f"SHIORI_NOGON_VERSION: {s['nogon_version']!r} is not a version (for example v0.20.0)")
+    s["apple_app_ids"] = apple_app_ids(env)
     return s
+
+
+def apple_app_ids(env):
+    """SHIORI_APPLE_APP_IDS as a list ("TEAMID.bundle.id,…"), [] when unset; ConfigError names a malformed one."""
+    ids = [v.strip() for v in env.get("SHIORI_APPLE_APP_IDS", "").split(",") if v.strip()]
+    for value in ids:
+        if not APPLE_APP_ID_RE.match(value):
+            raise ConfigError(f"SHIORI_APPLE_APP_IDS: {value!r} is not an app ID: <team ID>.<bundle ID>, the team ID 10 "
+                              "capital letters and digits (for example ABCDE12345.io.github.you.shiori)")
+    return list(dict.fromkeys(ids))
+
+
+def aasa(ids):
+    """The apple-app-site-association the web app serves: its views open in the apps (universal links). The web app
+    routes on the fragment, so every component is the page itself ("/") with a fragment naming a view; anything else
+    on this host (its files, /_shiori/, /searx/, /kura/, the API paths, /basic) is left to the browser."""
+    components = [{"/": "/", "#": "/", "comment": "the Library"}]
+    for view in APP_LINK_VIEWS:
+        components.append({"/": "/", "#": f"/{view}", "comment": f"#/{view}"})
+        # In a pattern "?" is any one character (here the "?" before the view's parameters) and "*" any run.
+        components.append({"/": "/", "#": f"/{view}?*", "comment": f"#/{view}?..."})
+    return {"applinks": {"details": [{"appIDs": ids, "components": components}]}}
 
 
 def stamped(s):
@@ -534,14 +563,26 @@ def sites(s, resolver, root):
         site = s[key]
         extra = ""
         if key == "search":
-            extra = '''    location = /_shiori/opensearch.xml {
+            extra = '''    location = /.well-known/apple-app-site-association {
+        return 404;
+    }
+    location = /_shiori/opensearch.xml {
         default_type application/opensearchdescription+xml;
         types { }
         add_header Cache-Control "max-age=300" always;
     }
 '''
         else:
-            extra = '''    location = /sw.js {
+            # Universal links (SHIORI_APPLE_APP_IDS): the device asks for this with no cookie, so it is never behind
+            # the sign-in, and it is answered here, never by Nogon (which `location /` would reach). JSON, no
+            # redirect; 404 when no app is named.
+            extra = '''    location = /.well-known/apple-app-site-association {
+        default_type application/json;
+        types { }
+        add_header Cache-Control "max-age=300" always;
+        try_files /.well-known/apple-app-site-association =404;
+    }
+    location = /sw.js {
         default_type text/javascript;
         types { }
         add_header Cache-Control "no-cache" always;
@@ -578,6 +619,12 @@ def stamp_pages(s, dist, out, scripts):
     www = os.path.join(out, "www")
     shutil.rmtree(www, ignore_errors=True)
     shutil.copytree(dist, www)
+    # Universal links: the web app's apple-app-site-association, only with app IDs set (else nginx answers 404).
+    if s["apple_app_ids"]:
+        os.makedirs(os.path.join(www, "app", ".well-known"), exist_ok=True)
+        with open(os.path.join(www, "app", AASA_PATH), "w", encoding="utf-8") as f:
+            json.dump(aasa(s["apple_app_ids"]), f, indent=2)
+            f.write("\n")
     rooms_env = {k: v for k, v in {
         "SHIORI_ROOMS": s["rooms"],
         "SHIORI_KURA_URL": s["public"]["kura_explicit"],
@@ -658,6 +705,7 @@ def report(s):
         "services": {"nogon": True, "searxng": True,
                      **{name.removeprefix("SHIORI_").removesuffix("_URL").lower(): bool(s[name]) for name in OPTIONAL}},
         "sites": {"search": s["search"]["url"], "app": s["app"]["url"]},
+        "appLinks": bool(s["apple_app_ids"]),
         "links": {k: v for k, v in {"kura": s["public"]["kura"], "konbini": s["public"]["konbini"],
                                     "source": s["source"], "status": s["status"]}.items() if v},
     }
@@ -687,6 +735,7 @@ def startup_line(s):
         f"  off: {', '.join(off) or 'nothing'}",
         f"  sign-in: {signin}",
         f"  timing log: {s['timing_log'] or 'off'}",
+        f"  app links: {', '.join(s['apple_app_ids']) or 'off'}",
     ])
 
 

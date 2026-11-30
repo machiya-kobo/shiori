@@ -159,6 +159,7 @@ port shows the same (the sign-in mode and which services are on), and `/healthz`
 | `SHIORI_NOGON_VERSION` | The Nogon release `/_shiori/status.json` names (as `nogon`, and `hister` beside it), when it isn't the one the image was built against | the image's |
 | `SHIORI_UPSTREAM_TLS_VERIFY` | `0` to accept an https upstream's certificate unchecked | `1` |
 | `SHIORI_TIMING_LOG` | A file (for example `/tmp/timing.log`) that gets one line per request for a metrics collector: `<epoch.ms> <host> <bucket> <status> <seconds>`. The bucket is one of `/searx/search`, `/searx/autocompleter`, `/search`, `/api/search`, `/api/preview`, `/kura/api/search`, `/kura/api/note`, `/smallweb/api/search`, `/shiori/ai`, `/media`, `/basic` or `other`: never a query string, a search word or a client address. Rotate it with `mv`, then `nginx -c /opt/shiori/nginx.conf -s reopen` | off |
+| `SHIORI_APPLE_APP_IDS` | Universal links ([docs/app-links.md](../docs/app-links.md)): the apps, as `<team ID>.<bundle ID>`, comma-separated, that open the web app's addresses (`#/search?…`, `#/page?…` and its other views) in place of the browser. The web app's site then serves `/.well-known/apple-app-site-association` as JSON, outside the sign-in; nothing else on the host is claimed | off: that address answers 404 |
 | `SHIORI_OBSIDIAN_VAULT`, `SHIORI_SOURCE_URL`, `SHIORI_STATUS_URL`, `SHIORI_FRONTENDS` | As in the build configuration (CLAUDE.md) | empty |
 
 **Signing in.** Without `SHIORI_LOGIN_URL` the sign-in is Nogon's own: Nogon's `/auth` page is proxied on this origin,

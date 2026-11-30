@@ -96,6 +96,13 @@ struct RootView: View {
                 selection = .settings
                 #endif
             }
+            // A universal link (AppLinks.swift): the tabs open it here, the
+            // columns in LibraryView. Initial too: a link that launched the app.
+            .onChange(of: app.appLinkRequest, initial: true) { _, link in
+                guard let link, usesTabs else { return }
+                app.appLinkRequest = nil
+                open(link)
+            }
             .task(id: app.serverURL) {
                 // Labels for the lists, and Konbini's cards so every note shows its place.
                 await app.loadRulesIfNeeded()
@@ -109,6 +116,34 @@ struct RootView: View {
                 }
             }
             #endif
+    }
+
+    /// A universal link in the tabs: the Library's search or list, a page
+    /// pushed over it, or the Labels tab, from the top of its stack.
+    private func open(_ link: AppLink) {
+        if case .labels = link {
+            selection = .labels
+            return
+        }
+        selection = .recent
+        libraryPath = NavigationPath()
+        switch link {
+        case .library(let scope):
+            session.text = ""
+            session.submitted = nil
+            session.chooseLinkScope(app.appLinkScope(scope))
+        case .search(let query, let scope, let web):
+            session.text = query
+            session.webAllowed = web ? query : nil
+            session.chooseLinkScope(app.appLinkScope(scope))
+            session.submitted = query
+        case .list(let query, let title):
+            libraryPath.append(QueryRoute(title: title, query: query))
+        case .page(let url):
+            libraryPath.append(app.appLinkPage(url))
+        case .labels, .settings:
+            break
+        }
     }
 
     /// A save-links request (a note's menu, or a `shiori://save-links`
@@ -549,6 +584,8 @@ struct SearchScreen: View {
         // ⌘K or ⌘F from a keyboard.
         .onChange(of: app.searchFocusRequests) { _, _ in searchFocused = true }
         .onChange(of: session.scope) { _, scope in
+            // A universal link's pill: the link runs its own search.
+            if session.takeLinkScope(scope) { return }
             // A tap on the Web pill (or Images, Videos, News) asks the web: that's on purpose.
             if scope.searchesWeb { session.webAllowed = session.text.trimmingCharacters(in: .whitespaces) }
             run(recording: false)

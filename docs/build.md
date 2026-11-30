@@ -26,6 +26,7 @@ The submodule matters: the Safari extension is built from Nogon's (formerly Hist
 - The prefix names everything. The app is `<prefix>.shiori` and its extensions `.Extension` and `.Share`. The App Group is `group.<prefix>.shiori` on iOS and `<TeamID>.<prefix>.shiori` on macOS.
 - The server address becomes the default for the app and the extension; both can change it. Unset, the extension gets upstream's `http://127.0.0.1:4433/` and the app asks.
 - `local.yml.example` lists the rest. Anything unset is left for Settings.
+- `SHIORI_APPLINKS_HOSTS` (optional) opens your hosted web app's links in the app: see [app-links.md](app-links.md). It adds the Associated Domains entitlement, which a free team can't sign, so leave it empty there.
 
 **3. Test and build**
 
@@ -78,4 +79,4 @@ git -c gpg.ssh.allowedSignersFile=allowed_signers tag -v vX.Y.Z    # in a clone
 
 ## Generated files
 
-Never edit `Shiori.xcodeproj/` or `ShioriExtension/Resources/`: both are generated. Change `project.yml` or `patches/` instead. Shiori's icons (the app, its Light alternate and the extension's) come from `scripts/generate-shiori-icons.py`.
+Never edit `Shiori.xcodeproj/`, `ShioriExtension/Resources/` or `Generated/` (the apps' entitlements, which XcodeGen writes from `project.yml`): all are generated. Change `project.yml` or `patches/` instead. Shiori's icons (the app, its Light alternate and the extension's) come from `scripts/generate-shiori-icons.py`.

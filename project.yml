@@ -16,6 +16,11 @@ options:
     iOS: "18.6"
     macOS: "15.0"
   createIntermediateGroups: true
+  # Universal links (docs/app-links.md): the apps' entitlements are written to
+  # Generated/ (gitignored), and only with SHIORI_APPLINKS_HOSTS in local.yml
+  # does this add the Associated Domains entitlement, so the hosts never
+  # reach the repository and a build without them needs no such capability.
+  postGenCommand: python3 scripts/applinks-entitlements.py Generated/Shiori.entitlements Generated/Shiori-macOS.entitlements
 
 packages:
   HisterKit:
@@ -30,7 +35,7 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     CODE_SIGN_STYLE: Automatic
     CURRENT_PROJECT_VERSION: 1
-    MARKETING_VERSION: "1.31.1"
+    MARKETING_VERSION: "1.32.0"
     # iOS App Groups are "group."-prefixed; macOS ones carry the team ID
     # instead, which needs no provisioning (the macOS targets override this).
     SHIORI_APP_GROUP: group.$(SHIORI_BUNDLE_PREFIX).shiori
@@ -89,6 +94,9 @@ targetTemplates:
         ShioriFrontends: $(SHIORI_FRONTENDS)
         # The App Group the app shares with its extensions (see SHIORI_APP_GROUP).
         ShioriAppGroup: $(SHIORI_APP_GROUP)
+        # The hosted web app's hosts whose links open here (universal links,
+        # docs/app-links.md), from local.yml; empty in a public build.
+        ShioriAppLinkHosts: $(SHIORI_APPLINKS_HOSTS)
         ITSAppUsesNonExemptEncryption: false
         # shiori://settings opens Settings (the Safari extension's own
         # settings page links it: everything is set here).
@@ -154,8 +162,10 @@ targets:
     templates: [HostApp]
     platform: iOS
     # The App Group carries the combined-search settings to the extension.
+    # Written to Generated/ (gitignored): with SHIORI_APPLINKS_HOSTS set,
+    # postGenCommand adds the Associated Domains entitlement there.
     entitlements:
-      path: Shiori/Shiori.entitlements
+      path: Generated/Shiori.entitlements
       properties:
         com.apple.security.application-groups:
           - $(SHIORI_APP_GROUP)
@@ -296,8 +306,9 @@ targets:
   Shiori-macOS:
     templates: [HostApp]
     platform: macOS
+    # Generated/, as the iOS app's (postGenCommand adds universal links).
     entitlements:
-      path: Shiori/Shiori-macOS.entitlements
+      path: Generated/Shiori-macOS.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true

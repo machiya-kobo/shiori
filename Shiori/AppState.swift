@@ -568,6 +568,13 @@ final class AppState {
     /// Save This Note's Links, asked for by a note's ⋯ menu or a
     /// `shiori://save-links?path=…` / `?folder=…` link (Kura's note view).
     var saveLinksRequest: SaveLinksTarget?
+    /// A universal link to the hosted web app (`AppLink`), for the layout on
+    /// screen to open as the same view (`RootView` with the tabs, else
+    /// `LibraryView`), which then clears it. Settings goes by `settingsRequests`.
+    var appLinkRequest: AppLink?
+    /// The last link taken, so one delivered twice (`onOpenURL` and the
+    /// browsing activity) opens once.
+    @ObservationIgnored var lastAppLink: (url: URL, at: Date)?
     /// The list last on screen, for Settings → Export & Feed on iOS (the
     /// Mac has them in File, through the `listExport` focused value).
     var shownList: ListExport?

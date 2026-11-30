@@ -153,6 +153,24 @@ private struct SessionTextChange: ViewModifier {
     /// The words searched within a collection or label (Mac, iPad: the
     /// window's field), set on Return: `ResultsScreen` searches them.
     var withinSubmitted = ""
+    /// The pill a universal link just chose (AppLinks.swift): that change
+    /// runs nothing and asks no web itself, since the link's own `w` decides.
+    var linkScope: SearchScope?
+
+    /// Chooses a link's pill (marked only when it changes, as only then
+    /// does a pill change follow).
+    func chooseLinkScope(_ scope: SearchScope) {
+        guard scope != self.scope else { return }
+        linkScope = scope
+        self.scope = scope
+    }
+
+    /// For a pill change: whether a link made it (then it's handled), once.
+    func takeLinkScope(_ scope: SearchScope) -> Bool {
+        guard let linked = linkScope else { return false }
+        linkScope = nil
+        return linked == scope
+    }
 }
 
 /// One search's results in one scope. Give it an `.id` of the query and

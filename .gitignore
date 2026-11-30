@@ -4,6 +4,10 @@ xcuserdata/
 DerivedData/
 build/
 
+# The apps' entitlements, written by xcodegen (and scripts/applinks-entitlements.py,
+# which may add local.yml's universal-link hosts)
+/Generated/
+
 # Staged web-extension bundle: output of scripts/build-extension.sh
 ShioriExtension/Resources/
 

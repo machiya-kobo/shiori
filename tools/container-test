@@ -19,6 +19,8 @@ and checks:
     its Set-Cookie dropped;
   - Basic Search (/basic, for a browser without JavaScript): plain HTML from njs, escaped, its searches through the
     routes' own sign-in and cookie rules, and the search page's address carried over;
+  - universal links: with SHIORI_APPLE_APP_IDS the web app's apple-app-site-association is JSON with no cookie, no
+    sign-in and no redirect (the search page's is a 404); without it, a 404 on both, never Nogon's answer;
   - a SearXNG that refuses JSON is said so in the start-up log.
 
 Needs podman or docker. Exit 1 if a check fails.
@@ -220,6 +222,8 @@ def main():
         basic_checks(p1, "search page")
         basic_checks(p2, "web app")
         check("Notes</a>" not in get(p1, "/basic?q=rust")[2], "no Kura, no Notes tab")
+        aasa = "/.well-known/apple-app-site-association"
+        check(get(p1, aasa)[0] == 404 and get(p2, aasa)[0] == 404, "no app IDs: the association answers 404 on both sites")
         check(e.run("exec", "shiori-web-min", "sh", "-c", "ls /tmp/*.log 2>/dev/null", check_=False).stdout.strip() == "",
               "no timing log unless SHIORI_TIMING_LOG is set")
         e.rm("shiori-web-min")
@@ -344,11 +348,20 @@ def main():
         shutil.rmtree(secrets, ignore_errors=True)
 
         print("== with nogon-login")
-        e.start("shiori-web-login", image, env={**full, "SHIORI_LOGIN_URL": f"http://{FAKE}:9008", "SHIORI_LOGIN_AUTH_URL": f"http://{FAKE}:9009"},
+        e.start("shiori-web-login", image, env={**full, "SHIORI_LOGIN_URL": f"http://{FAKE}:9008", "SHIORI_LOGIN_AUTH_URL": f"http://{FAKE}:9009",
+                                                "SHIORI_APPLE_APP_IDS": "ABCDE12345.io.example.shiori"},
                 ports=[8080, 8081])
         started.append("shiori-web-login")
         p1 = e.port("shiori-web-login", 8080)
         check(wait(p1), "it comes up")
+        # Universal links: the device fetches the association with no cookie, so the sign-in never stands in front.
+        p2 = e.port("shiori-web-login", 8081)
+        s, h, doc = get(p2, "/.well-known/apple-app-site-association")
+        check(s == 200 and h.get("content-type", "").split(";")[0] == "application/json" and "location" not in h,
+              "the web app's association: 200, JSON, no redirect, no sign-in", f"{s} {h.get('content-type')}")
+        check(isinstance(doc, dict) and doc["applinks"]["details"][0]["appIDs"] == ["ABCDE12345.io.example.shiori"],
+              "naming the app", str(doc)[:160])
+        check(get(p1, "/.well-known/apple-app-site-association")[0] == 404, "the search page's association answers 404")
         check(get(p1, "/_shiori/config.json")[2]["signin"] == "nogon-login", "config.json says nogon-login")
         check(get(p1, "/search?query=%7B%7D")[0] == 401, "a Hister route without a room cookie: 401 (the page sends the person to sign in)")
         room = "mhr_" + "A" * 43

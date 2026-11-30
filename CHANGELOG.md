@@ -5,6 +5,21 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.32.0 (2026-11-30)
+
+- Links to the hosted web app can open the Shiori app instead of the
+  browser, on iPhone, iPad and Mac: a search, a list, a label or
+  collection, a page's preview, or Settings opens the same view in the
+  app (docs/app-links.md). The web page is still the fallback.
+- For builders: set `SHIORI_APPLINKS_HOSTS` in local.yml to the web app's
+  host. Without it, a build has no Associated Domains entitlement and builds
+  on any team. The apps' entitlements are now generated into `Generated/`.
+  The hosts are private, so this works only in development-signed builds on
+  devices in Developer Mode.
+- For hosts: set `SHIORI_APPLE_APP_IDS` (`<team ID>.<bundle ID>`), and the
+  shiori-web image serves the web app's apple-app-site-association,
+  outside the sign-in. Its nginx base is pinned to the current digest.
+
 ## 1.31.1 (2026-11-29)
 
 - For hosts: the shiori-web image's nginx base is pinned to its current

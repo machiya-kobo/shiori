@@ -28,6 +28,12 @@ settings:
     SHIORI_ROOMS: ""
     # A status page for your servers (optional): the search page links it.
     SHIORI_STATUS_URL: ""
+    # Universal links (optional, docs/app-links.md): your hosted web app's
+    # host, e.g. "shiori.example.ts.net" (comma-separated for more), whose
+    # addresses then open in the app. Developer mode only: a development
+    # build on a device in Developer Mode. The web app must serve the
+    # association (shiori-web's SHIORI_APPLE_APP_IDS). Empty adds nothing.
+    SHIORI_APPLINKS_HOSTS: ""
     # Your hosted search page (optional, scripts/build-web.sh): Safari's
     # address-bar searches open there when it answers, else in the
     # extension's own page.

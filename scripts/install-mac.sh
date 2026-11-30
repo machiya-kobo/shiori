@@ -42,6 +42,7 @@ rm -rf build/Build/Products/Release/Shiori.app build/Build/Products/Release/*.ap
 echo "→ Building (Release, icon $ICON)"
 xcodebuild -project Shiori.xcodeproj -scheme Shiori-macOS -configuration Release \
   -destination 'platform=macOS' -derivedDataPath build -allowProvisioningUpdates \
+  -allowProvisioningDeviceRegistration \
   ASSETCATALOG_COMPILER_APPICON_NAME="$ICON" \
   build | grep -E "error:|warning:|\*\* BUILD" || true
 
