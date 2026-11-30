@@ -112,3 +112,12 @@ Loaded when you work in `Shiori/`. The project-wide rules, layout and build/test
   (never the web) what arrived
   (`ResultsModel.checkForNew`, the web's `watchForNew`); an "N New Items"
   banner with a refresh icon (never an up arrow) reloads on a tap.
+- **Backgrounds** (docs/backgrounds.md, `BackdropView.swift`): bg.js in an
+  untouchable web view behind `RootView`'s layout, served by its own scheme
+  from the bundle; Off makes none. Over one the palette is `overBackdrop`:
+  row backgrounds use `palette.page` (clear then), `themedBackground()` is
+  the glass (`GlassPanel`), and sheets reset it with `.solidPanels()`. iOS's
+  tab and split containers paint the system background with no SwiftUI
+  placement to clear it: `ClearsContainers` clears them under the glass and
+  puts them back on Off. bg.js's worker canvas never reached the screen in a
+  WKWebView, so `backdrop.js` turns the worker off.

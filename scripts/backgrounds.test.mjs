@@ -411,3 +411,80 @@ test('in the worker every scene and the rain draw on an OffscreenCanvas, pause w
   assert.deepEqual(sent, []);
 });
 
+
+// ---- the apps (Shiori/BackdropView.swift, NogonKit's Backgrounds.swift): the same scenes, names and groups, the
+// same brightest colours for the glass, and a page that reaches nothing outside the app's bundle.
+const APP_LIST = read('../Packages/NogonKit/Sources/NogonKit/Backgrounds.swift');
+const appScenes = () => [...APP_LIST.matchAll(/\.init\(id: "([^"]+)", name: "([^"]+)", group: "([^"]+)"\)/g)].map((m) => [m[1], m[2], m[3]]);
+
+test("the apps' scenes are bg.js's and the web's, with the same names and groups, in the same order", () => {
+  const scenes = appScenes();
+  assert.ok(scenes.length > 0, 'Backgrounds.scenes');
+  assert.deepEqual(plain(scenes.map(([id]) => id).sort()), plain([...engineScenes()].sort()));
+  assert.deepEqual(plain(scenes), plain(page().B.SCENES));
+  assert.match(APP_LIST, /customGroup = "Yours"/);
+});
+
+test("the apps' glass is held against the web's brightest colours, and dims as the web's", () => {
+  const web = read('./theme-contrast.test.mjs').match(/BRIGHTEST_UNDER_GLASS = \[([^\]]+)\]/)[1].match(/#[0-9a-f]{6}/gi).map((h) => h.slice(1).toUpperCase());
+  const app = APP_LIST.match(/brightestUnderGlass: \[UInt32\] = \[([^\]]+)\]/)[1].match(/0x[0-9A-F]{6}/gi).map((h) => h.slice(2).toUpperCase());
+  assert.deepEqual(app, web);
+  const root = CSS.match(/^:root \{ --glass-mix: (\d+)%; --glass-filter: [^;]*brightness\(([\d.]+)\)/m);
+  assert.equal(Number(APP_LIST.match(/glassMix = ([\d.]+)/)[1]), Number(root[1]) / 100);
+  assert.equal(Number(APP_LIST.match(/glassBrightness = ([\d.]+)/)[1]), Number(root[2]));
+});
+
+test("the apps' page draws bg.js from the bundle only: a CSP of 'self', no address, no network", () => {
+  const html = read('../Shiori/Backdrop/backdrop.html');
+  const js = read('../Shiori/Backdrop/backdrop.js');
+  const swift = read('../Shiori/BackdropView.swift');
+  const policy = "default-src 'none'; script-src 'self'; style-src 'self'";
+  assert.ok(html.includes(`content="${policy}"`), 'the page states its CSP');
+  assert.ok(swift.includes(`"${policy}"`), 'the scheme handler sends the same');
+  assert.deepEqual(plain([...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1])), ['backdrop.css', 'backdrop.js', 'bg.js']);
+  for (const [name, text] of Object.entries({ 'backdrop.html': html, 'backdrop.js': js })) {
+    assert.doesNotMatch(text, /https?:\/\//, `${name}: no web address`);
+    assert.doesNotMatch(text, /fetch\(|XMLHttpRequest|WebSocket|sendBeacon/, `${name}: no network`);
+  }
+  // The project bundles bg.js and the previews for the apps, from where the web pages take them.
+  const project = read('../project.yml');
+  assert.match(project, /- path: patches\/shiori\/bg\.js\n\s+buildPhase: resources/);
+  assert.match(project, /- path: assets\/backgrounds\n\s+type: folder\n\s+buildPhase: resources/);
+});
+
+test("the apps' page: Off stops everything, a still frame answers reduced motion, and a change restarts only what changed", () => {
+  const calls = [];
+  const window = {
+    matchMedia: () => ({ matches: false }),
+    annaiBg: {
+      scenes: engineScenes(),
+      start: (sc, words) => calls.push(['start', sc, words.join(' ')]),
+      stop: () => calls.push(['stop']),
+      rain: (on) => calls.push(['rain', on, window.matchMedia('(prefers-reduced-motion: reduce)').matches]),
+    },
+  };
+  vm.runInNewContext(read('../Shiori/Backdrop/backdrop.js'), { window });
+  const B = window.shioriBackdrop;
+  assert.equal(window.Worker, undefined, 'bg.js draws on the page here, not in a worker');
+  B.show({ scene: 'city', words: ['Shiori', 'Pages'], rain: false, still: false });
+  assert.deepEqual(plain(calls.splice(0)), [['start', 'city', 'Shiori Pages'], ['rain', false, false]]);
+  B.show({ scene: 'city', words: ['Shiori', 'Pages'], rain: true, still: false });
+  assert.deepEqual(plain(calls.splice(0)), [['rain', true, false]], 'the rain alone');
+  B.show({ scene: 'city', words: ['Shiori', 'Pages'], rain: true, still: true });
+  assert.deepEqual(plain(calls.splice(0)), [['start', 'city', 'Shiori Pages'], ['rain', true, true]], 'still: drawn again, once');
+  B.show({ scene: 'atlantis', words: [], rain: true, still: false });
+  assert.deepEqual(plain(calls.splice(0)), [['stop'], ['rain', true, false]], 'no such scene: none, the rain over your picture');
+  B.stop();
+  assert.deepEqual(plain(calls.splice(0)), [['stop'], ['rain', false, false]]);
+});
+
+test("the apps keep the background on this device: never the App Group, Safari's extension or the account", () => {
+  const app = read('../Shiori/AppState.swift');
+  const block = app.slice(app.indexOf('var backgroundScene'), app.indexOf('var backgroundShows'));
+  assert.match(block, /UserDefaults\.standard\.set\(backgroundScene, forKey: Backgrounds\.sceneKey\)/);
+  assert.doesNotMatch(block, /SharedSettings|AccountPrefs|PrefsSync/);
+  for (const file of ['../Shared/Settings/SharedSettings.swift', '../Shared/Settings/PrefsSync.swift', '../patches/ext/core.js']) {
+    assert.doesNotMatch(read(file), /backgroundScene|backgroundRain|BackgroundPicture/, file);
+  }
+  assert.match(read('../Shiori/Core/BackgroundPicture.swift'), /URL\.applicationSupportDirectory/);
+});

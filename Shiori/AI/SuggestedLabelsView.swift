@@ -101,7 +101,7 @@ struct SuggestedLabelsView: View {
         .themedBackground()
         .navigationTitle("Suggested Labels")
         .sheet(item: $choosing, onDismiss: pickerClosed) { suggestion in
-            LabelPicker(document: Self.page(suggestion)) { failure = $0 }
+            LabelPicker(document: Self.page(suggestion)) { failure = $0 }.solidPanels()
         }
         .alert(
             "Couldn't Update Nogon",

@@ -7,6 +7,9 @@ hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
 ## Unreleased
 
+- Backgrounds on the iPhone, iPad and Mac: Settings → Appearance →
+  Background picks a city scene, the rain or a picture of your own, as on
+  the web pages. Off by default, and kept on this device.
 - On the Mac, Shiori's Safari extension and the app share the sign-in:
   Nogon's token and sign-in and the Machiya sign-in move from the login
   keychain to the data-protection keychain, in a group the app and its

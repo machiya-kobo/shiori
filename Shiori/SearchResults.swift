@@ -414,7 +414,7 @@ struct ResultsListContainer<Content: View>: View {
                 }
                 .onChange(of: app.resultsFocusRequests) { _, _ in focused = true }
                 .onChange(of: topRequests) { _, _ in scrollToTop(proxy) }
-                .sheet(isPresented: $showingKeys) { KeyboardHelp() }
+                .sheet(isPresented: $showingKeys) { KeyboardHelp().solidPanels() }
             }
             #if os(macOS)
             .opacity(laidOut ? 1 : 0)

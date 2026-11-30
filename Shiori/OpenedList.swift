@@ -171,7 +171,7 @@ struct OpenedListView: View {
             if model.isLoadingMore {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             } else if model.moreFailed {
                 ListFailureRow(text: "More didn't load.") { Task { await model.retryMore(using: app.client) } }
             }

@@ -72,9 +72,50 @@ private struct ThemedBackground: ViewModifier {
     @Environment(\.palette) private var palette
 
     func body(content: Content) -> some View {
+        // Over a background (Settings → Appearance → Background) the list
+        // is a glass panel and its container lets the scene through. One
+        // branch either way, so a change keeps the list (and its place).
         content
             .scrollContentBackground(.hidden)
-            .background(palette.background)
+            .background {
+                if palette.overBackdrop {
+                    GlassPanel(colour: palette.background, palette: palette).background { ClearsContainers() }.ignoresSafeArea()
+                } else {
+                    palette.background
+                }
+            }
+            .navigationContainerBackground(palette.overBackdrop ? .clear : palette.background)
+    }
+}
+
+extension View {
+    /// A sheet's content keeps the theme's own colours over a background
+    /// (sheets are content, with the theme's background).
+    func solidPanels() -> some View {
+        transformEnvironment(\.palette) { $0 = $0.overBackdrop(false) }
+    }
+}
+
+/// A panel over a background (`Backgrounds.glass`): in a dark theme the
+/// blurred backdrop, dimmed to 16%, under half the panel's colour, as the
+/// web's glass, so text keeps 4.5:1 over anything (BackgroundsTests holds
+/// it against the brightest each scene gets and against white, the most any
+/// blur can give). Solid in a light theme and with Reduce Transparency.
+struct GlassPanel: View {
+    let colour: Color
+    let palette: Palette
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if Backgrounds.glassPanels(palette, reduceTransparency: reduceTransparency) {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+                Color.black.opacity(Backgrounds.glassDim)
+                colour.opacity(Backgrounds.glassMix)
+            }
+        } else {
+            colour
+        }
     }
 }
 
@@ -118,5 +159,80 @@ struct LabelChip: View {
             // Outlined, as the search page draws its tags.
             .overlay(Capsule().strokeBorder(colour, lineWidth: 1))
             .accessibilityLabel(spoken ?? "Label: \(label)")
+    }
+}
+
+/// Over a background, the UIKit containers SwiftUI puts between a list and
+/// the window (the tab bar controller's view, a tab's hosting view) paint
+/// the system background, which hid the scene; SwiftUI has no placement
+/// for them on iOS. Placed under a glass panel, this clears the opaque ones
+/// above it up to the backdrop's own container, and `restoreAll()` puts
+/// them back when the background goes Off. Bars and tabs are never touched:
+/// only the views that hold this one.
+struct ClearsContainers {
+    #if os(iOS)
+    final class Clearer: UIView {
+        /// The backdrop's own place in the window: never cleared, nor above it.
+        static weak var backdrop: UIView?
+        private static var cleared: [(view: Weak, colour: UIColor)] = []
+        final class Weak { weak var view: UIView?; init(_ v: UIView) { view = v } }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in self?.clearAbove() }
+        }
+
+        private func clearAbove() {
+            var view = superview
+            while let v = view, !(v is UIWindow) {
+                if let backdrop = Self.backdrop, backdrop.isDescendant(of: v) { return }
+                if let colour = v.backgroundColor, colour.cgColor.alpha > 0 {
+                    Self.cleared.append((Weak(v), colour))
+                    v.backgroundColor = .clear
+                }
+                view = v.superview
+            }
+        }
+
+        static func restoreAll() {
+            for (weak, colour) in cleared { weak.view?.backgroundColor = colour }
+            cleared = []
+        }
+    }
+    #endif
+
+    static func restoreAll() {
+        #if os(iOS)
+        Clearer.restoreAll()
+        #endif
+    }
+}
+
+#if os(iOS)
+extension ClearsContainers: UIViewRepresentable {
+    func makeUIView(context: Context) -> Clearer {
+        let view = Clearer()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+    func updateUIView(_ view: Clearer, context: Context) {}
+}
+#else
+extension ClearsContainers: View {
+    var body: some View { Color.clear }
+}
+#endif
+
+extension View {
+    /// The navigation container's own background (iOS; the Mac's columns
+    /// draw none of their own).
+    @ViewBuilder
+    func navigationContainerBackground(_ colour: Color) -> some View {
+        #if os(iOS)
+        containerBackground(colour, for: .navigation)
+        #else
+        self
+        #endif
     }
 }

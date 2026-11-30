@@ -60,6 +60,13 @@ targetTemplates:
     sources:
       - Shiori
       - Shared
+      # Settings → Appearance → Background (docs/backgrounds.md): the web
+      # pages' own engine and previews, beside Shiori/Backdrop/'s page.
+      - path: patches/shiori/bg.js
+        buildPhase: resources
+      - path: assets/backgrounds
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: NogonKit
       # Optional AI (docs/ai.md): the app only, not the extensions.

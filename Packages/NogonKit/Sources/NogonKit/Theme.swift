@@ -114,6 +114,22 @@ public struct Palette: Sendable {
     }
 
     public var background: Color { Color(hex: hex.background) }
+
+    /// Over a background (Settings → Appearance → Background): the content
+    /// layer's own page colour gives way, so the glass under the lists
+    /// (`Backgrounds.glass`) shows the scene. Cards keep their colours.
+    public private(set) var overBackdrop = false
+
+    /// This palette over a background, or not.
+    public func overBackdrop(_ on: Bool) -> Palette {
+        var copy = self
+        copy.overBackdrop = on
+        return copy
+    }
+
+    /// The page's colour behind rows and between cards: the background, or
+    /// nothing over a background (the list's glass is under it).
+    public var page: Color { overBackdrop ? .clear : background }
     public var surface: Color { Color(hex: hex.surface) }
     public var raised: Color { Color(hex: hex.raised) }
     public var text: Color { Color(hex: hex.text) }

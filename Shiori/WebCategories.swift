@@ -141,7 +141,7 @@ private struct MoreRow: View {
         if model.isLoadingMore {
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .listRowBackground(palette.background)
+                .listRowBackground(palette.page)
         } else if model.moreFailed {
             ListFailureRow(text: "More didn't load.") {
                 Task { await model.retryMore(searx: app.searx, hister: app.client) }
@@ -198,12 +198,12 @@ private struct ImageGrid: View {
         .themedBackground()
         #if os(iOS)
         .fullScreenCover(item: viewingItem) { start in
-            WebImageViewer(results: results, index: start.index)
+            WebImageViewer(results: results, index: start.index).solidPanels()
         }
         #else
         .sheet(item: viewingItem) { start in
             // Large, as the web pages' viewer: a sheet takes its ideal size, up to the window's.
-            WebImageViewer(results: results, index: start.index)
+            WebImageViewer(results: results, index: start.index).solidPanels()
                 .frame(minWidth: 640, idealWidth: 1200, minHeight: 520, idealHeight: 860)
         }
         #endif

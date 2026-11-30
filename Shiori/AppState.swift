@@ -48,6 +48,26 @@ final class AppState {
     /// The size this device draws in: its own when it has one, else the shared one.
     var effectiveTextSize: TextSize { deviceTextSize ?? textSize }
 
+    /// Settings → Appearance → Background (docs/backgrounds.md): a scene's
+    /// id, `custom` (your picture) or `off`, the default. This device's own:
+    /// UserDefaults.standard, never the App Group (so never Safari's
+    /// extension) and never the settings that follow the person.
+    var backgroundScene: String = Backgrounds.resolve(UserDefaults.standard.string(forKey: Backgrounds.sceneKey)) {
+        didSet { UserDefaults.standard.set(backgroundScene, forKey: Backgrounds.sceneKey) }
+    }
+    /// The rain over the background.
+    var backgroundRain: Bool = UserDefaults.standard.bool(forKey: Backgrounds.rainKey) {
+        didSet { UserDefaults.standard.set(backgroundRain, forKey: Backgrounds.rainKey) }
+    }
+    /// Your picture is kept (`BackgroundPicture`); `backgroundPictureID`
+    /// changes with each new one, so the backdrop reads it again.
+    var hasBackgroundPicture = BackgroundPicture.shared.exists
+    var backgroundPictureID = 0
+    /// A background shows: a scene, or your picture when there is one.
+    var backgroundShows: Bool {
+        backgroundScene != Backgrounds.off && (backgroundScene != Backgrounds.custom || hasBackgroundPicture)
+    }
+
     /// The settings that follow the person: where this device stands with
     /// the account (Settings' state line).
     var prefsState: AccountPrefs.State = .notSignedIn

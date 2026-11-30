@@ -195,7 +195,7 @@ struct WebResultsList: View {
                     }
                 }
                 .fadesOverflow()
-                .listRowBackground(palette.background)
+                .listRowBackground(palette.page)
             }
             ForEach(model.results) { result in
                 WebItem(result: result, query: model.query, saved: model.saved[result.url])
@@ -206,7 +206,7 @@ struct WebResultsList: View {
             if model.isLoadingMore {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             } else if model.moreFailed {
                 // Asked again only on a tap: each web search counts.
                 ListFailureRow(text: "More didn't load.") {
@@ -230,7 +230,7 @@ struct EngineHealthRow: View {
             Text(EngineHealth.line(names))
                 .textStyle(.footnote)
                 .foregroundStyle(palette.secondaryText)
-                .listRowBackground(palette.background)
+                .listRowBackground(palette.page)
                 .listRowSeparator(.hidden)
         }
     }

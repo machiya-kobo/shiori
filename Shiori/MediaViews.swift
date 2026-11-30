@@ -163,7 +163,7 @@ struct MediaControls: View {
         }
         .fadesOverflow()
         .endsTopBar()
-        .sheet(isPresented: $filtering) { MediaFilterSheet(filter: $filter, items: items) }
+        .sheet(isPresented: $filtering) { MediaFilterSheet(filter: $filter, items: items).solidPanels() }
     }
 
     private var sortMenu: some View {
@@ -321,7 +321,7 @@ struct MediaFailuresRow: View {
         Text(failures.joined(separator: " · "))
             .textStyle(.footnote)
             .foregroundStyle(palette.secondaryText)
-            .listRowBackground(palette.background)
+            .listRowBackground(palette.page)
     }
 }
 

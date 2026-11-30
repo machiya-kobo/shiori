@@ -100,11 +100,11 @@ private struct ResultActionsHost: ViewModifier {
             .navigationDestination(item: $labelRoute) { ResultsScreen(route: $0) }
             .navigationDestination(item: $previewing) { DocumentView(document: $0.document) }
             .sheet(item: $labelling) { document in
-                LabelPicker(document: document) { failure = $0 }
+                LabelPicker(document: document) { failure = $0 }.solidPanels()
             }
             .sheet(item: $saving) { result in
                 if let url = URL(string: result.url) {
-                    SaveSheet(input: .init(url: url, title: result.title))
+                    SaveSheet(input: .init(url: url, title: result.title)).solidPanels()
                 }
             }
             .alert(
@@ -176,9 +176,9 @@ struct ResultBar: View {
         case "solid":
             solidCard(shape)
         case "bar":
-            palette.background.overlay(selection).overlay(alignment: .leading) { color.frame(width: 3) }
+            palette.page.overlay(selection).overlay(alignment: .leading) { color.frame(width: 3) }
         case "none":
-            palette.background.overlay(selection)
+            palette.page.overlay(selection)
         default:
             card(shape)
         }
@@ -189,7 +189,7 @@ struct ResultBar: View {
     /// colour, Day's surface, as the web pages' `--card`.
     private func solidCard(_ shape: RoundedRectangle) -> some View {
         ZStack {
-            palette.background
+            palette.page
             shape
                 .fill(palette.isDark ? palette.raised : palette.surface)
                 .overlay(shape.fill(selected ? palette.accent.opacity(0.22) : .clear))
@@ -201,7 +201,7 @@ struct ResultBar: View {
 
     private func card(_ shape: RoundedRectangle) -> some View {
         ZStack {
-            palette.background
+            palette.page
             shape
                 .fill(palette.tintBase)
                 .overlay(shape.fill(color.opacity(palette.tintOpacity)))
@@ -479,7 +479,7 @@ struct WebItem: View {
             WebRow(result: result, query: query, saved: saved ?? (app.webSavedNow.contains(result.url) ? "" : nil))
         }
         .buttonStyle(.plain)
-        .listRowBackground(palette.background)
+        .listRowBackground(palette.page)
         .swipeActions(edge: .leading) {
             Button("Save", systemImage: "bookmark") { actions.save(result) }
                 .tint(palette.accent)
