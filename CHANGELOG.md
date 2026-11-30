@@ -5,7 +5,7 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
-## Unreleased
+## 1.33.0 (2026-11-30)
 
 - Backgrounds on the iPhone, iPad and Mac: Settings → Appearance →
   Background picks a city scene, the rain or a picture of your own, as on
