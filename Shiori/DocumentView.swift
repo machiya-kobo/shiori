@@ -89,13 +89,13 @@ struct DocumentView: View {
             }
             .onDisappear { pageSummary?.close() }
             .sheet(isPresented: $labelling) {
-                LabelPicker(document: document) { failure = $0 }
+                LabelPicker(document: document) { failure = $0 }.solidPanels()
             }
             .sheet(isPresented: $showingVersions) {
-                VersionsView(title: document.displayTitle, versions: versions)
+                VersionsView(title: document.displayTitle, versions: versions).solidPanels()
             }
             .sheet(item: $enlarged) { image in
-                ImageViewer(url: image.url)
+                ImageViewer(url: image.url).solidPanels()
             }
             .alert(
                 "Couldn't Update Nogon",

@@ -210,7 +210,7 @@ struct AllResults: View {
                             .buttonStyle(.borderless)
                             .textStyle(.footnote, weight: .semibold)
                     }
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
                 }
                 // On request only: collapsed until opened.
                 if webOn, AIAnswerSection.offered(in: app, results: webResults) {
@@ -270,12 +270,12 @@ struct AllResults: View {
             ForEach(yours) { mixed($0, opened: opened) }
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .listRowBackground(palette.background)
+                .listRowBackground(palette.page)
         case .failed:
             Text("The web search didn't answer.")
                 .textStyle(.callout)
                 .foregroundStyle(palette.secondaryText)
-                .listRowBackground(palette.background)
+                .listRowBackground(palette.page)
             ForEach(yours) { mixed($0, opened: opened) }
         case .loaded:
             EngineHealthRow(names: web.unanswered)
@@ -284,7 +284,7 @@ struct AllResults: View {
                     Text("No web results.")
                         .textStyle(.callout)
                         .foregroundStyle(palette.secondaryText)
-                        .listRowBackground(palette.background)
+                        .listRowBackground(palette.page)
                 }
                 ForEach(yours) { mixed($0, opened: opened) }
             }
@@ -299,7 +299,7 @@ struct AllResults: View {
                     }
                 }
                 .fadesOverflow()
-                .listRowBackground(palette.background)
+                .listRowBackground(palette.page)
             }
             // Yours spread evenly over the web's first page (later pages
             // arriving don't move what's been seen).
@@ -329,7 +329,7 @@ struct AllResults: View {
             if web.isLoadingMore {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             }
         }
     }

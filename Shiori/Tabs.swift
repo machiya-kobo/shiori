@@ -39,6 +39,15 @@ struct RootView: View {
 
     var body: some View {
         layout
+            // Settings → Appearance → Background: behind the whole window's
+            // content (the columns, the tabs), whose lists turn to glass.
+            // The sheets below keep the theme's own colours.
+            .environment(\.palette, palette.overBackdrop(app.backgroundShows))
+            .background { BackdropLayer() }
+            // Off: the containers cleared for it take their colours back.
+            .onChange(of: app.backgroundShows) { _, shows in
+                if !shows { ClearsContainers.restoreAll() }
+            }
             .environment(session)
             .focusedSceneValue(\.searchSession, session)
             .overlay(alignment: .bottom) {

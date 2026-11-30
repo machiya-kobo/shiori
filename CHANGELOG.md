@@ -7,6 +7,9 @@ hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
 ## Unreleased
 
+- Backgrounds on the iPhone, iPad and Mac: Settings → Appearance →
+  Background picks a city scene, the rain or a picture of your own, as on
+  the web pages. Off by default, and kept on this device.
 - For contributors: the Swift package HisterKit is now NogonKit (types
   such as HisterClient are now NogonClient); stored settings and Keychain
   items keep their names.

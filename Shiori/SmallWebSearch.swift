@@ -131,7 +131,7 @@ struct SmallWebResultsList: View {
                 Text(model.failures.joined(separator: " · "))
                     .textStyle(.footnote)
                     .foregroundStyle(palette.secondaryText)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             }
             ForEach(model.results) { result in
                 SmallWebItem(result: result, query: model.query)
@@ -140,7 +140,7 @@ struct SmallWebResultsList: View {
             if model.isLoadingMore {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             } else if model.moreFailed {
                 ListFailureRow(text: "More didn't load.") { Task { await model.retryMore(using: app.smallweb) } }
             }

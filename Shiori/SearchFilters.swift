@@ -79,7 +79,7 @@ struct ListControls: View {
         }
         .listActions(listExport)
         .sheet(isPresented: $filteringSheet) {
-            FilterSheet(model: model, dates: Self.dates, reload: reload)
+            FilterSheet(model: model, dates: Self.dates, reload: reload).solidPanels()
         }
         .fileExporter(
             isPresented: Binding(get: { file != nil }, set: { if !$0 { file = nil } }),
@@ -355,7 +355,7 @@ private struct FilterSheet: View {
                 }
             }
             .sheet(isPresented: $customRange) {
-                DateRangeSheet(initial: model.dateRange) { range in edit { model.setDateRange(range) } }
+                DateRangeSheet(initial: model.dateRange) { range in edit { model.setDateRange(range) } }.solidPanels()
             }
         }
         #if os(macOS)

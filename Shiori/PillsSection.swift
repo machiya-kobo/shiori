@@ -40,7 +40,7 @@ struct PillsSection: View {
         } footer: {
             Text("Automatic wraps them to another row when they don't fit; One Row scrolls sideways. This device's own.")
         }
-        .sheet(isPresented: $editing) { PillsEditor() }
+        .sheet(isPresented: $editing) { PillsEditor().solidPanels() }
     }
 }
 

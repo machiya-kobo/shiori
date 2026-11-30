@@ -208,6 +208,8 @@ struct SettingsView: View {
             }
             .listRowBackground(palette.surface)
 
+            BackgroundSection()
+
             case .search:
             // Hister first: your pages, which everything else searches beside.
             // Its sign-in stays under Account.

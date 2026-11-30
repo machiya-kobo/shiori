@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- The apps' background (Shiori/BackdropView.swift): bg.js, the web pages' own engine, in a transparent web view
+     behind the content. Served from the app's bundle by its own scheme; nothing reaches the network. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="backdrop.css">
+<script src="backdrop.js"></script>
+<script src="bg.js"></script>
+</head>
+<body></body>
+</html>

@@ -1,7 +1,8 @@
 # Backgrounds
 
 The web app and Shiori Search (the hosted page and Safari's extension page) can draw a background behind the page:
-an animated city at night, the rain over it, or a picture or video of your own. The native apps don't have them yet.
+an animated city at night, the rain over it, or a picture or video of your own. The iPhone, iPad and Mac apps have
+them too (below: [In the apps](#in-the-apps)), without a video for now.
 
 Pick one in Settings: the web app's **Appearance** page, or the search page's sheet under Appearance.
 
@@ -61,3 +62,24 @@ video), the panels don't blur: the browser would blur the moving layers again fo
 whole core in Firefox on Linux. They dim with black instead, letting the same twelfth through, sharp; at that
 brightness it looks the same. There the scene also moves at 15 frames a second instead of 30. Safari on a Mac,
 iPhone and iPad keeps the blur and 30 frames, and a picture of your own keeps the blur everywhere.
+
+## In the apps
+
+The iPhone, iPad and Mac apps have the same choices under Settings → Appearance → **Background**: Off (the
+default), the same scenes in the same groups, and **Your Picture** (a photo on the iPhone and iPad, a file on the
+Mac, kept scaled to 2,400 pixels). **Rain** goes over a scene or your picture. A video of your own, Frosted and the
+corner's Rain and Watch buttons are the web pages' alone for now. The apps keep the choice on the device
+(`backgroundScene`, `backgroundRain`) and your picture in their own Application Support: never in the settings that
+follow you, never in the App Group, so Safari's extension never sees either.
+
+The background spans the window behind the content: the columns on a Mac and iPad, the tabs on an iPhone. The
+scenes are the same `bg.js`, in a web view nobody can tap, loaded from the app itself (`Shiori/Backdrop/`, a CSP
+of `'self'`, no network); Off makes no web view at all. A scene moves at about 30 frames a second and holds a still
+frame while the app isn't in front, in Low Power Mode and with Reduce Motion. There `bg.js` draws on its page's own
+thread rather than its worker: a worker's canvas never reached the screen in a web view.
+
+Over a background, the lists in a dark theme are the same glass as the web's: what's behind dimmed to 16% under half
+the list's colour, so text keeps 4.5:1 over anything (NogonKit's `BackgroundsTests` holds it against the brightest
+each scene gets and against white). Cards keep their own colours. A light theme's lists, and any with Reduce
+Transparency, stay solid; the scene shows around them, as in an iPad's or a Mac's empty preview. Sheets keep the
+theme's own colours, and the bars and tabs stay the system's.

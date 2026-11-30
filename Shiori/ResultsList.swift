@@ -208,7 +208,7 @@ struct ResultsList<Empty: View>: View {
                 Text("Showing results for “\(respelled)”")
                     .textStyle(.callout)
                     .foregroundStyle(palette.secondaryText)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             }
             OpenedSection(model: model)
             if model.grouping == .none, let all = shown.groups.first {
@@ -232,12 +232,12 @@ struct ResultsList<Empty: View>: View {
                 Text("Showing the first \(ResultsModel.allLimit.formatted()) of \(model.total.formatted()).")
                     .textStyle(.footnote)
                     .foregroundStyle(palette.secondaryText)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             }
             if model.isLoadingMore {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .listRowBackground(palette.background)
+                    .listRowBackground(palette.page)
             } else if model.moreFailed {
                 ListFailureRow(text: "More didn't load.") { Task { await model.retryMore(using: app.client) } }
             }
@@ -268,7 +268,7 @@ struct ListFailureRow: View {
                 .frame(minHeight: 44)
                 .contentShape(.rect)
         }
-        .listRowBackground(palette.background)
+        .listRowBackground(palette.page)
         .onAppear { AccessibilityNotification.Announcement(text).post() }
     }
 }
@@ -298,7 +298,7 @@ struct FoldedRow: View {
         }
         .buttonStyle(.plain)
         .animation(.snappy(duration: 0.2), value: open)
-        .listRowBackground(palette.background)
+        .listRowBackground(palette.page)
         .accessibilityLabel(open ? "Hide \(count) more pages from \(site)" : "\(count) more pages from \(site)")
         .accessibilityHint(open ? "" : "Shows them")
     }

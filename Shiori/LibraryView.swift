@@ -575,6 +575,19 @@ struct LibraryView: View {
                 DocumentView(document: selected)
             }
             .id(selected.url)
+        } else if palette.overBackdrop {
+            // Over a background the preview's column is open, as the web
+            // app's: the scene, with the hint on a glass card.
+            ContentUnavailableView(
+                "No Page Selected", systemImage: "doc.text.magnifyingglass",
+                description: Text(Self.previewHint))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 360)
+                .padding(.vertical, 8)
+                .background { GlassPanel(colour: palette.background, palette: palette).clipShape(.rect(cornerRadius: 14)) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { ClearsContainers() }
+                .navigationContainerBackground(.clear)
         } else {
             ContentUnavailableView(
                 "No Page Selected", systemImage: "doc.text.magnifyingglass",
