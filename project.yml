@@ -16,10 +16,12 @@ options:
     iOS: "18.6"
     macOS: "15.0"
   createIntermediateGroups: true
-  # Universal links (docs/app-links.md): the apps' entitlements are written to
-  # Generated/ (gitignored), and only with SHIORI_APPLINKS_HOSTS in local.yml
-  # does this add the Associated Domains entitlement, so the hosts never
-  # reach the repository and a build without them needs no such capability.
+  # Universal links (docs/app-links.md) and password AutoFill
+  # (docs/signing-in.md): the apps' entitlements are written to Generated/
+  # (gitignored), and only with SHIORI_APPLINKS_HOSTS or
+  # SHIORI_WEBCREDENTIALS_HOSTS in local.yml does this add the Associated
+  # Domains entitlement, so the hosts never reach the repository and a build
+  # without them needs no such capability.
   postGenCommand: python3 scripts/applinks-entitlements.py Generated/Shiori.entitlements Generated/Shiori-macOS.entitlements
 
 packages:
@@ -162,8 +164,9 @@ targets:
     templates: [HostApp]
     platform: iOS
     # The App Group carries the combined-search settings to the extension.
-    # Written to Generated/ (gitignored): with SHIORI_APPLINKS_HOSTS set,
-    # postGenCommand adds the Associated Domains entitlement there.
+    # Written to Generated/ (gitignored): with SHIORI_APPLINKS_HOSTS or
+    # SHIORI_WEBCREDENTIALS_HOSTS set, postGenCommand adds the Associated
+    # Domains entitlement there.
     entitlements:
       path: Generated/Shiori.entitlements
       properties:
@@ -306,7 +309,7 @@ targets:
   Shiori-macOS:
     templates: [HostApp]
     platform: macOS
-    # Generated/, as the iOS app's (postGenCommand adds universal links).
+    # Generated/, as the iOS app's (postGenCommand adds Associated Domains).
     entitlements:
       path: Generated/Shiori-macOS.entitlements
       properties:

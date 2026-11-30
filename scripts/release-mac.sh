@@ -62,9 +62,10 @@ built=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Con
 [[ "$built" == "$VERSION" ]] || { echo "Built $built, not $VERSION." >&2; exit 1; }
 server=$(/usr/libexec/PlistBuddy -c 'Print :ShioriDefaultServerURL' "$APP/Contents/Info.plist" 2>/dev/null || true)
 [[ -z "$server" ]] || { echo "A default server is set: not a release build." >&2; exit 1; }
-# No universal links (docs/app-links.md): they name a host, and need a development build.
+# No Associated Domains: universal links (docs/app-links.md) and password AutoFill (docs/signing-in.md) name a host,
+# and need a development build.
 if codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q associated-domains; then
-  echo "Universal links are on (SHIORI_APPLINKS_HOSTS): not a release build." >&2; exit 1
+  echo "Associated Domains are on (SHIORI_APPLINKS_HOSTS or SHIORI_WEBCREDENTIALS_HOSTS): not a release build." >&2; exit 1
 fi
 
 echo "==> Disk image"

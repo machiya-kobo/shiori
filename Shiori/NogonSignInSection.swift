@@ -84,12 +84,17 @@ struct NogonSignInSection: View {
                         .foregroundStyle(palette.secondaryText)
                 }
                 if !tailscale || otherWays {
-                    // Hister's own sign-in page in a Safari sheet, where
+                    // The sign-in helper's page in a Safari sheet, where
                     // Safari's AutoFill (Passwords, Bitwarden) offers the saved
-                    // login for the site. The app's own fields can't be matched
-                    // to the site without Associated Domains (a paid team's).
+                    // login for Nogon's host. The fields below get the same
+                    // offer only in a build with Associated Domains for that
+                    // host (SHIORI_WEBCREDENTIALS_HOSTS, docs/signing-in.md);
+                    // a public build has none, so the page stays.
                     Button("Sign In with Saved Password…", systemImage: "key.fill") { signInWithBrowser() }
                         .disabled(working)
+                    // AutoFill reads the two content types: the saved login
+                    // for Nogon's host is offered here, and after a sign-in
+                    // the system may offer to save a new one.
                     TextField("Name", text: $username, prompt: Text("Name"))
                         .textContentType(.username)
                         #if os(iOS)
@@ -99,6 +104,10 @@ struct NogonSignInSection: View {
                     SecureField("Password", text: $password, prompt: Text("Password"))
                         .textContentType(.password)
                         .onSubmit(signInWithPassword)
+                        // Emptied only once the field has gone: iOS reads the
+                        // name and password as the fields leave, to offer to
+                        // save them, and an empty one is never offered.
+                        .onDisappear { password = "" }
                     HStack {
                         Button("Sign In", action: signInWithPassword)
                             .disabled(working || username.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
@@ -144,13 +153,16 @@ struct NogonSignInSection: View {
                     server: server, username: name, password: password, label: Self.deviceLabel)
                 problem = app.keepHisterSignIn(signedIn)
                 if problem == nil {
-                    password = ""
+                    // The fields leave with the password still in them (the
+                    // save offer reads it then); `onDisappear` empties it.
                     stillSignedIn = true
+                } else {
+                    password = ""
                 }
             } catch {
                 problem = (error as? NogonAccount.SignInError ?? .unavailable).message
+                password = ""
             }
-            password = ""
             working = false
         }
     }

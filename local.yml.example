@@ -34,6 +34,12 @@ settings:
     # build on a device in Developer Mode. The web app must serve the
     # association (shiori-web's SHIORI_APPLE_APP_IDS). Empty adds nothing.
     SHIORI_APPLINKS_HOSTS: ""
+    # Password AutoFill in the app's own sign-in fields (optional,
+    # docs/signing-in.md): your Nogon server's host, where the sign-in page
+    # you saved the password on lives, e.g. "nogon.example.ts.net". The
+    # host must serve the association (webcredentials). Developer mode
+    # only, as above. Empty adds nothing.
+    SHIORI_WEBCREDENTIALS_HOSTS: ""
     # Your hosted search page (optional, scripts/build-web.sh): Safari's
     # address-bar searches open there when it answers, else in the
     # extension's own page.

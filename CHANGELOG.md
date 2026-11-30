@@ -10,6 +10,10 @@ hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 - For contributors: the Swift package HisterKit is now NogonKit (types
   such as HisterClient are now NogonClient); stored settings and Keychain
   items keep their names.
+- For builders: set `SHIORI_WEBCREDENTIALS_HOSTS` in local.yml to your Nogon
+  server's host, and the app's sign-in fields offer the password you saved
+  in Safari (developer mode only; Nogon's host serves the association;
+  docs/signing-in.md). Unset, nothing changes.
 
 ## 1.32.0 (2026-11-30)
 

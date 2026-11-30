@@ -61,3 +61,7 @@ Then a link to your web app (in Mail, Messages, Notes, or a page in Safari that 
 ## Turning it off
 
 Empty `SHIORI_APPLINKS_HOSTS` in `local.yml` and build again: the entitlement goes. A release build (`scripts/release-mac.sh`, and later TestFlight) is made from the example's `local.yml`, so it has no hosts; `release-mac.sh` refuses a build that has them.
+
+## Password AutoFill uses the same entitlement
+
+`SHIORI_WEBCREDENTIALS_HOSTS` (your Nogon server's host) adds `webcredentials:<host>?mode=developer` to the same entitlement, so the app's sign-in fields offer the password you saved in Safari ([signing-in.md](signing-in.md#password-autofill-in-the-app)). It goes through the same script, needs the same Developer Mode steps, and is left out the same way. Its association file is on Nogon's host, not the web app's; a host that serves both has one file with both keys.

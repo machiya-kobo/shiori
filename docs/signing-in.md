@@ -14,7 +14,7 @@ With neither, Shiori sends nothing more than before, and none of this shows.
 
 No sign-in while Nogon has no users (the default). When it has them (`app.user_handling`, v0.20.0+, with Machiya's sign-in helper on Nogon's host), sign in once on each:
 
-- **iPhone, iPad and Mac:** Settings → Account → Sign in to Nogon, shown only while Nogon has users. When Nogon offers its OIDC sign-in it's one button, **Sign In with Tailscale**; **Other Ways to Sign In** shows **Sign In with Saved Password** (Hister's page, where your saved password is offered) and a name and password, which are the only ways without it. The app keeps the sign-in in the Keychain.
+- **iPhone, iPad and Mac:** Settings → Account → Sign in to Nogon, shown only while Nogon has users. When Nogon offers its OIDC sign-in it's one button, **Sign In with Tailscale**; **Other Ways to Sign In** shows **Sign In with Saved Password** (the sign-in page on Nogon's host, where your saved password is offered) and a name and password, which are the only ways without it. In a build set up for it, the name and password fields offer your saved password too ([Password AutoFill](#password-autofill-in-the-app)). The app keeps the sign-in in the Keychain.
 - **Safari's extension:** uses the app's sign-in for Kura and Konbini. For Nogon itself, paste your Nogon user's token into the app (Settings → Safari → Safari Extension Token, shown only while Nogon has users) on each device with the extension.
 - **The hosted pages** send you to Nogon's sign-in and back.
 - **Linux:** `shiori sign-in` (a small window) and `shiori sign-out`, or `"histerToken"` in config.json.
@@ -37,6 +37,45 @@ Where to enter it:
 
 The token goes only to the configured Kura and Konbini, never to Nogon or SearXNG. Sign Out deletes it from the device; revoke it on the server. [Signing in to Machiya](#signing-in-to-machiya) has the details, and [Machiya's identity guide](https://github.com/machiya-kobo/machiya/blob/main/docs/identity.md) sets up the server side.
 
+## Password AutoFill in the app
+
+The app's own **Name** and **Password** fields (Settings → Account → Sign in to Nogon) can offer the password you saved in Safari, and offer to save a new one, on iPhone, iPad and Mac. Like [universal links](app-links.md), it needs the Associated Domains entitlement, here `webcredentials:`, so it's off unless both sides are set up, and it works only on **development-signed builds** on devices in Developer Mode: your Nogon host is private, Apple's CDN can't fetch its association file, so the entitlement uses developer mode (`webcredentials:<host>?mode=developer`). Without it, **Sign In with Saved Password…** is the way to your saved password.
+
+**Which host.** Your Nogon server's (the host of `SHIORI_SERVER_URL`, e.g. `nogon.example.ts.net`). Every page you sign in on is there: Nogon's own sign-in page, and the sign-in helper's `/machiya/signin`, which the hosted pages and Sign In with Saved Password open. So that's the site Safari saved your password for, and the fields post to that host's `/api/login`. The hosted web app's host doesn't take passwords: it sends you to Nogon's.
+
+**1. Nogon's host** (whoever runs it): serve `https://<Nogon host>/.well-known/apple-app-site-association` as `application/json`, with no redirect and outside any sign-in (the device asks with no cookie). Use your team ID and the app's bundle ID (`<SHIORI_BUNDLE_PREFIX>.shiori`), one entry per app:
+
+```json
+{
+  "webcredentials": {
+    "apps": ["<TEAMID>.<bundle prefix>.shiori"]
+  }
+}
+```
+
+If that host also serves universal links (your web app on the same host), it's one file with both keys, `applinks` and `webcredentials`. Check it:
+
+```bash
+curl -sI https://nogon.example.ts.net/.well-known/apple-app-site-association   # 200, application/json
+```
+
+**2. The build**: put Nogon's host in your `local.yml` (no `https://`, no path):
+
+```yaml
+    SHIORI_WEBCREDENTIALS_HOSTS: "nogon.example.ts.net"
+```
+
+`scripts/applinks-entitlements.py` (run by XcodeGen) adds `webcredentials:<host>?mode=developer` to the apps' generated entitlements, beside any universal links, only while this names a host. Empty, the build has no Associated Domains entitlement and builds on any team. The first signed build with it needs `-allowProvisioningUpdates`, as for universal links (both install scripts pass it).
+
+**3. The devices**: Developer Mode on the iPhone or iPad, `sudo swcutil developer-mode -e true` on the Mac, then install the development build ([app-links.md](app-links.md), steps 3 and 4). `swcutil show` on the Mac lists what it fetched for the host.
+
+Then:
+
+- **iPhone and iPad:** tap Name, and the bar above the keyboard offers the saved login for Nogon's host (or Passwords to pick another). After a sign-in with a typed name and password, iOS offers to save or update it. The app keeps the password in the field until the fields go, since that's when iOS reads them.
+- **Mac:** the fields offer the saved login for the host from the AutoFill menu, or Passwords. macOS offers to save a new one where it supports that for apps; if it doesn't ask, save it in the Passwords app under Nogon's host.
+
+A release build (`scripts/release-mac.sh`) has no hosts, and the script refuses one that has the entitlement.
+
 ## Nogon's users
 
 Nogon keeps **one access token per user** (making a new one breaks every
@@ -47,7 +86,7 @@ page and app flow) and turns a Nogon session into an opaque id,
 
 | Shiori | How it signs in | What it sends |
 |---|---|---|
-| iPhone, iPad, Mac | Settings → Account → **Sign in to Nogon**: first **Sign In with Saved Password** (the helper's `/machiya/signin?app=1&return=shiori://signed-in` in a private web session, back with `#sid=…&nogon=…` (`hister=` from a helper before nogon-login 0.9.0); Safari's AutoFill offers the saved login there, which the app's own fields can't without Associated Domains, a paid team's), or a name and password (Hister's `POST /api/login`, then the helper's `POST /machiya/api/app-session` trades the session for an id). Shown only while the helper's `/machiya/healthz` says Nogon has users, or while signed in. | `Cookie: hister=<session>` to Nogon (NogonKit keeps cookies off and sets it itself), `Authorization: Bearer mhs_…` to the rooms. Kept in the Keychain, service `Nogon` (`NogonKeychain`; the app carries an item over from `Hister`, the service's old name): this device only, shared with the share extension. |
+| iPhone, iPad, Mac | Settings → Account → **Sign in to Nogon**: first **Sign In with Saved Password** (the helper's `/machiya/signin?app=1&return=shiori://signed-in` in a private web session, back with `#sid=…&nogon=…` (`hister=` from a helper before nogon-login 0.9.0); Safari's AutoFill offers the saved login there; the app's own fields offer it only in a build with `SHIORI_WEBCREDENTIALS_HOSTS`, see [Password AutoFill](#password-autofill-in-the-app)), or a name and password (Hister's `POST /api/login`, then the helper's `POST /machiya/api/app-session` trades the session for an id). Shown only while the helper's `/machiya/healthz` says Nogon has users, or while signed in. | `Cookie: hister=<session>` to Nogon (NogonKit keeps cookies off and sets it itself), `Authorization: Bearer mhs_…` to the rooms. Kept in the Keychain, service `Nogon` (`NogonKeychain`; the app carries an item over from `Hister`, the service's old name): this device only, shared with the share extension. |
 | Safari extension | The app's sign-in, and Settings → Safari → **Safari Extension Token** in the app (paste your Nogon user's token, once per device, and again after a rotation) | To Nogon, `X-Access-Token`, handed over by native messaging (`hister`; a browser extension can't set `Cookie`), kept in the background's memory a minute, never stored; the extension's own pages ask the background for it, never a content script. To the rooms, the app's own id `Authorization: Bearer mhs_…` (native messaging, `machiya`), never Nogon's token. |
 | Hosted search page and web app | The helper's sign-in page: a 401 or 403 from Nogon's routes sends the page to `<hister>/machiya/signin?return=<the page>` (at most once in 30 s), and back through the page's own host (`/machiya/start`, `/machiya/callback`) | Nothing of their own: the host's room cookie (`__Host-machiya_sso_shiori`, a room session `mhr_…` the helper sets for that host) goes to this host, whose nginx asks the helper and adds Nogon's session on its own hop, and passes it on to `/kura/` and `/konbini/` (machiya docs/services/nogon-login.md). **Sign Out** (Settings → Account) posts to `/machiya/signout` on the page's own origin; **Sessions…** is the helper's page for other devices. |
 | Linux | `shiori sign-in` (a small window, name and password) | The session and id in `$XDG_DATA_HOME/shiori/sign-in.json` (0600, tied to the server's origin); `histerToken` in config.json for Nogon. Not signed in, the rooms get a room token, `"roomToken": "mht_…"` (made on the helper's sessions page), else the identity file's token. `shiori sign-out`, `shiori status`. |
