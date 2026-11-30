@@ -114,7 +114,10 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
   redirect; rooms in Hister sign-in mode get the app's `mhs_` id, Linux and
   Haiku a room token (`mht_`). Tokens live in the Keychain
   (`NogonKeychain`, `MachiyaKeychain`) or Linux and Haiku's `config.json`:
-  never UserDefaults, never logged. The Safari extension holds Hister's token
+  never UserDefaults, never logged. On the Mac with `SHIORI_KEYCHAIN_SHARING`
+  they're in the data-protection keychain's `.shiori.shared` group, the AI
+  keys and media tokens in the app-only `.shiori.app` group, never the shared
+  one (`SharedKeychain`; the app moves login-keychain items once). The Safari extension holds Hister's token
   in the background's memory only, never storage, and hands tokens to its own
   pages only, never a content script; its fetches keep `credentials: 'omit'`.
   The hosted pages hold none: the browser's `machiya_session` cookie goes to

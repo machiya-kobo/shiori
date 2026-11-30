@@ -83,9 +83,14 @@ Loaded when you work in `Shiori/`. The project-wide rules, layout and build/test
 - Transport errors say what to do (`NogonError(transport:)`): TLS failures
   are `.untrusted`, a plain http:// address `.plainHTTP`, else `.unreachable`.
   Replies that don't decode are logged by field names, never content.
-- **Keys** (`AIKeychain`): on the Mac the login keychain (the data-protection
-  one needs an entitlement a free team's build lacks; writes fail, reads say
-  "not found"). Every query names service and account.
+- **Keychain** (`SharedKeychain`, docs/signing-in.md): `.shared` items (Nogon,
+  Machiya) and `.app` ones (`AIKeychain`, `MediaKeychain`: never an
+  extension's). On the Mac only a build with `SHIORI_KEYCHAIN_SHARING` (its
+  `keychain-access-groups`, from `scripts/keychain-entitlements.py`) uses the
+  data-protection keychain; without it, or with no application identifier
+  (writes fail, reads say "not found"), it stays on the login keychain. The
+  app moves login items over once; extensions only read them. Every query
+  names service and account.
 - **Pull to refresh is Shiori's own (`.pullToRefresh`), not `.refreshable`**
   (with the `topBar` bars the system's spinner was out of sight and its
   haptic late). Web and Small Web have none.

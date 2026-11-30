@@ -40,6 +40,12 @@ settings:
     # host must serve the association (webcredentials). Developer mode
     # only, as above. Empty adds nothing.
     SHIORI_WEBCREDENTIALS_HOSTS: ""
+    # Keychain sharing on the Mac (optional, docs/signing-in.md): "YES" puts
+    # the app's and its extensions' sign-ins in the data-protection keychain,
+    # shared through a keychain group, so Safari's extension reads them
+    # reliably. Needs a team whose Mac builds get a provisioning profile (a
+    # paid one). Empty keeps the login keychain and builds on any team.
+    SHIORI_KEYCHAIN_SHARING: ""
     # Your hosted search page (optional, scripts/build-web.sh): Safari's
     # address-bar searches open there when it answers, else in the
     # extension's own page.

@@ -7,6 +7,17 @@ hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
 ## Unreleased
 
+- On the Mac, Shiori's Safari extension and the app share the sign-in:
+  Nogon's token and sign-in and the Machiya sign-in move from the login
+  keychain to the data-protection keychain, in a group the app and its
+  extensions share, so Safari's extension no longer finds them refused. AI
+  keys and media tokens move to a group of the app's own, which no
+  extension can read. The app moves them the first time it reads them;
+  nothing needs signing in again.
+- For builders: set `SHIORI_KEYCHAIN_SHARING: "YES"` in local.yml for this
+  (it needs a team whose Mac builds get a provisioning profile). Without
+  it, the Mac keeps the login keychain and builds on any team. The Mac
+  extensions' entitlements are now generated into `Generated/` as well.
 - For contributors: the Swift package HisterKit is now NogonKit (types
   such as HisterClient are now NogonClient); stored settings and Keychain
   items keep their names.

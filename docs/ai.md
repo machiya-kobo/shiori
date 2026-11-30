@@ -57,9 +57,11 @@ says so ("Summarized by Claude").
   `CollectionKeeper`, `LabelHints`. Only the app links ShioriAI; the
   extensions never do.
 - Keys: one Keychain item per provider (service `<app id>.ai`). On iOS
-  they're `AfterFirstUnlockThisDeviceOnly`; on the Mac they use the login
-  keychain (the data-protection one needs an application-identifier
-  entitlement a free team's Mac build lacks).
+  they're `AfterFirstUnlockThisDeviceOnly`. On the Mac, with keychain sharing
+  (`SHIORI_KEYCHAIN_SHARING`, a paid team), they're in the data-protection
+  keychain's app-only group `<team>.<prefix>.shiori.app`, never the group the
+  extensions share; without it, in the login keychain (signing-in.md, The
+  Keychain on the Mac).
 
 ## Summaries
 

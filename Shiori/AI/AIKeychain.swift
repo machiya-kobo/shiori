@@ -1,16 +1,18 @@
 import Foundation
-import Security
 import Synchronization
 
 /// The AI engines' keys (Settings → AI), in the Keychain. One service,
-/// one account per provider. On iOS `AfterFirstUnlockThisDeviceOnly`:
-/// encrypted at rest, never in a backup, never off this device. On the
-/// Mac, the login keychain (see `base`). Never synced.
+/// one account per provider. `AfterFirstUnlockThisDeviceOnly`: encrypted
+/// at rest, never in a backup, never off this device. Never synced.
 ///
-/// In the app's own access group: only the app uses them (the Safari
-/// handler never runs a model; the web summaries have their own key on
-/// the server). Every query names service AND account: an unscoped
-/// delete can reach another item.
+/// The app's own items (`SharedKeychain.app`), never the group the
+/// extensions share: only the app uses them (the Safari handler never runs
+/// a model; the web summaries have their own key on the server). On iOS
+/// the app's default access group; on the Mac, with the build's keychain
+/// groups, the data-protection keychain's `<team>.<prefix>.shiori.app`
+/// (a key in the login keychain moves there the first time it's read),
+/// else the login keychain. Every query names service AND account: an
+/// unscoped delete can reach another item.
 nonisolated enum AIKeychain {
     enum Account: String {
         case anthropic = "anthropicAPIKey"
@@ -30,21 +32,16 @@ nonisolated enum AIKeychain {
     /// kept, never a read that failed (a locked keychain).
     static func read(_ account: Account) -> String {
         if let known = cache.withLock({ $0[account] }) { return known }
-        var query = base(account)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound {
+        switch SharedKeychain.app.read(service: service, account: account.rawValue) {
+        case .found(let key):
+            cache.withLock { $0[account] = key }
+            return key
+        case .missing:
             cache.withLock { $0[account] = "" }
             return ""
-        }
-        guard status == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else {
+        case .failed:
             return ""
         }
-        let key = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        cache.withLock { $0[account] = key }
-        return key
     }
 
     private static let cache = Mutex<[Account: String]>([:])
@@ -54,41 +51,12 @@ nonisolated enum AIKeychain {
     @discardableResult
     static func save(_ raw: String, for account: Account) -> Bool {
         let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let query = base(account)
         // Read afresh next time unless this one is known to have landed.
         cache.withLock { $0[account] = nil }
-        if value.isEmpty {
-            let status = SecItemDelete(query as CFDictionary)
-            let gone = status == errSecSuccess || status == errSecItemNotFound
-            if gone { cache.withLock { $0[account] = "" } }
-            return gone
-        }
-        var attributes: [String: Any] = [kSecValueData as String: Data(value.utf8)]
-        #if os(iOS)
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        #endif
-        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if status == errSecItemNotFound {
-            status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
-        }
-        if status == errSecSuccess { cache.withLock { $0[account] = value } }
-        return status == errSecSuccess
+        let saved = SharedKeychain.app.save(value, service: service, account: account.rawValue)
+        if saved { cache.withLock { $0[account] = value } }
+        return saved
     }
 
     static func has(_ account: Account) -> Bool { !read(account).isEmpty }
-
-    /// On the Mac, the login keychain: the data-protection keychain needs
-    /// an application-identifier entitlement, which the free team's Mac
-    /// build doesn't carry. Without it, a write reports "missing
-    /// entitlement" but a read just says "not found", so a key saved
-    /// through a fallback was never read back ("No Anthropic API key"
-    /// right after pasting one). The login keychain is this Mac's
-    /// alone, and only this app (its creator) can read the item.
-    private static func base(_ account: Account) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account.rawValue,
-        ]
-    }
 }

@@ -67,6 +67,12 @@ server=$(/usr/libexec/PlistBuddy -c 'Print :ShioriDefaultServerURL' "$APP/Conten
 if codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q associated-domains; then
   echo "Associated Domains are on (SHIORI_APPLINKS_HOSTS or SHIORI_WEBCREDENTIALS_HOSTS): not a release build." >&2; exit 1
 fi
+# No keychain groups (docs/signing-in.md): they need a provisioning profile, which an ad-hoc build can't carry.
+for bundle in "$APP" "$APP"/Contents/PlugIns/*.appex; do
+  if codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q keychain-access-groups; then
+    echo "Keychain sharing is on (SHIORI_KEYCHAIN_SHARING): not a release build." >&2; exit 1
+  fi
+done
 
 echo "==> Disk image"
 STAGE=$(mktemp -d "${TMPDIR:-/tmp}/shiori-dmg.XXXXXX")
