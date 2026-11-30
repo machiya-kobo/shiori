@@ -126,7 +126,7 @@ search-core's `machiyaRooms` / `mayCarryMachiyaToken` and NogonKit's
 
 | Shiori | Signing in | The token |
 |---|---|---|
-| iPhone, iPad, Mac | Settings → Account → Sign in to Machiya: a code or a token | The Keychain, service `Machiya` (`MachiyaKeychain`); on iOS this device only, never in a backup, shared with the Safari extension through the App Group; on the Mac the login keychain. Never UserDefaults. |
+| iPhone, iPad, Mac | Settings → Account → Sign in to Machiya: a code or a token | The Keychain, service `Machiya` (`MachiyaKeychain`); on iOS this device only, never in a backup, shared with the Safari extension through the App Group; on the Mac see [The Keychain on the Mac](#the-keychain-on-the-mac). Never UserDefaults. |
 | Safari extension | In the app | Asked from the app over native messaging (`machiya`), kept in the background's memory a minute, never stored. |
 | Hosted search page and web app | Kura's own `/signin` (the web app: Settings → Account → Machiya) | No token: the browser's `machiya_session` cookie (with `MACHIYA_COOKIE_DOMAIN` covering Shiori's host), passed on only to `/kura/` and `/konbini/` (web/README.md). A 401 shows a Sign In link. |
 | Linux | `"machiyaToken"` in `~/.config/shiori/config.json`; `shiori pair <code>` prints it | That file, `chmod 600` (docs/linux.md). |
@@ -135,6 +135,39 @@ The extension's fetches keep `credentials: 'omit'`; the token is a header.
 The offline capture queue (Hister's `api/add`) strips `authorization`,
 `cookie` and `x-access-token` before anything is stored, and its replays
 carry none of them.
+
+## The Keychain on the Mac
+
+Where the Mac keeps Nogon's token and sign-in (`NogonKeychain`), the Machiya
+sign-in (`MachiyaKeychain`), the AI keys (`AIKeychain`) and the media tokens
+(`MediaKeychain`) depends on the build:
+
+- **With keychain sharing** (`SHIORI_KEYCHAIN_SHARING: "YES"` in local.yml, for
+  a team whose Mac builds get a provisioning profile): the data-protection
+  keychain, this Mac only (`AfterFirstUnlockThisDeviceOnly`), never synced.
+  Nogon's and Machiya's items are in the keychain group
+  `<team>.<prefix>.shiori.shared`, which the app, Safari's extension and the
+  share extension share. The AI keys and media tokens are in
+  `<team>.<prefix>.shiori.app`, the app's alone: no extension is entitled to
+  it. The App Group isn't used: on the Mac it has the app's own name, and the
+  extensions are in it.
+- **Without it** (a free team, an ad-hoc or release build): the login
+  keychain, where an item belongs to the program that made it. The app reads
+  its own; an extension's read may be refused, and then it has none.
+
+The first time the app with keychain sharing reads an item, it moves it out
+of the login keychain: the item is written to its group, and the old one is
+deleted only after that write succeeded. A read the Keychain refuses (a locked
+login keychain) moves and deletes nothing. A save, a sign-out or a removed key
+also deletes any old item, so nothing forgotten comes back. Until the app has
+moved an item, the extensions read the old one and leave it in place: it
+belongs to the app. Nogon's items still under the service's old name,
+`Hister`, move first, then carry over to `Nogon`.
+
+To check a build: `codesign -d --entitlements - Shiori.app` lists both groups,
+and each `.appex` in `Contents/PlugIns` only `.shared`. In Keychain Access the
+moved items are gone from the login keychain (the data-protection keychain
+doesn't show there).
 
 ## Signing out and revoking
 

@@ -4,8 +4,9 @@ import Foundation
 /// device's token and who it signs in as, in the Keychain under the
 /// service "Machiya", never in UserDefaults (`SharedKeychain`'s rules).
 /// The Safari extension's handler reads it too (the `machiya` native
-/// message); on the Mac its read may be refused, and then it has no token
-/// (the rooms answer 401).
+/// message), from the group they share; on a Mac build without keychain
+/// sharing (login keychain) its read may be refused, and then it has no
+/// token (the rooms answer 401).
 nonisolated enum MachiyaKeychain {
     static let service = "Machiya"
 

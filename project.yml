@@ -20,7 +20,11 @@ options:
   # Generated/ (gitignored), and only with SHIORI_APPLINKS_HOSTS in local.yml
   # does this add the Associated Domains entitlement, so the hosts never
   # reach the repository and a build without them needs no such capability.
-  postGenCommand: python3 scripts/applinks-entitlements.py Generated/Shiori.entitlements Generated/Shiori-macOS.entitlements
+  # Keychain sharing on the Mac (docs/signing-in.md): only with
+  # SHIORI_KEYCHAIN_SHARING in local.yml do the Mac targets get
+  # keychain-access-groups (it needs a provisioning profile; an ad-hoc build
+  # with it wouldn't run), so their entitlements are generated too.
+  postGenCommand: python3 scripts/applinks-entitlements.py Generated/Shiori.entitlements Generated/Shiori-macOS.entitlements && python3 scripts/keychain-entitlements.py --app Generated/Shiori-macOS.entitlements --extension Generated/ShioriExtension-macOS.entitlements Generated/ShioriShare-macOS.entitlements
 
 packages:
   NogonKit:
@@ -286,8 +290,9 @@ targets:
               NSExtensionActivationSupportsWebPageWithMaxCount: 1
             # Safari runs this in the page and hands over its HTML and text.
             NSExtensionJavaScriptPreprocessingFile: Preprocess
+    # Generated/: postGenCommand may add the shared keychain group.
     entitlements:
-      path: ShioriShare/ShioriShare-macOS.entitlements
+      path: Generated/ShioriShare-macOS.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
@@ -306,7 +311,8 @@ targets:
   Shiori-macOS:
     templates: [HostApp]
     platform: macOS
-    # Generated/, as the iOS app's (postGenCommand adds universal links).
+    # Generated/, as the iOS app's (postGenCommand adds universal links and
+    # the keychain groups).
     entitlements:
       path: Generated/Shiori-macOS.entitlements
       properties:
@@ -333,8 +339,9 @@ targets:
   ShioriExtension-macOS:
     templates: [WebExtension]
     platform: macOS
+    # Generated/: postGenCommand may add the shared keychain group.
     entitlements:
-      path: ShioriExtension/ShioriExtension-macOS.entitlements
+      path: Generated/ShioriExtension-macOS.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
