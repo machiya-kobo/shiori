@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// A search to show as its own list: an alias, a label, or a query.

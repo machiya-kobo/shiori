@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -212,7 +212,7 @@ struct ListControls: View {
             title: title,
             feed: app.feedURL(query: model.query, title: title, source: model.source),
             export: canExport ? { format in Task { await export(format) } } : nil,
-            makeFile: canExport ? { format async throws(HisterError) in
+            makeFile: canExport ? { format async throws(NogonError) in
                 try await Self.file(format, of: model, title: title, app: app)
             } : nil)
     }
@@ -220,7 +220,7 @@ struct ListControls: View {
     /// The whole query (not only what's loaded) as a file.
     static func file(
         _ format: Export.Format, of model: ResultsModel, title: String, app: AppState
-    ) async throws(HisterError) -> ExportFile {
+    ) async throws(NogonError) -> ExportFile {
         guard let client = app.client else { throw .unreachable }
         let pages = try await model.allResults(using: client)
         let link = app.feedURL(query: model.query, title: title, source: model.source)

@@ -1,8 +1,8 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// Universal links (docs/app-links.md): an address of the hosted web app
-/// (`https://<host>/#/search?q=…`) opens the same view here. HisterKit's
+/// (`https://<host>/#/search?q=…`) opens the same view here. NogonKit's
 /// `AppLink` reads the address; this decides what each view is in the app.
 /// Only the hosts this build was given (`SHIORI_APPLINKS_HOSTS`, Info.plist's
 /// `ShioriAppLinkHosts`) count; a build without them has no entitlement, so

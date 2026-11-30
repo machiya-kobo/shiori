@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import ShioriAI
 import SwiftUI
 
@@ -26,7 +26,7 @@ struct DocumentView: View {
     @State private var versions: [PageVersion] = []
     @State private var showingVersions = false
     @State private var enlarged: EnlargedImage?
-    @State private var error: HisterError?
+    @State private var error: NogonError?
     @State private var labelling = false
     @State private var failure: String?
     /// Show As couldn't load that view: said, and the page stays as it was.
@@ -446,7 +446,7 @@ struct DocumentView: View {
 
     /// Out of reach: the copy kept from the last time, if any; a copy
     /// already on screen stays.
-    private func failed(_ failure: HisterError, extractor: String?) {
+    private func failed(_ failure: NogonError, extractor: String?) {
         if offlineAsOf != nil { return }
         if failure == .unreachable, extractor == nil, preview == nil,
            let copy = OfflineStore.preview(for: document, origin: offlineOrigin) {

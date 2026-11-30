@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// The Mac's and iPad's layout, like Mail: a sidebar to browse (Library,

@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Testing
 
 /// Offline reading's copies: kept and read back per server, never a private

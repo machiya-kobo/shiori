@@ -23,8 +23,8 @@ options:
   postGenCommand: python3 scripts/applinks-entitlements.py Generated/Shiori.entitlements Generated/Shiori-macOS.entitlements
 
 packages:
-  HisterKit:
-    path: Packages/HisterKit
+  NogonKit:
+    path: Packages/NogonKit
   ShioriAI:
     path: Packages/ShioriAI
 
@@ -55,7 +55,7 @@ targetTemplates:
       - Shiori
       - Shared
     dependencies:
-      - package: HisterKit
+      - package: NogonKit
       # Optional AI (docs/ai.md): the app only, not the extensions.
       - package: ShioriAI
         product: ShioriAI
@@ -120,7 +120,7 @@ targetTemplates:
         excludes:
           - Resources
           - Resources/**
-      # Settings only: the Safari extension doesn't link HisterKit.
+      # Settings only: the Safari extension doesn't link NogonKit.
       - Shared/Settings
     postCompileScripts:
       - name: Copy web extension resources
@@ -202,7 +202,7 @@ targets:
       # Open Elsewhere: the same links as a result's menu.
       - Shiori/ElsewhereLinks.swift
     dependencies:
-      - package: HisterKit
+      - package: NogonKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SHIORI_BUNDLE_PREFIX).shiori.Share
@@ -255,7 +255,7 @@ targets:
       # Open Elsewhere: the same links as a result's menu.
       - Shiori/ElsewhereLinks.swift
     dependencies:
-      - package: HisterKit
+      - package: NogonKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SHIORI_BUNDLE_PREFIX).shiori.Share
@@ -349,7 +349,7 @@ targets:
 
   # Tests for Shared/ (the save path, the settings whitelist): a Mac
   # bundle with no host app, so `xcodebuild test -scheme ShioriTests
-  # -destination platform=macOS` needs no simulator. HisterKit has its own.
+  # -destination platform=macOS` needs no simulator. NogonKit has its own.
   ShioriTests:
     type: bundle.unit-test
     platform: macOS
@@ -360,7 +360,7 @@ targets:
       - Shiori/Core
       - ShioriTests
     dependencies:
-      - package: HisterKit
+      - package: NogonKit
       - package: ShioriAI
         product: ShioriAI
     settings:

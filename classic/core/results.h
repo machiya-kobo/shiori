@@ -1,6 +1,6 @@
 /*
  * results.h: Hister's and Kura's replies as rows (haiku/core/Results,
- * HisterKit's DocumentWire, search-core's kuraDocuments), read with the
+ * NogonKit's DocumentWire, search-core's kuraDocuments), read with the
  * pull parser one row at a time, so a Mac Plus never holds a parsed tree.
  * Strings are UTF-8, cut to fit at a character boundary. Portable C89.
  */

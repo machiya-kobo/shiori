@@ -4,8 +4,8 @@
 // web/app/palettes.json is the rooms' table as vaultkit makes it readable
 // (refresh it from a machiya checkout:
 //   python3 -c "from vaultkit import palettes as P; import json; print(json.dumps({k: {'name': P.PALETTES[k][0], 'dark': P.variant(k, 'dark'), 'light': P.variant(k, 'light')} for k in P.PALETTES}, indent=1, ensure_ascii=False))" > web/app/palettes.json
-// ), and web/app/palettes.css and the apps' Packages/HisterKit/Sources/
-// HisterKit/Palettes.swift are made from it here:
+// ), and web/app/palettes.css and the apps' Packages/NogonKit/Sources/
+// NogonKit/Palettes.swift are made from it here:
 //   node scripts/palettes.mjs
 // Tokyo Night stays as search.css and app.css have it (no data-palette); the
 // others key off <html data-palette="…">, data-theme choosing the variant as
@@ -151,7 +151,7 @@ export function bars(table) {
 }
 
 /**
- * Packages/HisterKit/Sources/HisterKit/Palettes.swift from the table: the
+ * Packages/NogonKit/Sources/NogonKit/Palettes.swift from the table: the
  * same variants as palettes.css, in the apps' Palette (surface is the web's
  * card; chips are chip0…7, the order Palette.Tint names). Their cards are
  * tinted as the web's are (`--tint-mix` over the card), so the colours stay
@@ -189,7 +189,7 @@ extension AppPalette {
 
 export const TABLE_PATH = new URL('../web/app/palettes.json', import.meta.url);
 export const CSS_PATH = new URL('../web/app/palettes.css', import.meta.url);
-export const SWIFT_PATH = new URL('../Packages/HisterKit/Sources/HisterKit/Palettes.swift', import.meta.url);
+export const SWIFT_PATH = new URL('../Packages/NogonKit/Sources/NogonKit/Palettes.swift', import.meta.url);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const table = JSON.parse(readFileSync(TABLE_PATH, 'utf8'));

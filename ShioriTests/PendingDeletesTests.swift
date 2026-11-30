@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Testing
 
 /// Delete with Undo: nothing goes to Hister inside the window, a second
@@ -11,7 +11,7 @@ struct PendingDeletesTests {
     /// What was sent, in order; `fails` makes every send fail.
     final class Sent {
         var urls: [String] = []
-        var fails: HisterError?
+        var fails: NogonError?
     }
 
     private func page(_ url: String) -> StoredPage {
@@ -21,7 +21,7 @@ struct PendingDeletesTests {
 
     private func deletes(_ sent: Sent, window: Duration = .milliseconds(50)) -> PendingDeletes {
         PendingDeletes(
-            send: { (document: StoredPage) async throws(HisterError) -> Void in
+            send: { (document: StoredPage) async throws(NogonError) -> Void in
                 if let failure = sent.fails { throw failure }
                 sent.urls.append(document.url)
             },
@@ -52,7 +52,7 @@ struct PendingDeletesTests {
     @Test func withVoiceOverOnTheWindowIsLonger() async throws {
         let sent = Sent()
         let deletes = PendingDeletes(
-            send: { (document: StoredPage) async throws(HisterError) -> Void in sent.urls.append(document.url) },
+            send: { (document: StoredPage) async throws(NogonError) -> Void in sent.urls.append(document.url) },
             isPrivate: { _ in false }, undoWindow: .milliseconds(30), readerWindow: .seconds(60), readerRunning: { true })
         deletes.start(page("https://example.com/a"))
         try await Task.sleep(for: .milliseconds(200))
@@ -94,7 +94,7 @@ struct PendingDeletesTests {
         let doc = page("https://example.com/a")
         deletes.start(doc)
         try await until { deletes.failure != nil }
-        #expect(deletes.failure == HisterError.unreachable.userMessage)
+        #expect(deletes.failure == NogonError.unreachable.userMessage)
         #expect(!deletes.hidden.contains(doc.url))
         #expect(deletes.pending == nil)
     }
@@ -113,7 +113,7 @@ struct PendingDeletesTests {
         let sent = Sent()
         var held = 0, released = 0
         let deletes = PendingDeletes(
-            send: { (document: StoredPage) async throws(HisterError) -> Void in sent.urls.append(document.url) },
+            send: { (document: StoredPage) async throws(NogonError) -> Void in sent.urls.append(document.url) },
             isPrivate: { _ in false },
             undoWindow: .seconds(60),
             holdBackground: {

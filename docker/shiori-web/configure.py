@@ -68,7 +68,7 @@ VERSION_RE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
 # SHIORI_APPLE_APP_IDS: "<team ID>.<bundle ID>", the apps whose universal links this web app's addresses are.
 APPLE_APP_ID_RE = re.compile(r"^[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 # The web app's own views (its router, `#/<view>?…` in web/app/app.js), which the apps open as the same view
-# (HisterKit's AppLink): only these addresses are claimed, never a file, an API path or another route.
+# (NogonKit's AppLink): only these addresses are claimed, never a file, an API path or another route.
 APP_LINK_VIEWS = ("library", "search", "list", "labels", "page", "settings")
 AASA_PATH = ".well-known/apple-app-site-association"
 TIMING_LOG_RE = re.compile(r"^/[A-Za-z0-9._/-]{1,200}$")

@@ -1,7 +1,7 @@
 // Universal links in the Apple apps (docs/app-links.md): the Associated Domains entitlement comes only from
 // local.yml's SHIORI_APPLINKS_HOSTS, through scripts/applinks-entitlements.py, which XcodeGen runs after writing the
 // apps' entitlements to Generated/ (gitignored). The hosts never reach the repository; without them there's no
-// entitlement at all. The web app's side is shiori-web.test.mjs; the address-to-view reading is HisterKit's AppLink.
+// entitlement at all. The web app's side is shiori-web.test.mjs; the address-to-view reading is NogonKit's AppLink.
 // Run: node --test scripts/*.test.mjs
 
 import { spawnSync, execFileSync } from 'node:child_process';

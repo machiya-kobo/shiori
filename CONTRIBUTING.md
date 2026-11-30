@@ -27,14 +27,14 @@ Run what covers your change before sending it:
 
 - `node --test scripts/*.test.mjs`: the shared search logic, the extension's shims,
   the web pages' helpers and the Linux modules.
-- `swift test` in `Packages/HisterKit` (the client) and `Packages/ShioriAI`
+- `swift test` in `Packages/NogonKit` (the client) and `Packages/ShioriAI`
   (the AI engines).
 - `xcodebuild test -scheme ShioriTests -destination platform=macOS` after
   changing `Shared/`.
 - On Linux: `gjs -m linux/gjs/selftest.js`, `linux/headless.sh`, and
   `linux/save-test.sh` for anything that saves.
 
-Logic shared by the apps and the web pages has twins (Swift in HisterKit,
+Logic shared by the apps and the web pages has twins (Swift in NogonKit,
 JavaScript in `patches/shiori/search-core.js`) with the same test cases;
 change both.
 

@@ -3,7 +3,7 @@ import os
 
 /// A reply that didn't decode, logged by where and why: the coding path
 /// (field names) and the kind of failure, never a value, which may be a
-/// page's text, a note's title or a token. HisterKit keeps a copy.
+/// page's text, a note's title or a token. NogonKit keeps a copy.
 enum DecodeLog {
     static let log = Logger(subsystem: logSubsystem, category: "ai")
 

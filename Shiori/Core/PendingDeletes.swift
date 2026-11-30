@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Observation
 
 /// Delete with Undo: every delete in the app goes this way (swipe, menu,
@@ -20,7 +20,7 @@ import Observation
     var failure: String?
 
     @ObservationIgnored private var pendingTask: Task<Void, Never>?
-    @ObservationIgnored private let send: (StoredPage) async throws(HisterError) -> Void
+    @ObservationIgnored private let send: (StoredPage) async throws(NogonError) -> Void
     @ObservationIgnored private let isPrivate: (String) -> Bool
     @ObservationIgnored private let undoWindow: Duration
     /// The window while a screen reader runs (VoiceOver needs time to reach
@@ -34,7 +34,7 @@ import Observation
     /// private vault's note, never sent. `holdBackground`: time to finish
     /// a delete sent on the way to the background; its result ends it.
     init(
-        send: @escaping (StoredPage) async throws(HisterError) -> Void,
+        send: @escaping (StoredPage) async throws(NogonError) -> Void,
         isPrivate: @escaping (String) -> Bool,
         undoWindow: Duration,
         readerWindow: Duration? = nil,

@@ -1,5 +1,5 @@
 // The results page's colours (patches/shiori/search.css) are copied by hand
-// from the app's palette (HisterKit's Theme.swift, which has its own test).
+// from the app's palette (NogonKit's Theme.swift, which has its own test).
 // These hold the page to the same rule: text at least 4.5:1 (WCAG AA) on
 // what it sits on, in both themes.
 import { test } from 'node:test';

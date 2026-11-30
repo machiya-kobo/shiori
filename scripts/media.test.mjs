@@ -1,4 +1,4 @@
-// Media (docs/media.md): search-core's twin of HisterKit's Media.swift, on
+// Media (docs/media.md): search-core's twin of NogonKit's Media.swift, on
 // scripts/media-cases.json, plus the search and the browse run against a fake.
 // Run: node --test scripts/*.test.mjs
 

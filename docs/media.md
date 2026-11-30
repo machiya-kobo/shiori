@@ -83,5 +83,5 @@ All GETs, nothing else:
 
 Art loads only from these services and `image.tmdb.org`, and only with
 Settings → Results → Images in Previews on. The logic is search-core's media
-section and HisterKit's `Media.swift` (twins, on `scripts/media-cases.json`).
+section and NogonKit's `Media.swift` (twins, on `scripts/media-cases.json`).
 `MediaClient` asks the services for the apps.

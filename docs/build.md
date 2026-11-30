@@ -32,7 +32,7 @@ The submodule matters: the Safari extension is built from Nogon's (formerly Hist
 
 ```bash
 node --test scripts/*.test.mjs   # the extension's manifest and shims, and the shared search logic
-(cd Packages/HisterKit && swift test)
+(cd Packages/NogonKit && swift test)
 scripts/build.sh ios             # or: scripts/build.sh macos
 ```
 

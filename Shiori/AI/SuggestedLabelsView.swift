@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import ShioriAI
 import SwiftUI
 
@@ -314,7 +314,7 @@ struct SuggestedLabelsView: View {
     }
 
     private static func message(_ error: Error) -> String {
-        (error as? HisterError)?.userMessage ?? error.localizedDescription
+        (error as? NogonError)?.userMessage ?? error.localizedDescription
     }
 
     private func accept(_ suggestion: PendingSuggestion, _ label: String) {

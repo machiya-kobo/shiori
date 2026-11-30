@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// An image from a preview, large: pinch, double-tap, the Zoom buttons
@@ -285,7 +285,7 @@ struct ListExport {
     var export: ((Export.Format) -> Void)?
     /// The file, for Settings to save (a sheet can't present the list's
     /// own exporter beneath it).
-    var makeFile: ((Export.Format) async throws(HisterError) -> ExportFile)?
+    var makeFile: ((Export.Format) async throws(NogonError) -> ExportFile)?
 
     /// Which list this is, to notice another taking its place.
     var id: String { title + "\u{1}" + (feed?.absoluteString ?? "") }

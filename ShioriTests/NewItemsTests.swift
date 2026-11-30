@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Testing
 
 /// The New Items banner counts only results newer than the list's top.

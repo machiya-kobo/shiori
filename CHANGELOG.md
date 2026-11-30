@@ -5,6 +5,12 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## Unreleased
+
+- For contributors: the Swift package HisterKit is now NogonKit (types
+  such as HisterClient are now NogonClient); stored settings and Keychain
+  items keep their names.
+
 ## 1.32.0 (2026-11-30)
 
 - Links to the hosted web app can open the Shiori app instead of the

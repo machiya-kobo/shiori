@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 import UniformTypeIdentifiers
 #if os(macOS)
@@ -214,7 +214,7 @@ struct SettingsView: View {
             Section {
                 SettingsField(label: "Server", text: $draft, prompt: "https://hister.example/", submit: save)
                 Button("Test Connection", action: { Task { await checkConnection() } })
-                    .disabled(check == .checking || HisterClient(serverURL: draft) == nil)
+                    .disabled(check == .checking || NogonClient(serverURL: draft) == nil)
                 connectionStatus
                 unencryptedNote(draft)
                 ServerStatsRow()
@@ -359,7 +359,7 @@ struct SettingsView: View {
             }
             .listRowBackground(palette.surface)
 
-            HisterTokenSection()
+            NogonTokenSection()
                 .listRowBackground(palette.surface)
 
             Section {
@@ -420,7 +420,7 @@ struct SettingsView: View {
                 .listRowBackground(palette.surface)
 
             case .account:
-            HisterSignInSection()
+            NogonSignInSection()
                 .listRowBackground(palette.surface)
 
             MachiyaSignInSection()
@@ -508,7 +508,7 @@ struct SettingsView: View {
         // the server it belongs to (Hister reads the session first, so a
         // signed-in device checks fine whatever its token).
         let session = checked.trimmingCharacters(in: .whitespacesAndNewlines) == app.serverURL ? app.histerAccount?.session : nil
-        guard let client = HisterClient(serverURL: checked, token: app.histerToken, histerSession: session) else { return }
+        guard let client = NogonClient(serverURL: checked, token: app.histerToken, histerSession: session) else { return }
         check = .checking
         let result: ConnectionCheck
         do {
@@ -846,7 +846,7 @@ private struct ListActionsSection: View {
         }
     }
 
-    private func export(_ format: Export.Format, with makeFile: (Export.Format) async throws(HisterError) -> ExportFile) async {
+    private func export(_ format: Export.Format, with makeFile: (Export.Format) async throws(NogonError) -> ExportFile) async {
         making = format
         defer { making = nil }
         do {

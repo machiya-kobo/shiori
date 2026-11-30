@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// Search → All, as on Shiori's search page and in the web app: the web's
@@ -123,7 +123,7 @@ struct AllResults: View {
 
     /// Any part that failed: with nothing to show, that's the answer, not
     /// "no results" (pages first, then notes, then the web).
-    private var failure: (error: HisterError, service: String)? {
+    private var failure: (error: NogonError, service: String)? {
         var phases = [(pages.phase, "Nogon"), (notes.phase, app.notesFrom == .hister ? "Nogon" : "Kura")]
         if webOn { phases.append((web.phase, "SearXNG")) }
         for (phase, service) in phases {

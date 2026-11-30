@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import ShioriAI
 
 /// What the label suggestions learn from the user's own filing: a few
@@ -40,7 +40,7 @@ struct LabelHints: Sendable {
         return counts
     }
 
-    static func load(using client: HisterClient) async -> LabelHints {
+    static func load(using client: NogonClient) async -> LabelHints {
         var hints = LabelHints()
         var key: String?
         var read = 0

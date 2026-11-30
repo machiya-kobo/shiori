@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Observation
 import os
 
@@ -10,7 +10,7 @@ final class ResultsModel {
         case idle
         case loading
         case loaded
-        case failed(HisterError)
+        case failed(NogonError)
     }
 
     /// What was searched, before any filters (a respelling replaces it).
@@ -112,7 +112,7 @@ final class ResultsModel {
     private(set) var moreFailed = false
     /// A reload failed while rows were on screen: they stay, and the list
     /// says the reload didn't work.
-    private(set) var refreshFailure: HisterError?
+    private(set) var refreshFailure: NogonError?
     /// Results you opened before for this search (first page), shown first.
     private(set) var opened: [OpenedResult] = []
     /// Counts per filter value, from the first page.
@@ -129,7 +129,7 @@ final class ResultsModel {
     /// list before it loads.
     var kura: KuraClient?
     /// Notes from Hister instead (`AppState.notesFrom`): the default vault's
-    /// alone (`HisterClient.searchNotes`). Set by the list before it loads.
+    /// alone (`NogonClient.searchNotes`). Set by the list before it loads.
     var notesFromHister = false
     /// The pages you opened for this search, shown as ordinary results
     /// first (Show Opened off) rather than in `opened`: Hister takes them
@@ -137,7 +137,7 @@ final class ResultsModel {
     /// `keepOpened` leaves out what this list doesn't show (a note, a file).
     var openedInline = false
     @ObservationIgnored var keepOpened: (String) -> Bool = { _ in true }
-    /// The first page in Hister's own order (`HisterClient.rankedSearch`):
+    /// The first page in Hister's own order (`NogonClient.rankedSearch`):
     /// any filter turns off Hister's phrase and home-page bonuses, and every
     /// query of Shiori's has some. Best match only; paging stays the
     /// filtered search's. Set by All's pages.
@@ -295,9 +295,9 @@ final class ResultsModel {
     /// One page from Hister, or from Kura for a notes list (it takes no
     /// filters or facets; its page key is an offset). No Kura, no notes.
     private func search(
-        _ client: HisterClient, _ text: String, sort: SearchSort, pageKey: String? = nil, limit: Int = 30,
+        _ client: NogonClient, _ text: String, sort: SearchSort, pageKey: String? = nil, limit: Int = 30,
         options: SearchOptions = SearchOptions()
-    ) async throws(HisterError) -> SearchPage {
+    ) async throws(NogonError) -> SearchPage {
         guard source == .notes else {
             // A first page to show, not a count (limit 1) or a whole-list load.
             if ranked, pageKey == nil, sort == .relevance, limit > 1, !loadsAll {
@@ -312,9 +312,9 @@ final class ResultsModel {
     /// A page of notes from wherever they come from: Hister (the default
     /// vault's alone; `vaults` doesn't apply) or Kura; nil with neither.
     private func fetchNotes(
-        _ client: HisterClient, _ text: String, sort: SearchSort, pageKey: String? = nil, limit: Int = 30,
+        _ client: NogonClient, _ text: String, sort: SearchSort, pageKey: String? = nil, limit: Int = 30,
         vaults: String? = nil
-    ) async throws(HisterError) -> SearchPage? {
+    ) async throws(NogonError) -> SearchPage? {
         if notesFromHister { return try await client.searchNotes(text, sort: sort, pageKey: pageKey, limit: limit) }
         guard let kura else { return nil }
         return try await kura.search(text, sort: sort, pageKey: pageKey, limit: limit, vaults: vaults)
@@ -328,7 +328,7 @@ final class ResultsModel {
     }
 
     /// The Library's All, first page: a page of each, placed by date.
-    private func loadMerged(using client: HisterClient, generation mine: Int, keeping kept: NewestFirstMerge? = nil) async {
+    private func loadMerged(using client: NogonClient, generation mine: Int, keeping kept: NewestFirstMerge? = nil) async {
         do {
             async let notesPage = try? fetchNotes(client, query, sort: .newest)
             let pages = try await client.search(query, sort: .newest, options: options)
@@ -364,7 +364,7 @@ final class ResultsModel {
 
     /// The Library's All, on scrolling: the next page of whichever list
     /// ran out, until something can be placed (a few tries at most).
-    private func loadMoreMerged(using client: HisterClient) async {
+    private func loadMoreMerged(using client: NogonClient) async {
         guard var merge, hasNotes, !isLoadingMore else { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
@@ -372,7 +372,7 @@ final class ResultsModel {
         moreFailed = false
         for _ in 0..<6 where !merge.finished {
             if merge.needsPages, let key = merge.pagesKey {
-                guard let page = await Self.nextPage({ () async throws(HisterError) -> SearchPage in
+                guard let page = await Self.nextPage({ () async throws(NogonError) -> SearchPage in
                     try await client.search(query, sort: .newest, pageKey: key, options: options)
                 }) else {
                     if mine == generation { moreFailed = true }
@@ -397,7 +397,7 @@ final class ResultsModel {
         }
     }
 
-    private func loadEverything(using client: HisterClient, generation mine: Int) async {
+    private func loadEverything(using client: NogonClient, generation mine: Int) async {
         do {
             // The first page for its extras (opened results, counts, total).
             let first = try await search(client, query, sort: sort, options: options)
@@ -436,7 +436,7 @@ final class ResultsModel {
 
     /// Every result for Export, up to `limit`, paging on from the first
     /// (not only what's been scrolled to).
-    func allResults(using client: HisterClient, limit: Int = 1000) async throws(HisterError) -> [StoredPage] {
+    func allResults(using client: NogonClient, limit: Int = 1000) async throws(NogonError) -> [StoredPage] {
         var out: [StoredPage] = []
         var urls = Set<String>()
         var key: String?
@@ -444,7 +444,7 @@ final class ResultsModel {
         repeat {
             let page = try await search(client, query, sort: sort, pageKey: key, limit: 100, options: range)
             // No work note leaves the device in an export.
-            out += HisterGuard.exportable(page.documents).filter { urls.insert($0.url).inserted }
+            out += NogonGuard.exportable(page.documents).filter { urls.insert($0.url).inserted }
             key = page.nextPageKey
         } while key != nil && out.count < limit
         return Array(out.prefix(limit))
@@ -463,7 +463,7 @@ final class ResultsModel {
 
     /// Hister (or Kura) out of reach with nothing on screen: the copy kept
     /// from the last time, if there is one. False to show the error.
-    private func showOffline(for error: HisterError) -> Bool {
+    private func showOffline(for error: NogonError) -> Bool {
         guard error == .unreachable, keepsOffline, let offlineName,
               let copy = OfflineStore.list(offlineName, origin: offlineOrigin)
         else { return false }
@@ -480,7 +480,7 @@ final class ResultsModel {
         return true
     }
 
-    func load(using client: HisterClient?) async {
+    func load(using client: NogonClient?) async {
         guard let client else {
             phase = .failed(.unreachable)
             return
@@ -538,7 +538,7 @@ final class ResultsModel {
     /// The first page for a respelling of a typed search that found
     /// nothing, taken from the web's related searches; nil when there's
     /// none, or it finds nothing either. Switches the list to it.
-    private func respelled(using client: HisterClient, generation mine: Int) async -> SearchPage? {
+    private func respelled(using client: NogonClient, generation mine: Int) async -> SearchPage? {
         guard respelledAs == nil, let respellable, let webSuggestions,
             let fixed = Respelling.corrected(respellable.text, suggestions: await webSuggestions(respellable.text)),
             mine == generation
@@ -557,7 +557,7 @@ final class ResultsModel {
     /// shown (the Library's All, your pages' and notes' first pages both);
     /// any other order, how much Hister's total grew. Only Hister and Kura
     /// are asked (never the web), with no facets. Sets `newCount`.
-    func checkForNew(using client: HisterClient?) async {
+    func checkForNew(using client: NogonClient?) async {
         // An offline copy is replaced as soon as the list loads again.
         if offlineAsOf != nil {
             await load(using: client)
@@ -587,7 +587,7 @@ final class ResultsModel {
     private var newestShown: Date? { documents.map(\.updated).max() }
 
     /// Fetches the next page when `document` is near the end of the list.
-    func loadMoreIfNeeded(after document: StoredPage, using client: HisterClient?, tries: Int = 0) async {
+    func loadMoreIfNeeded(after document: StoredPage, using client: NogonClient?, tries: Int = 0) async {
         // After a failure, only Try Again asks (`retryMore`), not every row
         // that scrolls into view.
         guard !moreFailed else { return }
@@ -604,7 +604,7 @@ final class ResultsModel {
         defer { isLoadingMore = false }
         let mine = generation
         moreFailed = false
-        guard let page = await Self.nextPage({ () async throws(HisterError) -> SearchPage in
+        guard let page = await Self.nextPage({ () async throws(NogonError) -> SearchPage in
             try await search(client, query, sort: sort, pageKey: key, options: options)
         }) else {
             if mine == generation { moreFailed = true }
@@ -624,7 +624,7 @@ final class ResultsModel {
 
     /// A next page, asked once more after a moment when the first try fails: a phone's link drops a request now and
     /// then, and "More didn't load" came up for that alone. Why it failed is logged (the error's kind, never content).
-    private static func nextPage(_ ask: () async throws(HisterError) -> SearchPage) async -> SearchPage? {
+    private static func nextPage(_ ask: () async throws(NogonError) -> SearchPage) async -> SearchPage? {
         for attempt in 1...2 {
             do {
                 return try await ask()
@@ -639,7 +639,7 @@ final class ResultsModel {
     }
 
     /// Try Again after a next page that didn't come.
-    func retryMore(using client: HisterClient?) async {
+    func retryMore(using client: NogonClient?) async {
         guard moreFailed, let last = documents.last else { return }
         moreFailed = false
         await loadMoreIfNeeded(after: last, using: client)

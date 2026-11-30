@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Observation
 import ShioriAI
 import ShioriAIOnDevice
@@ -352,7 +352,7 @@ private let log = Logger(subsystem: ShioriID.app, category: "ai")
     /// left out (they carry "vault"), up to a run's worth, from the newest
     /// 300 pages; only the newest 100 once a scan has found the rest dealt
     /// with (`caughtUp`), until a run finds a full run's worth again.
-    private func unlabelled(using client: HisterClient, app: AppState) async throws(HisterError) -> [StoredPage] {
+    private func unlabelled(using client: NogonClient, app: AppState) async throws(NogonError) -> [StoredPage] {
         var found: [StoredPage] = []
         var key: String?
         var read = 0
@@ -388,7 +388,7 @@ private let log = Logger(subsystem: ShioriID.app, category: "ai")
 
     // MARK: The user's answers
 
-    func accept(_ suggestion: PendingSuggestion, label: String, app: AppState) async throws(HisterError) {
+    func accept(_ suggestion: PendingSuggestion, label: String, app: AppState) async throws(NogonError) {
         try await app.setLabel(label, url: suggestion.url)
         state.pending.removeAll { $0.url == suggestion.url }
         learn(suggested: suggestion.labels.first, chosen: label, title: suggestion.title, url: suggestion.url)
@@ -425,7 +425,7 @@ private let log = Logger(subsystem: ShioriID.app, category: "ai")
 
     /// The user's labelled pages most like this one: a union of its title's
     /// key words in Hister, never the page itself, only labels on offer.
-    static func neighbours(of url: String, title: String, labels: Set<String>, client: HisterClient) async -> [LabelNeighbour] {
+    static func neighbours(of url: String, title: String, labels: Set<String>, client: NogonClient) async -> [LabelNeighbour] {
         guard let terms = NeighbourQuery.terms(from: title),
               let page = try? await client.search(terms, limit: 30)
         else { return [] }
@@ -440,7 +440,7 @@ private let log = Logger(subsystem: ShioriID.app, category: "ai")
         flush()
     }
 
-    func undo(_ entry: AppliedLabel, app: AppState) async throws(HisterError) {
+    func undo(_ entry: AppliedLabel, app: AppState) async throws(NogonError) {
         try await app.setLabel(entry.previous, url: entry.url)
         state.applied.removeAll { $0 == entry }
         state.stats[entry.label, default: LabelStat()].undone += 1

@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import HisterKit
+import NogonKit
 import ShioriAI
 
 /// Summaries already made, per page and version (its `updated`): a second

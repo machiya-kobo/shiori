@@ -1,6 +1,6 @@
 // Shiori for Linux: its pure modules (linux/src/), which GJS runs as they
 // are (docs/linux.md). Node's own URL is the reference for the shim,
-// and HisterKit's outbox and save rules for the rest.
+// and NogonKit's outbox and save rules for the rest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

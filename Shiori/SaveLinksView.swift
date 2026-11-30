@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// What Save This Note's Links works on: one note, or every note under a
@@ -204,7 +204,7 @@ final class SaveLinksModel {
         app.refreshWaiting()
     }
 
-    private func save(_ row: Row, anyway: Bool, client: HisterClient, app: AppState) async {
+    private func save(_ row: Row, anyway: Bool, client: NogonClient, app: AppState) async {
         guard let i = rows.firstIndex(where: { $0.id == row.id }) else { return }
         rows[i].status = .saving
         let outcome = await Saver.saveLink(

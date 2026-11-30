@@ -1,5 +1,5 @@
 {
- "_about": "Nogon (v0.21+) operators: quoteStrayOperators, groupWords and the sent text (histerText, histerNotesText). search-core.js and HisterKit SearchText read these; haiku and classic get them through gen-vectors.",
+ "_about": "Nogon (v0.21+) operators: quoteStrayOperators, groupWords and the sent text (histerText, histerNotesText). search-core.js and NogonKit SearchText read these; haiku and classic get them through gen-vectors.",
  "cases": [
   {
    "typed": "AND",

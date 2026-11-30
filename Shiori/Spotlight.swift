@@ -1,6 +1,6 @@
 import AppIntents
 import CoreSpotlight
-import HisterKit
+import NogonKit
 import SwiftUI
 
 // Your pages in the system's search: Spotlight lists the newest of them
@@ -102,16 +102,16 @@ nonisolated enum SpotlightIndex {
     }
 
     /// Hister with this device's server and sign-in (Siri and Shortcuts run without the app's state).
-    static func client() -> HisterClient? {
+    static func client() -> NogonClient? {
         let server = SharedSettings.defaults?.string(forKey: SharedSettings.Key.serverURL) ?? ""
-        return HisterClient(serverURL: server, token: HisterKeychain.token, histerSession: HisterKeychain.session)
+        return NogonClient(serverURL: server, token: NogonKeychain.token, histerSession: NogonKeychain.session)
     }
 
     /// Refreshes the index when it's due (or another server's, or `force`); empties it when switched off.
     static func refresh(force: Bool = false) async {
         guard enabled else { return await clear() }
         guard let client = client() else { return }
-        let token = HisterKeychain.token
+        let token = NogonKeychain.token
         let origin = SharedSettings.defaults?.string(forKey: SharedSettings.Key.serverURL) ?? ""
         let saved = read()
         if !force, let saved, saved.origin == origin, Date.now.timeIntervalSince(saved.at) < refreshEvery { return }
@@ -129,7 +129,7 @@ nonisolated enum SpotlightIndex {
         var seen = Set<String>()
         let entities = pages.filter { seen.insert($0.url).inserted }.prefix(limit).map(PageEntity.init)
         // Switched off, or signed out, while it was asking: nothing goes in.
-        guard enabled, HisterKeychain.token == token else { return }
+        guard enabled, NogonKeychain.token == token else { return }
         do {
             try await CSSearchableIndex.default().deleteAppEntities(ofType: PageEntity.self)
             try await CSSearchableIndex.default().indexAppEntities(Array(entities))

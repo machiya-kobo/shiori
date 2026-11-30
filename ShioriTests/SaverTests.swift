@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Testing
 
 /// The one save path behind the share sheet, the shortcut and the app's
@@ -7,12 +7,12 @@ import Testing
 @Suite(.serialized)
 struct SaverTests {
     static let host = "saver.example"
-    let client: HisterClient
+    let client: NogonClient
     let outbox: Outbox
     let input = Saver.Input(url: URL(string: "https://a.example/post")!, title: "A post", html: "<p>hi</p>", text: "hi")
 
     init() {
-        client = HisterClient(serverURL: "https://\(Self.host)/", session: StubProtocol.session())!
+        client = NogonClient(serverURL: "https://\(Self.host)/", session: StubProtocol.session())!
         StubProtocol.reset(Self.host)
         outbox = Outbox(directory: FileManager.default.temporaryDirectory.appending(path: "saver-\(UUID().uuidString)"))
     }

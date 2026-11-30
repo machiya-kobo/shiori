@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import Observation
 import SwiftUI
 import os
@@ -193,7 +193,7 @@ final class AppState {
         recentSearches = []
     }
 
-    private(set) var client: HisterClient? {
+    private(set) var client: NogonClient? {
         didSet { clientGeneration &+= 1 }
     }
     /// Bumped with every new client (another server or credential): an
@@ -248,20 +248,20 @@ final class AppState {
     // MARK: Hister's token
 
     /// Hister's access token (Settings → Account), from the Keychain
-    /// (`HisterKeychain`, never UserDefaults): every request to Hister
+    /// (`NogonKeychain`, never UserDefaults): every request to Hister
     /// carries it as `X-Access-Token`; empty, none does. Read at launch
     /// and after every change; never shown back or logged.
-    private(set) var histerToken = HisterKeychain.token
+    private(set) var histerToken = NogonKeychain.token
 
     /// Keeps a token (or removes it, when empty) and rebuilds the client.
     /// Nil when kept, else what to tell the person.
     func setHisterToken(_ text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let token = HisterToken.clean(trimmed)
+        let token = NogonToken.clean(trimmed)
         if !trimmed.isEmpty && token == nil { return "That isn't a token: it's 8 to 512 characters with no spaces." }
-        guard HisterKeychain.save(token ?? "") else { return "The Keychain didn't keep it. Try again." }
+        guard NogonKeychain.save(token ?? "") else { return "The Keychain didn't keep it. Try again." }
         let before = histerToken
-        histerToken = HisterKeychain.token
+        histerToken = NogonKeychain.token
         // Another token may be another account: its copies aren't this one's.
         if histerToken != before { forgetAccountCopies() }
         credentialsChanged()
@@ -274,7 +274,7 @@ final class AppState {
         OfflineStore.clear()
         Task { await SpotlightIndex.clear() }
         SummaryCache.clear()
-        HisterClient.clearCache()
+        NogonClient.clearCache()
     }
 
     /// Label New Pages' state and the label hints belong to one account:
@@ -296,8 +296,8 @@ final class AppState {
     }
 
     /// The client for the server, with this device's token and sign-in.
-    private func makeClient() -> HisterClient? {
-        HisterClient(serverURL: serverURL, token: histerToken, histerSession: histerAccount?.session)
+    private func makeClient() -> NogonClient? {
+        NogonClient(serverURL: serverURL, token: histerToken, histerSession: histerAccount?.session)
     }
 
     /// A new credential: a new client, and what came from the old one asked again.
@@ -314,19 +314,19 @@ final class AppState {
 
     /// This device's own sign-in (Settings → Account → Sign in to Hister):
     /// its Hister session, the sign-in helper's id and who, from the
-    /// Keychain (`HisterKeychain`). nil when signed out. Never logged.
-    private(set) var histerAccount: HisterAccount.SignedIn? = AppState.storedAccount()
+    /// Keychain (`NogonKeychain`). nil when signed out. Never logged.
+    private(set) var histerAccount: NogonAccount.SignedIn? = AppState.storedAccount()
 
-    private static func storedAccount() -> HisterAccount.SignedIn? {
-        guard let session = HisterAccount.session(HisterKeychain.session),
-            let sid = HisterAccount.sessionID(HisterKeychain.sessionID)
+    private static func storedAccount() -> NogonAccount.SignedIn? {
+        guard let session = NogonAccount.session(NogonKeychain.session),
+            let sid = NogonAccount.sessionID(NogonKeychain.sessionID)
         else { return nil }
-        return HisterAccount.SignedIn(session: session, sessionID: sid, username: HisterKeychain.username)
+        return NogonAccount.SignedIn(session: session, sessionID: sid, username: NogonKeychain.username)
     }
 
     /// Whether to offer signing in (Settings → Account → Sign in to Hister):
     /// the sign-in helper on the server's host says Hister has users
-    /// (`HisterAccount.available`). Checked at launch, on every return to
+    /// (`NogonAccount.available`). Checked at launch, on every return to
     /// the foreground and when the server changes; here, not in the view,
     /// whose body is empty until it's true (SwiftUI never runs an empty
     /// view's `.task`: it never showed).
@@ -343,10 +343,10 @@ final class AppState {
         }
         // Answers about a server no longer set are dropped (its check runs anew).
         let generation = clientGeneration
-        let offered = await HisterAccount.available(server: server)
+        let offered = await NogonAccount.available(server: server)
         guard generation == clientGeneration else { return }
         if offered != histerSignInOffered { histerSignInOffered = offered }
-        let providers = offered ? await HisterAccount.oauthProviders(server: server) : []
+        let providers = offered ? await NogonAccount.oauthProviders(server: server) : []
         guard generation == clientGeneration else { return }
         if providers != histerOAuthProviders { histerOAuthProviders = providers }
         await checkMachiyaSignIn()
@@ -373,8 +373,8 @@ final class AppState {
     }
 
     /// Keeps a sign-in. Nil when kept, else what to tell the person.
-    func keepHisterSignIn(_ signedIn: HisterAccount.SignedIn) -> String? {
-        guard HisterKeychain.saveSignIn(session: signedIn.session, sessionID: signedIn.sessionID, username: signedIn.username) else {
+    func keepHisterSignIn(_ signedIn: NogonAccount.SignedIn) -> String? {
+        guard NogonKeychain.saveSignIn(session: signedIn.session, sessionID: signedIn.sessionID, username: signedIn.username) else {
             return "The Keychain didn't keep the sign-in. Try again."
         }
         let before = histerAccount?.username
@@ -390,9 +390,9 @@ final class AppState {
     /// everywhere), then forgets both here whatever it answered.
     func signOutOfHister() async {
         if let account = histerAccount, let server = client?.baseURL {
-            await HisterAccount.signOut(server: server, sessionID: account.sessionID)
+            await NogonAccount.signOut(server: server, sessionID: account.sessionID)
         }
-        HisterKeychain.signOut()
+        NogonKeychain.signOut()
         histerAccount = nil
         // What was kept for reading offline was this account's.
         forgetAccountCopies()
@@ -454,7 +454,7 @@ final class AppState {
         // Kura's notes kept for reading offline came with this sign-in.
         OfflineStore.clear()
         SummaryCache.clear()
-        HisterClient.clearCache()
+        NogonClient.clearCache()
         machiyaChanged()
     }
 
@@ -581,7 +581,7 @@ final class AppState {
     private var rulesLoaded = false
     /// Why the last rules fetch failed (nil once one succeeds), for the
     /// label picker's Try Again.
-    private(set) var rulesFailure: HisterError?
+    private(set) var rulesFailure: NogonError?
 
     /// Delete with Undo, and the pages deleted in this session.
     let deletes: PendingDeletes
@@ -902,12 +902,12 @@ final class AppState {
             SharedSettings.defaults?.string(forKey: SharedSettings.Key.palette)
                 ?? defaults.string(forKey: AppPalette.storageKey))
         deviceTextSize = defaults.string(forKey: Self.deviceTextSizeKey).map(TextSize.resolve)
-        client = HisterClient(serverURL: stored ?? fallback, token: HisterKeychain.token, histerSession: HisterKeychain.session)
+        client = NogonClient(serverURL: stored ?? fallback, token: NogonKeychain.token, histerSession: NogonKeychain.session)
         // The delete goes through this app (its guards, its caches), reached
         // without keeping it: set once the rest is.
         let owner = WeakOwner()
         deletes = PendingDeletes(
-            send: { (document: StoredPage) async throws(HisterError) -> Void in
+            send: { (document: StoredPage) async throws(NogonError) -> Void in
                 guard let app = owner.app else { throw .unreachable }
                 try await app.delete(document)
             },
@@ -979,23 +979,23 @@ final class AppState {
 
     /// The user's own label (Edit Label): any suggestion waiting for the
     /// page goes, so Label New Pages never writes over it.
-    func setLabel(_ label: String, for document: StoredPage) async throws(HisterError) {
+    func setLabel(_ label: String, for document: StoredPage) async throws(NogonError) {
         try await setLabel(label, url: document.url)
         labeller.dropWaiting(document.url)
     }
 
     /// By address: automatic labelling and its Undo hold no StoredPage.
-    func setLabel(_ label: String, url: String) async throws(HisterError) {
+    func setLabel(_ label: String, url: String) async throws(NogonError) {
         guard let client else { throw .unreachable }
         // Hister never has a private vault's note.
-        guard HisterGuard.mayLabel(url: url), !(await isWorkNoteNow(url)) else { throw .notFound }
+        guard NogonGuard.mayLabel(url: url), !(await isWorkNoteNow(url)) else { throw .notFound }
         try await client.setLabel(label, for: url)
         // Bounded: the lists refetch long before this many edits matter.
         if labelEdits.count >= 2000 { labelEdits.removeAll() }
         labelEdits[url] = label
     }
 
-    func delete(_ document: StoredPage) async throws(HisterError) {
+    func delete(_ document: StoredPage) async throws(NogonError) {
         guard let client else { throw .unreachable }
         guard !(await isWorkNoteNow(document.url)), !isLocalFile(document.url) else { throw .notFound }
         try await client.delete(url: document.url)
@@ -1042,7 +1042,7 @@ final class AppState {
     func recordOpened(url: String, title: String, query: String) {
         // Never a work note's address or title to Hister.
         // Never a file's: what you open there stays here.
-        guard searchPage.rememberOpened, let client, HisterGuard.mayRecordOpened(url: url, query: query) else { return }
+        guard searchPage.rememberOpened, let client, NogonGuard.mayRecordOpened(url: url, query: query) else { return }
         Task {
             // Another vault's note: Kura asked afresh first.
             guard !(await self.isWorkNoteNow(url)) else { return }
@@ -1063,7 +1063,7 @@ final class AppState {
     /// nothing waits on it, and a failure is only logged.
     func saveOpenedWeb(url: String, title: String, query: String) {
         guard searchPage.saveOpenedWeb, let client, !webSavedNow.contains(url),
-              HisterGuard.mayRecordOpened(url: url, query: query) else { return }
+              NogonGuard.mayRecordOpened(url: url, query: query) else { return }
         let outbox = saveOutbox
         Task {
             let outcome = await Saver.saveOpened(url, title: title, query: query, client: client, outbox: outbox)
@@ -1075,13 +1075,13 @@ final class AppState {
         }
     }
 
-    func forgetOpened(_ url: String, query: String) async throws(HisterError) {
+    func forgetOpened(_ url: String, query: String) async throws(NogonError) {
         guard let client else { throw .unreachable }
         try await client.forgetOpened(url: url, query: query)
     }
 
     /// A real search, not a browse (the Library's `*`, a note list).
-    static func remembers(_ query: String) -> Bool { HisterGuard.remembers(query) }
+    static func remembers(_ query: String) -> Bool { NogonGuard.remembers(query) }
 
     // MARK: What the server can do
 
@@ -1128,7 +1128,7 @@ final class FaviconCache {
         key.isEmpty ? nil : images.object(forKey: key as NSString)
     }
 
-    func image(for key: String, using client: HisterClient?) async -> PlatformImage? {
+    func image(for key: String, using client: NogonClient?) async -> PlatformImage? {
         guard !key.isEmpty, let client else { return nil }
         if let image = images.object(forKey: key as NSString) { return image }
         if missing.contains(key) { return nil }
@@ -1137,9 +1137,9 @@ final class FaviconCache {
             do {
                 let data = try await client.favicon(key: key)
                 return PlatformImage(data: data).map(Fetch.image) ?? .none
-            } catch HisterError.notFound, HisterError.invalidQuery {
+            } catch NogonError.notFound, NogonError.invalidQuery {
                 return .none
-            } catch HisterError.server(let status, _) where status < 500 && status != 408 && status != 429 {
+            } catch NogonError.server(let status, _) where status < 500 && status != 408 && status != 429 {
                 return .none
             } catch {
                 return .failed

@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import ShioriAI
 import Testing
 

@@ -1,4 +1,4 @@
-// Hister's and Kura's replies as rows (HisterKit's DocumentWire,
+// Hister's and Kura's replies as rows (NogonKit's DocumentWire,
 // search-core's kuraDocuments), and their snippets as text runs.
 #pragma once
 

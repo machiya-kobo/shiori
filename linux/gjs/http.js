@@ -1,6 +1,6 @@
 // HTTP for Shiori for Linux (libsoup 3). Only the configured hosts:
 // Flatpak can't limit the network by host, so the app refuses any other
-// (docs/linux.md). Nogon and the small-web gateway get `Origin: nogon://`, as from HisterKit.
+// (docs/linux.md). Nogon and the small-web gateway get `Origin: nogon://`, as from NogonKit.
 // The Machiya sign-in (config.json's machiyaToken) goes only where
 // search-core's host rule allows (../src/machiya.js), and a request that
 // carries it follows no redirect. Hister's token (config.json's

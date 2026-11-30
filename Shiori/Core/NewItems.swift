@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 
 /// What the "↑ N New Items" banner counts on a newest-first list: results
 /// not on screen that are newer than the newest one shown. Not on screen

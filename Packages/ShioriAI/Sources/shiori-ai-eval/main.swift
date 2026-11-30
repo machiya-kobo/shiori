@@ -106,7 +106,7 @@ struct Page {
     let label: String
 }
 
-enum Hister {
+enum Nogon {
     /// Hister's token, or "" (read once).
     static let token = apiKey("HISTER_TOKEN", account: "hister")
 
@@ -213,12 +213,12 @@ guard options.server.hasPrefix("http") else {
     exit(2)
 }
 
-let collections = try await Hister.collections(options.server)
+let collections = try await Nogon.collections(options.server)
 let everyLabel = Set(collections.values.flatMap { $0 })
 let candidates = everyLabel.subtracting(LabelClassifier.notTopics).sorted()
 // A collection that names every label (such as an `everything` alias) says nothing.
 let meaningful = collections.filter { Set($0.value) != everyLabel }
-let all = try await Hister.pages(options.server)
+let all = try await Nogon.pages(options.server)
 var perLabel: [String: Int] = [:]
 let sample = all.filter { page in
     guard candidates.contains(page.label), !page.url.isEmpty, perLabel[page.label, default: 0] < options.perLabel else { return false }
@@ -241,7 +241,7 @@ let choices = candidates.map { label in
 func neighbours(for page: Page) async -> [LabelNeighbour] {
     guard options.neighbours, let terms = NeighbourQuery.terms(from: page.title) else { return [] }
     let query = String(data: try! JSONSerialization.data(withJSONObject: ["text": terms, "limit": 30]), encoding: .utf8)!
-    guard let reply = try? await Hister.get(options.server, "search", [URLQueryItem(name: "query", value: query)]) as? [String: Any]
+    guard let reply = try? await Nogon.get(options.server, "search", [URLQueryItem(name: "query", value: query)]) as? [String: Any]
     else { return [] }
     return (reply["documents"] as? [[String: Any]] ?? []).compactMap { doc in
         guard let url = doc["url"] as? String, url != page.url, let label = doc["label"] as? String, candidates.contains(label),
@@ -270,7 +270,7 @@ if options.unlabelled > 0 {
     var applied = 0
     var suggested = 0
     for page in pending {
-        let text = (try? await Hister.previewText(options.server, page.url)) ?? ""
+        let text = (try? await Nogon.previewText(options.server, page.url)) ?? ""
         var cloud: LabelSuggestion?
         do {
             cloud = try await LabelClassifier(chain: EngineChain([cloudEngine])).suggest(
@@ -301,7 +301,7 @@ if options.unlabelled > 0 {
 }
 
 if options.collections {
-    let rules = try await Hister.get(options.server, "api/rules", []) as? [String: Any]
+    let rules = try await Nogon.get(options.server, "api/rules", []) as? [String: Any]
     let aliases = rules?["aliases"] as? [String: String] ?? [:]
     let editable = aliases.compactMap { keyword, value -> CollectionInfo? in
         guard keyword.hasPrefix("@"), let labels = AliasValue.labels(in: value) else { return nil }
@@ -343,7 +343,7 @@ if options.collections {
 
 if let url = options.url {
     let page = all.first { $0.url == url } ?? Page(url: url, title: "", label: "")
-    let text = try await Hister.previewText(options.server, url)
+    let text = try await Nogon.previewText(options.server, url)
     let site = siteLabels(for: page)
     print("Page: \(page.title) (\(text.count) characters of text; site labels: \(site))")
     print("Excerpt limit \(LabelClassifier.excerptLimit)\n")
@@ -371,7 +371,7 @@ if options.agreement {
     // (Anthropic's confidence, Anthropic right, Apple agrees with it)
     var rows: [(confidence: LabelSuggestion.Confidence, right: Bool, agree: Bool)] = []
     for (index, page) in sample.enumerated() {
-        let text = (try? await Hister.previewText(options.server, page.url)) ?? ""
+        let text = (try? await Nogon.previewText(options.server, page.url)) ?? ""
         let site = siteLabels(for: page)
         let similar = await neighbours(for: page)
         guard let cloud = try? await LabelClassifier(chain: EngineChain([anthropic])).suggest(
@@ -414,7 +414,7 @@ var either: [(right: Bool, passed: Bool)] = []
 let start = Date()
 for (index, page) in sample.enumerated() {
     do {
-        let text = try await Hister.previewText(options.server, page.url)
+        let text = try await Nogon.previewText(options.server, page.url)
         let suggestion = try await classifier.suggest(
             title: page.title, url: page.url, text: text, choices: choices, siteLabels: siteLabels(for: page),
             neighbours: await neighbours(for: page), content: .page)

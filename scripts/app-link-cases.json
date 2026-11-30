@@ -1,5 +1,5 @@
 {
-  "_comment": "Universal links (docs/app-links.md): an address of the hosted web app and the view the apps open for it (HisterKit's AppLink, AppLinkTests.swift). `claimed`: whether shiori-web's apple-app-site-association sends it to the apps at all (shiori-web.test.mjs). `want` null: not one of the web app's views, so the apps leave it alone.",
+  "_comment": "Universal links (docs/app-links.md): an address of the hosted web app and the view the apps open for it (NogonKit's AppLink, AppLinkTests.swift). `claimed`: whether shiori-web's apple-app-site-association sends it to the apps at all (shiori-web.test.mjs). `want` null: not one of the web app's views, so the apps leave it alone.",
   "hosts": "shiori.example.ts.net, Search.Example.com:8443",
   "cases": [
     { "url": "https://shiori.example.ts.net/#/", "claimed": true, "want": { "view": "library" } },

@@ -1,5 +1,5 @@
 // What a search sends: the twins of search-core.js's query rules
-// (patches/shiori/search-core.js, HisterKit's SearchText), with the same
+// (patches/shiori/search-core.js, NogonKit's SearchText), with the same
 // test vectors (tests/test_core.cpp mirrors scripts/search-core.test.mjs).
 // When search-core's rules change, these change in the same series.
 #pragma once
@@ -60,7 +60,7 @@ std::string FormEncode(const std::string& s);
 std::string WithSlash(const std::string& base);
 
 // Hister's JSON search: GET <server>search?query=<{"text","highlight","limit"}>
-// (HisterClient.search's request; Accept: application/json is the client's).
+// (NogonClient.search's request; Accept: application/json is the client's).
 // `pageKey`: the last reply's page_key, for the next page. No words: the
 // newest pages ("*", sort date).
 std::string HisterSearchURL(const std::string& server, const std::string& typed, Pill pill,
@@ -79,10 +79,10 @@ std::string AddURL(const std::string& server);
 // `added`: unix seconds (a queued page keeps its first time), 0 for none.
 std::string NewPageJSON(const std::string& url, const std::string& title,
 	const std::string& label, const std::string& version, int64_t added = 0);
-// HisterKit's Rejection, in words; '' for anything else.
+// NogonKit's Rejection, in words; '' for anything else.
 std::string RejectionReason(int status);
 
-// No answer, in words that say what to do (HisterError(transport:)): a TLS
+// No answer, in words that say what to do (NogonError(transport:)): a TLS
 // or certificate failure is "isn't trusted", anything else "can't be reached".
 bool IsCertificateError(const std::string& error);
 std::string TransportProblem(const std::string& who, const std::string& error);

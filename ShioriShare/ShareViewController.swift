@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// The "Save to Shiori" share extension's entry point. It saves the page

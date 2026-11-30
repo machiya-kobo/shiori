@@ -814,7 +814,7 @@ Platform libraries (not shipped by Shiori)
 
 - Apple: the apps use Apple's SDK frameworks (SwiftUI, WebKit, SafariServices,
   FoundationModels and others) and SF Symbols, under Apple's own terms. The
-  Swift packages in Packages/ (HisterKit, ShioriAI) are Shiori's own and have
+  Swift packages in Packages/ (NogonKit, ShioriAI) are Shiori's own and have
   no third-party dependencies.
 - Linux: Shiori for Linux is GJS modules. It uses the system's (or the Flatpak
   GNOME 49 runtime's) GJS (MIT / LGPL-2.0-or-later), GLib and GIO

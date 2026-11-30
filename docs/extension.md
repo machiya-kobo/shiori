@@ -46,7 +46,7 @@ The popup, skip rules, "index this page", "skip this page/domain" and PDF indexi
   - Prepended to `background.js`: `patches/safari-shims.js`, `patches/ext/host-native.js`, `patches/ext/core.js` (the offline queue, tagged captures, combined search), `patches/shiori/search-core.js`, `patches/ext/badge.js` and `patches/ext/menus.js`.
   - Prepended to `content.js`: `patches/safari-content-shim.js` (the size cap).
   - `patches/safari-popup.css` for touch screens.
-- `project.yml` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)) generates one Xcode project: an iOS/iPadOS app, a macOS app, and a Safari Web Extension for each. `Packages/HisterKit` is the Nogon API client, query suggestions and the themes, tested with `swift test`.
+- `project.yml` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)) generates one Xcode project: an iOS/iPadOS app, a macOS app, and a Safari Web Extension for each. `Packages/NogonKit` is the Nogon API client, query suggestions and the themes, tested with `swift test`.
 
 ## Updating upstream
 

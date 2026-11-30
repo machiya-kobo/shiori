@@ -41,7 +41,7 @@ Loaded when you work in `Shiori/`. The project-wide rules, layout and build/test
   its line. Mac export needs `com.apple.security.files.user-selected.read-write`
   or the sandbox shows no save dialog.
 - **iOS floor 18.6** (`import WebKit` from Swift needs `libswiftWebKit`). The
-  iOS 27 SDK's SwiftUI has `Document` and `Preview`: HisterKit's models are
+  iOS 27 SDK's SwiftUI has `Document` and `Preview`: NogonKit's models are
   `StoredPage` and `PagePreview`.
 
 ## The apps
@@ -50,7 +50,7 @@ Loaded when you work in `Shiori/`. The project-wide rules, layout and build/test
   (`SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor`): a `nonisolated async`
   function there runs on its caller's actor, usually main. Work that must
   leave the main thread says so: `@concurrent`, a background queue (as
-  `OfflineStore`), or the packages. HisterKit's types are `Sendable` and
+  `OfflineStore`), or the packages. NogonKit's types are `Sendable` and
   nonisolated; keep `NonisolatedNonsendingByDefault` off (it crashed the
   network tests).
 - **Bars under the navigation bar go through `topBar`** (a safe-area bar on
@@ -80,7 +80,7 @@ Loaded when you work in `Shiori/`. The project-wide rules, layout and build/test
 - The page preview is Hister's readable HTML in a WKWebView with JavaScript
   off, a CSP of images and inline styles, no referrer and a non-persistent
   store; links open in the browser.
-- Transport errors say what to do (`HisterError(transport:)`): TLS failures
+- Transport errors say what to do (`NogonError(transport:)`): TLS failures
   are `.untrusted`, a plain http:// address `.plainHTTP`, else `.unreachable`.
   Replies that don't decode are logged by field names, never content.
 - **Keys** (`AIKeychain`): on the Mac the login keychain (the data-protection

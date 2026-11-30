@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import Observation
 import SwiftUI
 
@@ -33,7 +33,7 @@ final class WebResultsModel {
         self.category = category
     }
 
-    func load(searx: SearxClient?, hister: HisterClient?) async {
+    func load(searx: SearxClient?, hister: NogonClient?) async {
         guard let searx else {
             phase = .failed(.unreachable)
             return
@@ -78,13 +78,13 @@ final class WebResultsModel {
     }
 
     /// Try Again after a next page that didn't come.
-    func retryMore(searx: SearxClient?, hister: HisterClient?) async {
+    func retryMore(searx: SearxClient?, hister: NogonClient?) async {
         guard moreFailed, let last = results.last else { return }
         moreFailed = false
         await loadMoreIfNeeded(after: last, searx: searx, hister: hister)
     }
 
-    func loadMoreIfNeeded(after result: WebResult, searx: SearxClient?, hister: HisterClient?) async {
+    func loadMoreIfNeeded(after result: WebResult, searx: SearxClient?, hister: NogonClient?) async {
         guard let searx, !exhausted, !isLoadingMore, !moreFailed,
             let index = results.lastIndex(where: { $0.url == result.url }), index >= results.count - 5
         else { return }
@@ -108,7 +108,7 @@ final class WebResultsModel {
         category == "images" ? WebChoices.phrasesFirst(query, batch, fields: \.phraseFields) : batch
     }
 
-    private func mark(_ batch: [WebResult], hister: HisterClient?) async {
+    private func mark(_ batch: [WebResult], hister: NogonClient?) async {
         guard let hister else { return }
         let labels = await hister.savedLabels(for: batch.map(\.url))
         saved.merge(labels) { _, new in new }
@@ -320,7 +320,7 @@ struct WebRow: View {
                 .task(id: thumbnail) {
                     let size = thumb
                     image = await Thumbnails.shared.image(thumbnail.absoluteString, points: size) {
-                        guard let (data, response) = try? await HisterClient.defaultSession.data(from: thumbnail),
+                        guard let (data, response) = try? await NogonClient.defaultSession.data(from: thumbnail),
                               (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false
                         else { return nil }
                         return data

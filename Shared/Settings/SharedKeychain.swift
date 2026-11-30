@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 /// The Keychain items the app and its extensions share: the Machiya
-/// sign-in (`MachiyaKeychain`) and Hister's token (`HisterKeychain`).
+/// sign-in (`MachiyaKeychain`) and Hister's token (`NogonKeychain`).
 /// AIKeychain's rules: every query names service AND account;
 /// update-then-add; on iOS `AfterFirstUnlockThisDeviceOnly` (never in a
 /// backup, never off this device); never synced. Values are never logged.
@@ -77,7 +77,7 @@ nonisolated enum SharedKeychain {
 /// program that made it) carries it over the first time: written under
 /// "Nogon", then removed from "Hister". A save or a sign-out removes the old
 /// item too, so nothing forgotten comes back from it.
-nonisolated enum HisterKeychain {
+nonisolated enum NogonKeychain {
     static let service = "Nogon"
     static let oldService = "Hister"
     static let account = "token"

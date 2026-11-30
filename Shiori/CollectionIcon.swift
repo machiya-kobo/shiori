@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// A collection's own symbol and colour, so arts, games and tech don't all

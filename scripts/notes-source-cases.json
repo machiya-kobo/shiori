@@ -1,5 +1,5 @@
 {
-  "_": "Where notes come from, and which of Hister's notes a client may show. search-core's notesSource, histerNotesText and histerNoteDocuments, HisterKit's NotesSource, and the Haiku and classic cores are tested against these cases. choice: the setting ('' until the person picks); kura: whether a Kura address is set up.",
+  "_": "Where notes come from, and which of Hister's notes a client may show. search-core's notesSource, histerNotesText and histerNoteDocuments, NogonKit's NotesSource, and the Haiku and classic cores are tested against these cases. choice: the setting ('' until the person picks); kura: whether a Kura address is set up.",
   "source": [
     {
       "choice": "",

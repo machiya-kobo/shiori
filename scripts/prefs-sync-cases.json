@@ -1,5 +1,5 @@
 {
-  "$comment": "Cases for the preferences twins: S.prefsSync (search-core.js) and HisterKit's PrefsSync, both run every one. The contract: machiya docs/contracts/prefs.md (client rules).",
+  "$comment": "Cases for the preferences twins: S.prefsSync (search-core.js) and NogonKit's PrefsSync, both run every one. The contract: machiya docs/contracts/prefs.md (client rules).",
   "followingFlags": [
     "combinedSearch", "showInfobox", "showRelated", "showThumbnails", "histerInGeneral", "histerTab",
     "vaultInGeneral", "vaultTab", "webResults", "searchHistory", "previewImages", "rememberOpened",

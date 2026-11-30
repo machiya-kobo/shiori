@@ -47,7 +47,7 @@ page and app flow) and turns a Nogon session into an opaque id,
 
 | Shiori | How it signs in | What it sends |
 |---|---|---|
-| iPhone, iPad, Mac | Settings → Account → **Sign in to Nogon**: first **Sign In with Saved Password** (the helper's `/machiya/signin?app=1&return=shiori://signed-in` in a private web session, back with `#sid=…&nogon=…` (`hister=` from a helper before nogon-login 0.9.0); Safari's AutoFill offers the saved login there, which the app's own fields can't without Associated Domains, a paid team's), or a name and password (Hister's `POST /api/login`, then the helper's `POST /machiya/api/app-session` trades the session for an id). Shown only while the helper's `/machiya/healthz` says Nogon has users, or while signed in. | `Cookie: hister=<session>` to Nogon (HisterKit keeps cookies off and sets it itself), `Authorization: Bearer mhs_…` to the rooms. Kept in the Keychain, service `Nogon` (`HisterKeychain`; the app carries an item over from `Hister`, the service's old name): this device only, shared with the share extension. |
+| iPhone, iPad, Mac | Settings → Account → **Sign in to Nogon**: first **Sign In with Saved Password** (the helper's `/machiya/signin?app=1&return=shiori://signed-in` in a private web session, back with `#sid=…&nogon=…` (`hister=` from a helper before nogon-login 0.9.0); Safari's AutoFill offers the saved login there, which the app's own fields can't without Associated Domains, a paid team's), or a name and password (Hister's `POST /api/login`, then the helper's `POST /machiya/api/app-session` trades the session for an id). Shown only while the helper's `/machiya/healthz` says Nogon has users, or while signed in. | `Cookie: hister=<session>` to Nogon (NogonKit keeps cookies off and sets it itself), `Authorization: Bearer mhs_…` to the rooms. Kept in the Keychain, service `Nogon` (`NogonKeychain`; the app carries an item over from `Hister`, the service's old name): this device only, shared with the share extension. |
 | Safari extension | The app's sign-in, and Settings → Safari → **Safari Extension Token** in the app (paste your Nogon user's token, once per device, and again after a rotation) | To Nogon, `X-Access-Token`, handed over by native messaging (`hister`; a browser extension can't set `Cookie`), kept in the background's memory a minute, never stored; the extension's own pages ask the background for it, never a content script. To the rooms, the app's own id `Authorization: Bearer mhs_…` (native messaging, `machiya`), never Nogon's token. |
 | Hosted search page and web app | The helper's sign-in page: a 401 or 403 from Nogon's routes sends the page to `<hister>/machiya/signin?return=<the page>` (at most once in 30 s), and back through the page's own host (`/machiya/start`, `/machiya/callback`) | Nothing of their own: the host's room cookie (`__Host-machiya_sso_shiori`, a room session `mhr_…` the helper sets for that host) goes to this host, whose nginx asks the helper and adds Nogon's session on its own hop, and passes it on to `/kura/` and `/konbini/` (machiya docs/services/nogon-login.md). **Sign Out** (Settings → Account) posts to `/machiya/signout` on the page's own origin; **Sessions…** is the helper's page for other devices. |
 | Linux | `shiori sign-in` (a small window, name and password) | The session and id in `$XDG_DATA_HOME/shiori/sign-in.json` (0600, tied to the server's origin); `histerToken` in config.json for Nogon. Not signed in, the rooms get a room token, `"roomToken": "mht_…"` (made on the helper's sessions page), else the identity file's token. `shiori sign-out`, `shiori status`. |
@@ -82,7 +82,7 @@ is separate: make a new one in Nogon (`nogon user update <you>
 --regen-token`, Hister 0.20's `hister update-user`) and every holder needs the new one.
 
 **Testing.** Never against a live Nogon: a sign-in writes a session.
-HisterKit's `HisterUsersLiveTests` run against a throwaway Nogon with
+NogonKit's `NogonUsersLiveTests` run against a throwaway Nogon with
 users (`HISTER_USERS_URL`, `HISTER_USERS_NAME`, `HISTER_USERS_PASSWORD`,
 and optionally `HISTER_USERS_TOKEN`); the stubs cover the helper.
 
@@ -118,7 +118,7 @@ gets nothing. A room on Nogon's or SearXNG's origin gets nothing either:
 give it its own. A request carrying the token never follows a redirect to
 another origin (the browsers' fetch refuses any redirect; the apps drop the
 header; Linux follows none). The rule is one function with twins:
-search-core's `machiyaRooms` / `mayCarryMachiyaToken` and HisterKit's
+search-core's `machiyaRooms` / `mayCarryMachiyaToken` and NogonKit's
 `Machiya.rooms` / `mayCarryToken`, with the same cases in
 `scripts/machiya.test.mjs` and `MachiyaTests`.
 

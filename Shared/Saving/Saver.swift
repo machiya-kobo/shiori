@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 
 /// Saves one page to Hister: from the share sheet, the Save shortcut, or
 /// the app. If Hister can't be reached the page waits in the App Group's
@@ -49,14 +49,14 @@ nonisolated enum Saver {
         let defaults = SharedSettings.defaults
         let serverURL = defaults?.string(forKey: SharedSettings.Key.serverURL) ?? ""
         // Hister's token from the Keychain, when this device has one.
-        guard let client = HisterClient(serverURL: serverURL, token: HisterKeychain.token, histerSession: HisterKeychain.session) else {
+        guard let client = NogonClient(serverURL: serverURL, token: NogonKeychain.token, histerSession: NogonKeychain.session) else {
             return .failed("Set your Nogon server in Shiori's Settings first.")
         }
         return await save(input, label: label, via: via, client: client, outbox: SharedSettings.outboxDirectory.map(Outbox.init))
     }
 
     /// The same, with the server and the outbox given (the tests' way in).
-    static func save(_ input: Input, label: String?, via: String, client: HisterClient, outbox: Outbox?,
+    static func save(_ input: Input, label: String?, via: String, client: NogonClient, outbox: Outbox?,
                      fetch: @Sendable (URL) async throws -> PageFetcher.Fetched = { try await PageFetcher.fetch($0) }) async -> Outcome {
         // A web page only: never a file:// or any other scheme's address.
         guard let scheme = input.url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
@@ -163,11 +163,11 @@ extension Saver {
 
     static let notAPage = "A file, not a web page: not saved."
 
-    /// Hister's exact answer before a save (`HisterClient.holds`): held,
+    /// Hister's exact answer before a save (`NogonClient.holds`): held,
     /// or why it couldn't be asked. Nil means it doesn't hold the page.
     /// A lookup that fails never reads as "not held": `api/add` would
     /// replace a stored page's metadata.
-    private static func heldOutcome(_ url: String, client: HisterClient) async -> LinkOutcome? {
+    private static func heldOutcome(_ url: String, client: NogonClient) async -> LinkOutcome? {
         do {
             return try await client.holds(url) ? .alreadyInHister : nil
         } catch .cancelled where Task.isCancelled {
@@ -175,7 +175,7 @@ extension Saver {
         } catch .signedOut {
             return .failed("Nogon wants you signed in: Settings → Account.")
         } catch .plainHTTP {
-            return .failed(HisterError.plainHTTP.saveMessage)
+            return .failed(NogonError.plainHTTP.saveMessage)
         } catch .unreachable, .untrusted, .cancelled {
             return .failed("Nogon is out of reach, so this couldn't be checked: try again later.")
         } catch {
@@ -185,8 +185,8 @@ extension Saver {
 
     /// The same for several forms of one address, in one search where
     /// they fit in one (`heldLabels`), else one by one (`holds`).
-    private static func heldOutcome(forms: [String], client: HisterClient) async -> LinkOutcome? {
-        let searchable = forms.filter(HisterClient.lookupTakes)
+    private static func heldOutcome(forms: [String], client: NogonClient) async -> LinkOutcome? {
+        let searchable = forms.filter(NogonClient.lookupTakes)
         if !searchable.isEmpty {
             do {
                 if !(try await client.heldLabels(for: searchable)).isEmpty { return .alreadyInHister }
@@ -200,7 +200,7 @@ extension Saver {
                 return .failed("Couldn't ask Nogon whether it has this page.")
             }
         }
-        for form in forms where !HisterClient.lookupTakes(form) {
+        for form in forms where !NogonClient.lookupTakes(form) {
             if let held = await heldOutcome(form, client: client) { return held }
         }
         return nil
@@ -211,7 +211,7 @@ extension Saver {
     /// Records `via: note-links` and `from_note` (best-effort provenance;
     /// the rooms' "saved in Hister" badge comes from presence).
     static func saveLink(
-        _ link: LinkToSave, label: String?, anyway: Bool, client: HisterClient, outbox: Outbox?,
+        _ link: LinkToSave, label: String?, anyway: Bool, client: NogonClient, outbox: Outbox?,
         smallweb: SmallWebClient? = nil,
         fetch: @Sendable (URL) async throws -> PageFetcher.Fetched = { try await PageFetcher.fetch($0) },
         wait: @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
@@ -228,7 +228,7 @@ extension Saver {
     /// Open): saved as Save This Note's Links saves a link, never a page
     /// Hister holds, skip rules on. Records `via: web-result` and the search.
     static func saveOpened(
-        _ url: String, title: String, query: String, client: HisterClient, outbox: Outbox?,
+        _ url: String, title: String, query: String, client: NogonClient, outbox: Outbox?,
         fetch: @Sendable (URL) async throws -> PageFetcher.Fetched = { try await PageFetcher.fetch($0) }
     ) async -> LinkOutcome {
         await saveNew(
@@ -245,7 +245,7 @@ extension Saver {
     /// - Unreachable, 429 or 5xx: the outbox, as every save.
     private static func saveNew(
         _ address: String, title: String, label: String?, via: String, extra: [String: String], anyway: Bool,
-        client: HisterClient, outbox: Outbox?, fetch: @Sendable (URL) async throws -> PageFetcher.Fetched
+        client: NogonClient, outbox: Outbox?, fetch: @Sendable (URL) async throws -> PageFetcher.Fetched
     ) async -> LinkOutcome {
         guard let url = URL(string: address), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
             return .failed("That isn't a web address.")
@@ -301,7 +301,7 @@ extension Saver {
     /// holds; skip rules don't apply (they're Hister's, for http); a 429
     /// (20 saves already waiting) is waited out, three times at most.
     static func saveThroughGateway(
-        _ link: LinkToSave, client: HisterClient, smallweb: SmallWebClient?,
+        _ link: LinkToSave, client: NogonClient, smallweb: SmallWebClient?,
         wait: @Sendable (Duration) async -> Void
     ) async -> LinkOutcome {
         guard let smallweb else { return .failed("Needs the small-web gateway (Settings → Search).") }
@@ -331,7 +331,7 @@ extension Saver {
     /// sets none): once Hister holds it, a few tries apart. False when it
     /// hadn't arrived in time.
     static func labelWhenSaved(
-        _ url: String, label: String, client: HisterClient, tries: Int = 6,
+        _ url: String, label: String, client: NogonClient, tries: Int = 6,
         wait: @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) async -> Bool {
         for attempt in 0..<tries {
@@ -344,7 +344,7 @@ extension Saver {
     }
 }
 
-extension HisterError {
+extension NogonError {
     /// A sentence for the share sheet and shortcuts (the app's fuller
     /// `userMessage` is in ResultsList.swift, out of the extension's reach).
     fileprivate var saveMessage: String {

@@ -15,7 +15,7 @@ media.md, backgrounds.md, features.md). `CONTRIBUTING.md` says how to send a cha
 | Path | What it is |
 |---|---|
 | `Shiori/`, `Shared/`, `ShioriShare/`, `ShioriExtension/` | The iPhone, iPad and Mac apps, the share extensions and the Safari extension. `project.yml` (XcodeGen) generates `Shiori.xcodeproj`. |
-| `Packages/HisterKit`, `Packages/ShioriAI` | The Hister, Kura and SearXNG clients (Swift); the AI engines. |
+| `Packages/NogonKit`, `Packages/ShioriAI` | The Hister, Kura and SearXNG clients (Swift); the AI engines. |
 | `patches/` | The Safari extension: patches applied to upstream Hister's built extension (`vendor/hister`, a submodule), and the search page `patches/shiori/search.*` with `search-core.js`, the logic shared with Swift. |
 | `web/`, `scripts/` | The web app (`web/app/`, a PWA), the dev server, the build scripts and the Node tests. |
 | `linux/`, `haiku/`, `classic/` | Shiori for Linux (GJS Flatpak), Haiku (C++ on the Be API) and Classic Macintosh (C on Retro68), with `classic/bridge/` (mac-bridge, a LAN proxy). |
@@ -46,7 +46,7 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
     also runs the Haiku core's C++ tests and mac-bridge's Python tests
     (`python3 -m unittest discover -s classic/bridge`) where a compiler or
     Python exists.
-  - `Packages/HisterKit`, `Packages/ShioriAI`: `swift test` there.
+  - `Packages/NogonKit`, `Packages/ShioriAI`: `swift test` there.
   - `Shared/`: `xcodebuild test -scheme ShioriTests -destination platform=macOS`.
   - Linux modules in a real GJS: `gjs -m linux/gjs/selftest.js`;
     windows: `linux/desktop-test.sh` (Cinnamon on a virtual display), not
@@ -72,7 +72,7 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
 - **Never edit generated files**: `Shiori.xcodeproj/`, `Generated/` (the apps'
   entitlements, from project.yml and `scripts/applinks-entitlements.py`),
   `ShioriExtension/Resources/`, `build/`, `web/app/palettes.css` and
-  `HisterKit/Palettes.swift` (made by `node scripts/palettes.mjs` from
+  `NogonKit/Palettes.swift` (made by `node scripts/palettes.mjs` from
   `web/app/palettes.json`). Change `project.yml`, `patches/` or the table.
 - **Never commit personal details, preferences or settings.** The repository
   ships neutral defaults only. Server addresses, hostnames, network names,
@@ -99,7 +99,7 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
   on, and only from the app.
 - **Never re-add the `cookies` permission.** The extension uses Hister's
   token (`X-Access-Token`), never a session or a cookie.
-- **Logic shared by Swift and JavaScript has twins** (HisterKit and
+- **Logic shared by Swift and JavaScript has twins** (NogonKit and
   `patches/shiori/search-core.js`) with the same test cases. Change both.
 - **No rule editor in the app**: the server's rules are the truth. Shiori
   edits aliases only through Keep Collections Current (docs/ai.md). Only
@@ -113,7 +113,7 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
   origin (`S.machiyaRooms` / `Machiya.rooms`, twins), never across a
   redirect; rooms in Hister sign-in mode get the app's `mhs_` id, Linux and
   Haiku a room token (`mht_`). Tokens live in the Keychain
-  (`HisterKeychain`, `MachiyaKeychain`) or Linux and Haiku's `config.json`:
+  (`NogonKeychain`, `MachiyaKeychain`) or Linux and Haiku's `config.json`:
   never UserDefaults, never logged. The Safari extension holds Hister's token
   in the background's memory only, never storage, and hands tokens to its own
   pages only, never a content script; its fetches keep `credentials: 'omit'`.
@@ -128,11 +128,11 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
   `/api/vaults` doesn't mark `private: false`) never goes to Hister, any AI
   engine (on-device included), a cache, an export or a feed. Clients fail
   closed, and ask Kura afresh before anything about another vault's note goes
-  to Hister or a model. The full rule is in `Packages/HisterKit/CLAUDE.md`.
+  to Hister or a model. The full rule is in `Packages/NogonKit/CLAUDE.md`.
 - **The settings that follow the person** are only the shared ones (theme,
   appearance, text size, pills) and `shiori.*` options; never an address, a
   sign-in, a token, an AI setting or a device-only one. Details in
-  `Packages/HisterKit/CLAUDE.md`.
+  `Packages/NogonKit/CLAUDE.md`.
 
 ## Conventions
 
@@ -187,7 +187,7 @@ work there:
 | Folder | Holds |
 |---|---|
 | `Shiori/` | the apps: `local.yml` build settings, Xcode and device traps, SwiftUI and macOS rules |
-| `Packages/HisterKit/` | the Hister API quirks, notes, files, code, small web, AI, the private-vault and settings-sync rules |
+| `Packages/NogonKit/` | the Hister API quirks, notes, files, code, small web, AI, the private-vault and settings-sync rules |
 | `patches/` | the Safari extension (and `patches/shiori/` is the search page: see `web/`) |
 | `web/` | the search page and the web app |
 | `linux/`, `haiku/`, `classic/` | each platform's traps (classic includes mac-bridge) |

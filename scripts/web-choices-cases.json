@@ -1,5 +1,5 @@
 {
- "about": "Images, Videos and News: their order and filters, drawn from SearXNG's results (search-core's S.webChoiceRow / webNarrow / webValue, HisterKit's WebChoices), and the images naming a search's quoted phrases first (quotedPhrases / phrasesFirst). Expected values come from search-core; both test suites run them.",
+ "about": "Images, Videos and News: their order and filters, drawn from SearXNG's results (search-core's S.webChoiceRow / webNarrow / webValue, NogonKit's WebChoices), and the images naming a search's quoted phrases first (quotedPhrases / phrasesFirst). Expected values come from search-core; both test suites run them.",
  "lengths": [
   [
    "3:45",

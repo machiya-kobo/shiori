@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// A list of stored pages for one query, with paging, the empty and
@@ -561,7 +561,7 @@ struct FaviconView: View {
 
 /// Why a list is empty because something failed.
 struct FailureView: View {
-    let error: HisterError
+    let error: NogonError
     let hasServer: Bool
     /// Who didn't answer, for the title: Hister, or Kura, SearXNG, the gateway.
     var service = "Nogon"

@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// What a result row can ask for. The sheets, dialog and navigation behind

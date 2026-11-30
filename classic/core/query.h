@@ -1,6 +1,6 @@
 /*
  * query.h: what a search sends. The twins of search-core.js's query rules
- * (patches/shiori/search-core.js; HisterKit's SearchText; haiku/core/Query),
+ * (patches/shiori/search-core.js; NogonKit's SearchText; haiku/core/Query),
  * checked against vectors generated from search-core itself
  * (haiku/tests/gen-vectors.mjs --c > classic/tests/vectors.h). When
  * search-core's rules change, these change in the same series.

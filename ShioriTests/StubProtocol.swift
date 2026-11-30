@@ -1,7 +1,7 @@
 import Foundation
 
 /// Serves canned replies and records requests, per host (a copy of
-/// HisterKit's; the two test bundles don't share code). `nonisolated`:
+/// NogonKit's; the two test bundles don't share code). `nonisolated`:
 /// URLSession calls it off the main thread, and the project's default
 /// isolation is MainActor.
 nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {

@@ -348,7 +348,7 @@
   /**
    * SearXNG's `safesearch` for a choice: '1' moderate, '2' strict; '' for
    * off (or anything else), so SearXNG's own setting holds. Twin of
-   * HisterKit's `SearxClient.safeSearchLevel`, on scripts/web-choices-cases.json.
+   * NogonKit's `SearxClient.safeSearchLevel`, on scripts/web-choices-cases.json.
    */
   const safeSearchLevel = (choice) => ({ moderate: '1', strict: '2' })[choice] || '';
 
@@ -444,7 +444,7 @@
     return { phase: 'pulling', x: s.x, y: s.y, d: Math.min(PULL.max, pullDamp(dy - PULL.slop)) };
   }
 
-  // --- safe links (HisterKit's SafeHref is the twin) --------------------------
+  // --- safe links (NogonKit's SafeHref is the twin) --------------------------
 
   /**
    * A stored or fetched address (Hister's, Kura's, SearXNG's…) as a link
@@ -511,7 +511,7 @@
     return 'https://archive.is/newest/' + url;
   }
 
-  // --- privacy front ends (HisterKit's Elsewhere is the twin) ----------------
+  // --- privacy front ends (NogonKit's Elsewhere is the twin) ----------------
 
   const REDDIT = ['reddit.com', 'www.reddit.com', 'old.reddit.com', 'new.reddit.com', 'np.reddit.com', 'm.reddit.com', 'redd.it'];
   const YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtube-nocookie.com', 'youtube-nocookie.com'];
@@ -718,7 +718,7 @@
    * the default vault's notes at /n/<slug> for good and every other one's
    * at /v/<vault>/n/<slug>. null for the default vault or a non-note.
    * Which vault, not whether it's private: that's isPrivateNote.
-   * HisterKit's Notes.otherVault is the twin.
+   * NogonKit's Notes.otherVault is the twin.
    *
    * Read as Kura reads it: Kura serves `/v/` however the path reaches it
    * (its server folds a leading `//`, then it decodes `%XX` once), so
@@ -740,7 +740,7 @@
    * decoded once, leading slashes folded into one, `.` and `..` segments
    * resolved (new URL resolves them; again after the decoding, which is
    * over-inclusive and so safe). null when the address can't be parsed:
-   * isPrivateNote then holds it private. HisterKit's Notes.kuraPath is the twin.
+   * isPrivateNote then holds it private. NogonKit's Notes.kuraPath is the twin.
    */
   function kuraPath(url) {
     let pathname;
@@ -775,7 +775,7 @@
   /**
    * A private vault's note: another vault's, unless Kura marks that vault
    * shared. Everything that must not reach a private note (Hister, AI,
-   * caches, exports) asks this. HisterKit's Notes.isPrivateNote is the twin.
+   * caches, exports) asks this. NogonKit's Notes.isPrivateNote is the twin.
    */
   const isPrivateNote = (url) => privateGiven(url, sharedVaults);
   const privateGiven = (url, shared) => {
@@ -797,7 +797,7 @@
    * shares none. The default vault's notes and other pages ask nothing.
    * The cached isPrivateNote is enough for what's only shown. The answer
    * is this read's own, kept for the cached check when it's the newest.
-   * HisterKit's Notes.isPrivateNoteNow is the twin.
+   * NogonKit's Notes.isPrivateNoteNow is the twin.
    */
   async function isPrivateNoteNow(url, read) {
     if (noteVault(url) === null) return isPrivateNote(url);
@@ -837,7 +837,7 @@
    * A note's chip, naming its vault ("Work vault"), since Notes mix
    * vaults: the vault from its address, else Kura's default one (`vaults`: /api/vaults' list).
    * { name, text }; name '' when the default isn't known yet, and the text
-   * then is just "vault". HisterKit's Notes.vaultChip is the twin.
+   * then is just "vault". NogonKit's Notes.vaultChip is the twin.
    */
   function vaultChip(url, vaults) {
     const list = vaults || [];
@@ -995,7 +995,7 @@
   /**
    * The aliases that are collections: not one about the notes (Hister's
    * `@notes`, `@pages`), which would read as collections called "notes"
-   * and "pages". HisterKit's Rules.namesTheVault, with the same tests.
+   * and "pages". NogonKit's Rules.namesTheVault, with the same tests.
    */
   function collectionAliases(aliases) {
     // Nor one about the code (metadata.source:code, code-import's): it has its own pill.
@@ -1004,7 +1004,7 @@
 
   /**
    * Whether an alias is a collection: only "@" keywords are (a Machiya
-   * convention; HisterKit's `Rules.isCollectionKeyword` is the twin). A
+   * convention; NogonKit's `Rules.isCollectionKeyword` is the twin). A
    * plain alias, such as one naming every label, is the user's own query,
    * never listed or edited as a collection.
    */
@@ -1166,7 +1166,7 @@
     return '';
   }
 
-  // --- What a search sends (HisterKit's SearchText, same tests) -------------------
+  // --- What a search sends (NogonKit's SearchText, same tests) -------------------
 
   /**
    * The last word as a prefix ("hist" → "hist*"): Hister and Kura match
@@ -1190,7 +1190,7 @@
 
   // --- Nogon's operators (v0.21+): AND, OR and NOT, uppercase -------------------------
   // NOT binds tighter than AND, then OR, and a query an operator leaves without a
-  // term fails whole (400). HisterKit's SearchText is the twin, with the same tests.
+  // term fails whole (400). NogonKit's SearchText is the twin, with the same tests.
   const OPERATORS = ['AND', 'OR', 'NOT'];
   /** The words split on spaces, each with whether it's an operator (outside a quote). */
   function operatorWords(text) {
@@ -1263,7 +1263,7 @@
   // --- Files: the folders Hister watches ---------------------------------------------
   // Documents of type `local` (Hister's indexer.directories), with a file://
   // address, served by Hister (/api/file). Only the Files tab shows them:
-  // every other Hister query leaves them out. HisterKit's LocalFiles is the
+  // every other Hister query leaves them out. NogonKit's LocalFiles is the
   // twin, with the same tests.
   const FILES_TERM = 'type:local';
   const FILES_EXCLUSION = '-type:local';
@@ -1299,7 +1299,7 @@
   // every other Hister query leaves them out. Their metadata values a
   // query matches are single lowercase tokens (Hister can't match "/" in
   // one): code_repo is owner__repo, code_private the STRING "true".
-  // HisterKit's CodeDocs is the twin, with the same tests.
+  // NogonKit's CodeDocs is the twin, with the same tests.
   const CODE_TERM = 'metadata.source:code';
   const CODE_EXCLUSION = '-metadata.source:code';
   /** A query that asks for code: `metadata.source:code` among its words. */
@@ -1393,7 +1393,7 @@
     return shown.endsWith('*') ? shown.slice(0, -1) : shown;
   }
 
-  // --- Hister's own order (HisterKit's RankedPages, same tests) ------------------
+  // --- Hister's own order (NogonKit's RankedPages, same tests) ------------------
   // Hister ranks a page holding the whole phrase first, and a site's home
   // page for a one-word search, but not in a query with any filter, an
   // exclusion such as -label:vault included (v0.20.0 and main), and every
@@ -1442,7 +1442,7 @@
    * screen that are newer than the newest one shown (`newestShown`, unix
    * seconds; 0 for none). Unseen alone isn't enough: All holds back first-
    * page results it can't place yet, and an import can add older ones
-   * below the top; neither is new at the top. HisterKit's NewItems
+   * below the top; neither is new at the top. NogonKit's NewItems
    * (Shiori/Core) is the twin, with the same cases.
    */
   /**
@@ -1464,7 +1464,7 @@
    * search. Each entry becomes a result with what it carries (no snippet or
    * label), `opened: true` so a list may mark it; only web addresses, and
    * `keep` leaves out what the list doesn't show (a note, a file). Duplicates
-   * go. HisterKit's OpenedFirst, on scripts/opened-first-cases.json.
+   * go. NogonKit's OpenedFirst, on scripts/opened-first-cases.json.
    */
   function openedFirst(history, documents, keep = () => true) {
     const opened = (history || [])
@@ -1478,7 +1478,7 @@
    * Two lists that each come newest first, a page at a time, as one (the
    * web app's Library All: pages from Hister, notes from Kura). A result is
    * placed only once the other list's next one is known, or it has ended.
-   * HisterKit's NewestFirstMerge, with the same tests.
+   * NogonKit's NewestFirstMerge, with the same tests.
    */
   function newestFirstMerge() {
     const m = { pages: [], notes: [], pagesDone: false, notesDone: false, pagesKey: null, notesKey: null };
@@ -1684,7 +1684,7 @@
 
   // --- Hister is now Nogon (Machiya's rename, stage 1) -----------------------------------------
   // The new names are read beside the old ones, and nothing written changes: the room
-  // id `nogon` and `SHIORI_SIGNIN=nogon` mean `hister`, the name still kept. HisterKit,
+  // id `nogon` and `SHIORI_SIGNIN=nogon` mean `hister`, the name still kept. NogonKit,
   // the Haiku and classic cores and mac-bridge read the same.
   const RENAMED = { nogon: 'hister' };
   /** A room, sign-in or notes-source name as Shiori keeps it: `nogon` is `hister`. */
@@ -1744,7 +1744,7 @@
   }
 
   // --- Small Web: Gemini and Gopher (docs/smallweb.md) -----------------------
-  // Through your server's small-web gateway, searched only on submit. HisterKit's SmallWeb.swift is the twin.
+  // Through your server's small-web gateway, searched only on submit. NogonKit's SmallWeb.swift is the twin.
 
   /** The gateway's search URL; '' without a gateway or words. */
   function smallwebSearchURL(base, q, page = 1) {
@@ -1810,7 +1810,7 @@
    * The web engines that didn't answer a SearXNG search, from its reply's
    * `unresponsive_engines` ([[name, reason], …], or plain names): each
    * name once, in order, blanks and anything else left out. Twin of
-   * HisterKit's EngineHealth.names, on scripts/engine-health-cases.json.
+   * NogonKit's EngineHealth.names, on scripts/engine-health-cases.json.
    */
   function unansweredEngines(reply) {
     const raw = reply && Array.isArray(reply.unresponsive_engines) ? reply.unresponsive_engines : [];
@@ -1860,7 +1860,7 @@
   // Your libraries (Jellyfin, Plex) and what you played (Koito for music,
   // Movary for films), one card per item. Every request is a GET to a read
   // endpoint. Private like a work note: never to Hister, a model, a cache, an
-  // export or a feed. HisterKit's Media.swift is the twin, on
+  // export or a feed. NogonKit's Media.swift is the twin, on
   // scripts/media-cases.json.
 
   const MEDIA_NAMES = { jellyfin: 'Jellyfin', plex: 'Plex', koito: 'Koito', movary: 'Movary' };
@@ -2776,7 +2776,7 @@
   }
 
   // --- Preferences that follow the person (machiya docs/contracts/prefs.md) --------
-  // HisterKit's PrefsSync is the twin; scripts/prefs-sync-cases.json holds the
+  // NogonKit's PrefsSync is the twin; scripts/prefs-sync-cases.json holds the
   // cases both run.
 
   /** The account's shared keys, as prefs.schema.json lists them. */
@@ -3085,7 +3085,7 @@
   // Kura pushes the default vault's notes (and a shared vault's) into Hister as
   // label:vault documents, never a private vault's. So notes can be read from
   // Hister when there's no Kura, or when the person prefers it: the setting
-  // `notesSource` ('kura' | 'hister', '' until chosen). Twins: HisterKit's
+  // `notesSource` ('kura' | 'hister', '' until chosen). Twins: NogonKit's
   // NotesSource, haiku/core and classic/core, on the same cases.
 
   /** Where notes come from: the person's choice, else Kura when one is set up; Hister when Kura can't be. */
@@ -3205,7 +3205,7 @@
     return items;
   }
 
-  // --- Export and feeds, as the app's Export (HisterKit/Export.swift) -------------
+  // --- Export and feeds, as the app's Export (NogonKit/Export.swift) -------------
 
   const xml = (t) =>
     String(t ?? '')
@@ -3535,13 +3535,13 @@
 
   // --- Save This Note's Links -------------------------------------------------------
 
-  /** At most this many links a run (HisterKit's `SaveLinks.cap`). */
+  /** At most this many links a run (NogonKit's `SaveLinks.cap`). */
   const SAVE_LINKS_CAP = 200;
 
   /** Web pages, and Gemini and Gopher through the small-web gateway. */
   const SAVE_LINK_SCHEMES = ['http:', 'https:', 'gemini:', 'gopher:'];
 
-  /** A gemini:// or gopher:// link: saved through the gateway, never fetched (HisterKit's `SaveLinks.isSmallWeb`). */
+  /** A gemini:// or gopher:// link: saved through the gateway, never fetched (NogonKit's `SaveLinks.isSmallWeb`). */
   const isSmallWebLink = (url) => /^(gemini|gopher):\/\//i.test(String(url || ''));
 
   /**
@@ -3560,7 +3560,7 @@
    * The links to offer from Kura notes ({path, title, external_links}), in
    * order: http(s) only, each once across all the notes (compared by
    * `normalizeURL`), at most `cap`: [{url, text, notePath, noteTitle}].
-   * HisterKit's `SaveLinks.links` is the twin, with the same tests.
+   * NogonKit's `SaveLinks.links` is the twin, with the same tests.
    */
   function saveLinkRows(notes, cap = SAVE_LINKS_CAP) {
     const seen = new Set();
@@ -3589,7 +3589,7 @@
   /**
    * The note's tags that name an existing label ("lanterns", or a nested
    * "crafts/lanterns", for the label `lanterns`; case aside). Never an invented
-   * label. HisterKit's `SaveLinks.labelCandidates` is the twin.
+   * label. NogonKit's `SaveLinks.labelCandidates` is the twin.
    */
   function tagLabelCandidates(tags, labels) {
     const known = new Map();
@@ -3607,7 +3607,7 @@
   /**
    * The source repository to offer (AGPL-3.0 section 13): the build's
    * SHIORI_SOURCE_URL when it's a plain http(s) address (no credentials,
-   * no spaces), else '' (and nothing is shown). HisterKit's
+   * no spaces), else '' (and nothing is shown). NogonKit's
    * `SourceLink.url` is the twin, with the same tests.
    */
   function sourceLink(raw) {
@@ -3625,7 +3625,7 @@
   /** Shiori's license, as the About sections name it. */
   const LICENSE = 'GNU AGPL-3.0-or-later';
 
-  /** Not web pages: packages, archives, disk images, media, PDFs for now (HisterKit's `SaveLinks.fileExtensions`). */
+  /** Not web pages: packages, archives, disk images, media, PDFs for now (NogonKit's `SaveLinks.fileExtensions`). */
   const FILE_EXTENSIONS = new Set(
     'deb rpm apk pkg dmg exe msi iso img zip tgz gz xz bz2 7z rar tar jar whl png jpg jpeg gif webp mp3 mp4 mkv mov webm pdf'.split(' '),
   );
@@ -3642,7 +3642,7 @@
 
 
   // --- Machiya sign-in (the identity file's tokens) ------------------------
-  // Twins: HisterKit's Machiya (Machiya.swift). A token (`mch_…` stored,
+  // Twins: NogonKit's Machiya (Machiya.swift). A token (`mch_…` stored,
   // `mcd_…` a paired device) goes as `Authorization: Bearer …` to exactly
   // the configured Kura, Konbini and Niwa, compared by origin: never to
   // Hister, SearXNG or any other host, and never across a redirect.
@@ -3667,7 +3667,7 @@
   // name keep their default places after it. All is never hidden. Each
   // surface lists the pills it has (the search page has no Opened, the
   // apps no Images); its own conditions (Show Opened, a Files folder, Web
-  // Results) still apply. HisterKit-free twin: Shared/Settings PillOrder.
+  // Results) still apply. NogonKit-free twin: Shared/Settings PillOrder.
 
   const PILLS = [
     ['all', 'All'], ['pages', 'Pages'], ['notes', 'Notes'], ['web', 'Web'], ['images', 'Images'],
@@ -3806,7 +3806,7 @@
   }
 
   // --- All: your pages and notes among the web results ------------------------------
-  // HisterKit's MixedResults is the twin, with the same tests.
+  // NogonKit's MixedResults is the twin, with the same tests.
 
   /**
    * How many of yours follow each of `web` web results, `mine` in all,
@@ -3830,7 +3830,7 @@
   }
 
   // --- One item under several addresses ---------------------------------------------
-  // HisterKit's SameItem is the twin, on scripts/same-item-cases.json.
+  // NogonKit's SameItem is the twin, on scripts/same-item-cases.json.
 
   /** A host's labels that mean "the mobile site": m.example.com, en.m.wikipedia.org. */
   const MOBILE_LABELS = ['m', 'mobile'];
@@ -3980,7 +3980,7 @@
   // The user's one Hister token, sent as `X-Access-Token` by every Hister
   // caller that holds one: Safari's extension (from the app's Keychain),
   // the apps, Linux. Unset, nothing is sent,
-  // as before. Never in a URL, never logged. HisterKit's HisterToken is the
+  // as before. Never in a URL, never logged. NogonKit's NogonToken is the
   // twin, with the same tests.
 
   /** A token as stored: printable ASCII, no spaces, 8 to 512 characters (Hister's own are 26); '' otherwise. */

@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Testing
 
 /// Save This Note's Links, one link at a time: never a page Hister holds,
@@ -8,7 +8,7 @@ import Testing
 @Suite(.serialized)
 struct LinkSaverTests {
     static let host = "linksaver.example"
-    let client: HisterClient
+    let client: NogonClient
     let outbox: Outbox
     let link = LinkToSave(url: "https://a.example/post", text: "A post", notePath: "Notes/Sample.md", noteTitle: "Sample")
     let fetch: @Sendable (URL) async throws -> PageFetcher.Fetched = { url in
@@ -16,7 +16,7 @@ struct LinkSaverTests {
     }
 
     init() {
-        client = HisterClient(serverURL: "https://\(Self.host)/", session: StubProtocol.session())!
+        client = NogonClient(serverURL: "https://\(Self.host)/", session: StubProtocol.session())!
         StubProtocol.reset(Self.host)
         outbox = Outbox(directory: FileManager.default.temporaryDirectory.appending(path: "linksaver-\(UUID().uuidString)"))
     }

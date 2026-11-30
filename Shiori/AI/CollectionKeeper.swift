@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import ShioriAI
 import ShioriAIOnDevice
 import os
@@ -184,7 +184,7 @@ extension AutoLabeller {
 
     /// Adds a label to a collection, from the collection's current value
     /// (read fresh), and records it for Undo.
-    func add(_ label: String, to keyword: String, automatic: Bool, app: AppState, client: HisterClient) async throws(HisterError) {
+    func add(_ label: String, to keyword: String, automatic: Bool, app: AppState, client: NogonClient) async throws(NogonError) {
         await lockAliases()
         defer { unlockAliases() }
         let rules = try await client.rules()
@@ -200,7 +200,7 @@ extension AutoLabeller {
         flush()
     }
 
-    func acceptCollection(_ proposal: CollectionProposal, app: AppState) async throws(HisterError) {
+    func acceptCollection(_ proposal: CollectionProposal, app: AppState) async throws(NogonError) {
         guard let client = app.client else { throw .unreachable }
         switch proposal.kind {
         case .add:
@@ -238,7 +238,7 @@ extension AutoLabeller {
     /// (another label added after), only this edit's labels come out; a new
     /// collection is removed (Hister answers 500 for a keyword it doesn't
     /// have, so only when it's there).
-    func undoCollection(_ edit: CollectionEdit, app: AppState) async throws(HisterError) {
+    func undoCollection(_ edit: CollectionEdit, app: AppState) async throws(NogonError) {
         guard let client = app.client else { throw .unreachable }
         await lockAliases()
         defer { unlockAliases() }

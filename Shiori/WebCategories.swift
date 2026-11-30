@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// Images, Videos and News: SearXNG's categories, with their own row of
@@ -361,7 +361,7 @@ struct ProxiedImage: View {
         .task(id: url) {
             guard let url else { return }
             image = await Thumbnails.shared.image(url.absoluteString, points: points) {
-                guard let (data, response) = try? await HisterClient.defaultSession.data(from: url),
+                guard let (data, response) = try? await NogonClient.defaultSession.data(from: url),
                       (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false
                 else { return nil }
                 return data

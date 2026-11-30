@@ -1,6 +1,6 @@
 #if os(macOS)
 import AppKit
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// The Mac's search field, over the results column. macOS 26 keeps `.searchable`'s field at the toolbar's

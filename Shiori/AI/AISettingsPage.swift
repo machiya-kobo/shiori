@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import ShioriAI
 import ShioriAIOnDevice
 import SwiftUI

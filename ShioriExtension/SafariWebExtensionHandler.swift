@@ -39,10 +39,10 @@ nonisolated final class SafariWebExtensionHandler: NSObject, NSExtensionRequestH
             // Signing in and out happens only in the app. Signed in to
             // Hister, the app's own id (mhs_…, the helper's) goes to the
             // rooms, as the apps send it: never Hister's token.
-            let sessionID = HisterKeychain.sessionID
+            let sessionID = NogonKeychain.sessionID
             let token = MachiyaKeychain.token
             if sessionID.hasPrefix("mhs_") {
-                reply = ["token": sessionID, "principal": HisterKeychain.username]
+                reply = ["token": sessionID, "principal": NogonKeychain.username]
             } else if !token.isEmpty {
                 reply = ["token": token, "principal": MachiyaKeychain.principal]
             }
@@ -50,7 +50,7 @@ nonisolated final class SafariWebExtensionHandler: NSObject, NSExtensionRequestH
             // Hister's token (Settings → Account), sent as X-Access-Token;
             // set and removed only in the app (which checked it; the
             // background checks it again). None: an empty reply.
-            let token = HisterKeychain.token
+            let token = NogonKeychain.token
             if !token.isEmpty {
                 reply = ["token": token]
             }

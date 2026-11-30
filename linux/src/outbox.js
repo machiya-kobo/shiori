@@ -1,4 +1,4 @@
-// Pages waiting for Hister, as the iOS app's Outbox (HisterKit Saving.swift)
+// Pages waiting for Hister, as the iOS app's Outbox (NogonKit Saving.swift)
 // and the Safari extension's queue keep them (docs/linux.md): one
 // JSON entry per page, oldest first, one entry per URL (a newer save
 // replaces it and keeps the first time). Pure: the store is passed in, a

@@ -1,8 +1,8 @@
 import AppIntents
-import HisterKit
+import NogonKit
 import SwiftUI
 
-// Shortcuts and Siri. These live in the app target, not HisterKit: App
+// Shortcuts and Siri. These live in the app target, not NogonKit: App
 // Shortcuts metadata delivered from a Swift package is rejected by the
 // system and the shortcuts silently never register.
 

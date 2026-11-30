@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// A web page elsewhere: on Archive.org and Archive.is, and through the

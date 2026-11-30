@@ -5,11 +5,11 @@ private let log = Logger(subsystem: logSubsystem, category: "ai")
 
 /// What the cloud clients share: the session, the status check, and the
 /// provider's own error message. No SDK (there's none for Swift): plain
-/// URLSession, like HisterKit.
+/// URLSession, like NogonKit.
 public enum AIHTTP {
     public static let timeout: TimeInterval = 30
 
-    /// The one session every engine shares, as HisterKit's: its
+    /// The one session every engine shares, as NogonKit's: its
     /// connections are reused (no handshake per request), and a session
     /// holds its delegate until it's invalidated, so one per client (one per
     /// page in a labelling run) only piled up.
@@ -98,7 +98,7 @@ public enum AIHTTP {
     }
 }
 
-/// Follows no redirect (as HisterKit's): a key must never go on to
+/// Follows no redirect (as NogonKit's): a key must never go on to
 /// another address.
 final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(

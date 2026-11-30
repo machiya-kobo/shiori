@@ -1,4 +1,4 @@
-// Pages waiting for Hister, by the iOS outbox's rules (HisterKit's Saving,
+// Pages waiting for Hister, by the iOS outbox's rules (NogonKit's Saving,
 // linux/src/outbox.js): one JSON file per page in a 0700 directory
 // (~/config/settings/Shiori/outbox), oldest first, one per URL (a newer save
 // replaces it and keeps the first time). Unreachable, 429 and 5xx queue a

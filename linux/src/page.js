@@ -1,5 +1,5 @@
-// A page to save, and the request that saves it: HisterKit's NewPage,
-// PageFetcher's title and cap, and HisterClient.add, for `shiori save`
+// A page to save, and the request that saves it: NogonKit's NewPage,
+// PageFetcher's title and cap, and NogonClient.add, for `shiori save`
 // (docs/linux.md). The one native write on Linux: everything else
 // goes through the live web app in the window, same-origin.
 
@@ -30,7 +30,7 @@ export function newPage({
   return page;
 }
 
-/** The request that adds `page`: `Origin: nogon://` passes Nogon's check, as HisterKit sends. */
+/** The request that adds `page`: `Origin: nogon://` passes Nogon's check, as NogonKit sends. */
 export function addRequest(server, page) {
   const base = String(server).endsWith('/') ? String(server) : String(server) + '/';
   return {
@@ -70,7 +70,7 @@ export function capped(html) {
   return close >= 0 ? prefix.slice(0, close + 1) : prefix;
 }
 
-/** Why Hister refused a page for good (HisterKit's Rejection). */
+/** Why Hister refused a page for good (NogonKit's Rejection). */
 export function rejectionReason(status, message = '') {
   return { 406: 'Nogon skips this site.', 413: 'The page is too large for Nogon.', 422: 'Nogon refused it as sensitive (it looks like it holds a secret).' }[status] || message;
 }

@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import HisterKit
+import NogonKit
 import Synchronization
 
 /// What the apps can show without the network: the first page of each
@@ -173,7 +173,7 @@ nonisolated enum OfflineStore {
         }
     }
 
-    // MARK: Stored shapes (HisterKit's models aren't Codable)
+    // MARK: Stored shapes (NogonKit's models aren't Codable)
 
     private struct ListEntry: Codable {
         let origin: String

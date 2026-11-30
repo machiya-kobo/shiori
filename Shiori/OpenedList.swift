@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// Library → Opened: results you opened from a search, newest first, with
@@ -7,7 +7,7 @@ import SwiftUI
 final class OpenedModel {
     enum Phase: Equatable {
         case idle, loading, loaded
-        case failed(HisterError)
+        case failed(NogonError)
     }
 
     private(set) var entries: [OpenedEntry] = []
@@ -16,7 +16,7 @@ final class OpenedModel {
     /// The next page didn't come: said under the list, with Try Again.
     private(set) var moreFailed = false
     /// A reload failed with entries on screen: they stay, and it's said.
-    private(set) var refreshFailure: HisterError?
+    private(set) var refreshFailure: NogonError?
     private var next: OpenedPage.Cursor?
     var byDay = true
     /// A search's text: only what you opened that matches (Hister's filter).
@@ -26,7 +26,7 @@ final class OpenedModel {
         self.filter = filter
     }
 
-    func load(using client: HisterClient?) async {
+    func load(using client: NogonClient?) async {
         guard let client else {
             phase = .failed(.unreachable)
             return
@@ -45,7 +45,7 @@ final class OpenedModel {
         }
     }
 
-    func loadMoreIfNeeded(after entry: OpenedEntry, using client: HisterClient?) async {
+    func loadMoreIfNeeded(after entry: OpenedEntry, using client: NogonClient?) async {
         guard let client, let cursor = next, !isLoadingMore, !moreFailed, entry.id == entries.last?.id else { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
@@ -60,7 +60,7 @@ final class OpenedModel {
     }
 
     /// Try Again after a next page that didn't come.
-    func retryMore(using client: HisterClient?) async {
+    func retryMore(using client: NogonClient?) async {
         guard moreFailed, let last = entries.last else { return }
         moreFailed = false
         await loadMoreIfNeeded(after: last, using: client)

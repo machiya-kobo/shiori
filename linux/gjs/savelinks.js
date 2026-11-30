@@ -62,7 +62,7 @@ export async function heldURLs(config, urls) {
 /**
  * Whether Hister holds this exact address, or it with or without a trailing
  * slash (HEAD api/document: 200 or 404). Throws when Hister can't say: a
- * failed lookup never reads as "not held" (HisterClient.holds is the twin).
+ * failed lookup never reads as "not held" (NogonClient.holds is the twin).
  */
 export async function holds(config, url) {
   const server = withSlash(config.server);

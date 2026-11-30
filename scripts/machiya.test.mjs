@@ -1,4 +1,4 @@
-// Tests for the Machiya sign-in: search-core.js's twin of HisterKit's
+// Tests for the Machiya sign-in: search-core.js's twin of NogonKit's
 // Machiya (pairing, the token's header, the host rule), and the
 // extension's background using it (patches/ext/core.js on
 // host-native.js: the app keeps it). The cases match

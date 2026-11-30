@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import ShioriAI
 import SwiftUI
 
@@ -261,7 +261,7 @@ struct LabelPicker: View {
             else { return }
             suggestion = try await question.ask(app.ai.chain)
         } catch is CancellationError {
-        } catch let error as HisterError {
+        } catch let error as NogonError {
             if error != .cancelled { suggestionFailure = error.userMessage }
         } catch {
             suggestionFailure = error.localizedDescription

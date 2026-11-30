@@ -1,5 +1,5 @@
 import Foundation
-import HisterKit
+import NogonKit
 import Testing
 
 /// A defaults suite of its own, gone when the test is. (Nonisolated so

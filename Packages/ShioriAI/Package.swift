@@ -16,7 +16,7 @@ let package = Package(
         // Shiori's optional AI (docs/ai.md): the cloud clients, the
         // engine order and the rules on what may go where. No
         // FoundationModels here, so it builds and tests on any system. The
-        // same concurrency contract as HisterKit (Sendable, nonisolated;
+        // same concurrency contract as NogonKit (Sendable, nonisolated;
         // CPU work after the first real await).
         .target(name: "ShioriAI"),
         // Apple Intelligence (FoundationModels), apart from the rest: the

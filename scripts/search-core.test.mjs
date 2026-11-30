@@ -572,7 +572,7 @@ test('Kura: queries, URLs and replies as Hister documents', () => {
   assert.equal(S.kuraDocuments(null).documents.length, 0);
 });
 
-// HisterKit's SearchTextAndMergeTests, case for case.
+// NogonKit's SearchTextAndMergeTests, case for case.
 test('the last plain word is a prefix', () => {
   const cases = [
     ['hist', 'hist*'], ['raspberry pi', 'raspberry pi*'], ['raspberry pi ', 'raspberry pi '], ['pi 5', 'pi 5'],
@@ -599,7 +599,7 @@ test('Hister never gets the notes or the files', () => {
   assert.equal(S.typedQuery(S.histerText('raspberry pi')), 'raspberry pi');
 });
 
-// HisterKit's OperatorTests, and the Haiku and classic cores through gen-vectors.
+// NogonKit's OperatorTests, and the Haiku and classic cores through gen-vectors.
 test("Nogon's AND, OR and NOT: stray ones quoted, an OR grouped (scripts/operator-cases.json)", () => {
   const { cases } = JSON.parse(readFileSync(new URL('./operator-cases.json', import.meta.url), 'utf8'));
   assert.ok(cases.length > 20);
@@ -618,7 +618,7 @@ test("Nogon's AND, OR and NOT: stray ones quoted, an OR grouped (scripts/operato
   assert.equal(S.rankedText('rock AND'), 'rock "AND"');
 });
 
-// HisterKit's RankedPagesTests, case for case.
+// NogonKit's RankedPagesTests, case for case.
 test("All asks for the plain words too, in Hister's own order", () => {
   const cases = [
     ['raspberry pi', 'raspberry pi'], ['  hister  ', 'hister'], ['"exact phrase', '"exact phrase"'], ['c++ guide', 'c++ guide'],
@@ -741,7 +741,7 @@ test("the house's shared settings: cookies in Shiori's terms", () => {
   assert.equal(S.houseCookie('resultStyle', 'tint', 'x.y.z'), null);
 });
 
-// HisterKit's SmallWebTests, case for case.
+// NogonKit's SmallWebTests, case for case.
 test('Small Web: the gateway search, results and marks', () => {
   assert.equal(S.smallwebSearchURL('https://smallweb.example', '  sample   query ', 2), 'https://smallweb.example/api/search?q=sample+query&page=2');
   assert.equal(S.smallwebSearchURL('https://smallweb.example/', '   '), '');
@@ -771,7 +771,7 @@ test('Small Web: the gateway search, results and marks', () => {
   assert.equal(S.smallwebOpen(r, 'gateway').href, r.proxy_url);
 });
 
-// HisterKit's VaultTests, case for case.
+// NogonKit's VaultTests, case for case.
 test("a vault is private until Kura marks it shared, and again when it can't be read", () => {
   const work = 'https://kura.example/v/work/n/X';
   const client = 'https://kura.example/v/client/n/X';
@@ -794,7 +794,7 @@ test("a vault is private until Kura marks it shared, and again when it can't be 
 });
 
 
-// HisterKit's VaultTests.kuraIsAskedAgainBeforeAnythingIsSent, case for case.
+// NogonKit's VaultTests.kuraIsAskedAgainBeforeAnythingIsSent, case for case.
 test('Kura is asked again before anything is sent: shared when cached, private when asked, refused', async () => {
   const work = 'https://kura.example/v/work/n/X';
   const shared = [{ name: 'work', default: false, private: false }];
@@ -815,7 +815,7 @@ test('Kura is asked again before anything is sent: shared when cached, private w
   S.useVaults([]);
 });
 
-// HisterKit's VaultTests.aSlowOlderAnswerDoesntReplaceANewerOne, case for case.
+// NogonKit's VaultTests.aSlowOlderAnswerDoesntReplaceANewerOne, case for case.
 test('a slow older answer about the vaults does not replace a newer one', async () => {
   const work = 'https://kura.example/v/work/n/X';
   const shared = [{ name: 'work', default: false, private: false }];
@@ -839,7 +839,7 @@ test('loadVaults passes what Kura says to useVaults, and [] when it fails', asyn
   assert.equal(S.isPrivateNote('https://kura.example/v/team/n/X'), true);
 });
 
-// HisterKit's VaultTests.addressesKuraWouldServeAsAnotherVaults, case for case.
+// NogonKit's VaultTests.addressesKuraWouldServeAsAnotherVaults, case for case.
 test("decoded once, dots and backslashes as a browser reads them; anything Kura wouldn't name is private", () => {
   // Decoded once only: /v/%2577ork/n/ is the name %77ork, which Kura
   // would refuse; private even with work shared, as is any name outside
@@ -967,7 +967,7 @@ test('Wikipedia first: moved up, or put in front', () => {
   assert.equal(S.wikiFirst(list, null).length, 3);
 });
 
-test("save this note's links: deduplicated across notes, capped (HisterKit's SaveLinks twin)", () => {
+test("save this note's links: deduplicated across notes, capped (NogonKit's SaveLinks twin)", () => {
   const note = (path, urls) => ({ path, title: path, external_links: urls.map((url) => ({ url, text: 't' })) });
   const rows = S.saveLinkRows([
     note('A', ['https://example.com/a', 'https://www.example.com/a/#top', 'ftp://example.com/x', 'mailto:x@y']),
@@ -990,7 +990,7 @@ test("a note's tags offer only labels that exist", () => {
   assert.deepEqual([...S.tagLabelCandidates([], labels)], []);
 });
 
-test('the source link: only a plain web address (HisterKit SourceLink twin)', () => {
+test('the source link: only a plain web address (NogonKit SourceLink twin)', () => {
   assert.equal(S.sourceLink('https://github.com/example/shiori'), 'https://github.com/example/shiori');
   assert.equal(S.sourceLink(' http://git.example/shiori '), 'http://git.example/shiori');
   assert.equal(S.sourceLink(''), '');
@@ -1003,7 +1003,7 @@ test('the source link: only a plain web address (HisterKit SourceLink twin)', ()
   assert.equal(S.LICENSE, 'GNU AGPL-3.0-or-later');
 });
 
-test('a link to a file is not a page (HisterKit SaveLinks.looksLikeFile twin)', () => {
+test('a link to a file is not a page (NogonKit SaveLinks.looksLikeFile twin)', () => {
   assert.equal(S.linkLooksLikeFile('https://archive.boards.example/debian/pool/main/x_1.0+git_armhf.deb'), true);
   assert.equal(S.linkLooksLikeFile('https://example.com/a/paper.PDF'), true);
   assert.equal(S.linkLooksLikeFile('https://example.com/files.tar.gz'), true);
@@ -1013,7 +1013,7 @@ test('a link to a file is not a page (HisterKit SaveLinks.looksLikeFile twin)', 
   assert.equal(S.linkLooksLikeFile('not a url'), false);
 });
 
-test("a note's chip names its vault (HisterKit Notes.vaultChip twin)", () => {
+test("a note's chip names its vault (NogonKit Notes.vaultChip twin)", () => {
   const vaults = [{ name: 'personal', title: 'Personal', default: true }, { name: 'work', title: 'Work' }];
   assert.deepEqual({ ...S.vaultChip('https://kura.example/n/Projects/Example', vaults) }, { name: 'personal', text: 'Personal vault' });
   assert.deepEqual({ ...S.vaultChip('https://kura.example/v/work/n/X', vaults) }, { name: 'work', text: 'Work vault' });
@@ -1152,7 +1152,7 @@ test("a search field's buttons: an X that clears it, a magnifier that submits", 
   assert.equal(focused, 1);
 });
 
-test("Hister's token: sent as X-Access-Token only when there is a sound one (HisterToken twins)", () => {
+test("Hister's token: sent as X-Access-Token only when there is a sound one (NogonToken twins)", () => {
   const plain = (v) => JSON.parse(JSON.stringify(v));
   assert.equal(S.histerToken('  ABCDEFGHJKLMNPQRSTUVWXYZ23  '), 'ABCDEFGHJKLMNPQRSTUVWXYZ23');
   assert.equal(S.histerToken('short'), '');
@@ -1204,7 +1204,7 @@ test('the pills: order and visibility from one setting (PillOrder twins)', () =>
   assert.equal(S.pillsChanged([], among, 'web', { shown: false }).length, S.PILL_KEYS.length);
 });
 
-test('the saved-page lookup goes in batches short enough to send (no 414; HisterKit twins)', () => {
+test('the saved-page lookup goes in batches short enough to send (no 414; NogonKit twins)', () => {
   const urls = Array.from({ length: 130 }, (_, i) => `https://code.example.com/project/issues/${1000 + i}?tab=comments&sort=newest-first-${i}`);
   const queries = S.urlLookupQueries(urls);
   assert.ok(queries.length > 1);
@@ -1598,7 +1598,7 @@ test("Images, Videos and News narrow and reorder what SearXNG sent, in place", (
   assert.deepEqual([...S.webChoiceRow('general', videos, {})], [], 'All and Web have no row of their own');
 });
 
-test("Images, Videos and News choices, on scripts/web-choices-cases.json (HisterKit's WebChoices runs them too)", () => {
+test("Images, Videos and News choices, on scripts/web-choices-cases.json (NogonKit's WebChoices runs them too)", () => {
   const data = JSON.parse(readFileSync(fileURLToPath(new URL('./web-choices-cases.json', import.meta.url)), 'utf8'));
   const plain = (x) => JSON.parse(JSON.stringify(x));
   for (const [input, out] of data.lengths) assert.equal(S.lengthSeconds(input), out, `lengthSeconds(${JSON.stringify(input)})`);

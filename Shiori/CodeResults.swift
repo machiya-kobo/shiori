@@ -1,4 +1,4 @@
-import HisterKit
+import NogonKit
 import SwiftUI
 
 /// The Code pill: your repos in Hister (code-import's repo cards,

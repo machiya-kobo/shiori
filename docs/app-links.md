@@ -6,7 +6,7 @@ It's off unless both sides are set up, and it only works on **development-signed
 
 ## What opens where
 
-The web app routes on the address's fragment (`https://<host>/#/<view>?…`). The app reads the same route (HisterKit's `AppLink`, tested on `scripts/app-link-cases.json`):
+The web app routes on the address's fragment (`https://<host>/#/<view>?…`). The app reads the same route (NogonKit's `AppLink`, tested on `scripts/app-link-cases.json`):
 
 | Web app address | iPhone (tabs) | Mac and iPad (sidebar) |
 |---|---|---|

@@ -85,7 +85,7 @@ nonisolated enum SharedSettings {
         static let konbiniURL = "konbiniURL"
         /// Where notes come from: "kura" or "hister" ("" or unset until the
         /// person picks: Kura when one is set up, else Hister;
-        /// HisterKit's `NotesSource`). This device's own, never sent to
+        /// NogonKit's `NotesSource`). This device's own, never sent to
         /// the account.
         static let notesSource = "notesSource"
         /// The small-web gateway (Gemini and Gopher search,
@@ -146,7 +146,7 @@ nonisolated enum SharedSettings {
     static let clickOpensChoices = ["auto", "original", "preview"]
     static let notesSources = ["", "kura", "hister"]
     /// The rooms' theme keys, `AppPalette.all`'s (here because the Safari
-    /// extension doesn't link HisterKit; tests keep the three lists alike).
+    /// extension doesn't link NogonKit; tests keep the three lists alike).
     static let palettes = [
         "tokyo-night", "solarized", "nord", "dracula", "catppuccin", "gruvbox", "rose-pine", "kanagawa", "everforest", "ayu",
     ]

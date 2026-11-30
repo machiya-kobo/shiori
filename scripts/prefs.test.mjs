@@ -1,5 +1,5 @@
 // The preferences that follow the person (machiya docs/contracts/prefs.md):
-// search-core's S.prefsSync and its mappings, on the cases HisterKit's
+// search-core's S.prefsSync and its mappings, on the cases NogonKit's
 // PrefsSync runs too (prefs-sync-cases.json), and Shiori's keys and values
 // against the contract's schema (prefs.schema.json, a copy of machiya's
 // docs/contracts/prefs.schema.json).
