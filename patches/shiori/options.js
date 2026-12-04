@@ -78,6 +78,12 @@
     // With the token, no redirect is followed (S.histerFetchOptions).
     const headers = histerToken ? { Accept: 'application/json', 'X-Access-Token': histerToken } : { Accept: 'application/json' };
     const reply = await fetch(`${server}api/stats`, { headers, signal: controller.signal, ...(histerToken ? { redirect: 'error' } : {}) });
+    if (reply.status === 401 || reply.status === 403) {
+      // Nogon answered: it's the token, not the network.
+      status.textContent = histerToken ? 'Token refused: replace it in Shiori → Settings → Safari' : 'Needs your token: sign in to Shiori, or paste it in Settings → Safari';
+      status.className = 'value bad';
+      return;
+    }
     if (!reply.ok) throw new Error(String(reply.status));
     const stats = await reply.json().catch(() => ({}));
     const count = Number(stats.doc_count);

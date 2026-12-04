@@ -2,8 +2,12 @@
    results page's colours (search.css holds the tokens), in place of
    upstream's options (server, token, headers, browser-session sign-in),
    which the Shiori app sets or the server has no use for. */
-body.options { max-width: 36rem; padding: 32px 16px 48px; }
-.options-head { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
+body.options { max-width: 40rem; padding: 32px 16px 48px; }
+/* The search page's header is a full-width sticky bar; this one sits in the column, above the cards. */
+body.options > .options-head {
+  display: flex; gap: 16px; align-items: center; margin: 0 0 24px; padding: 0 4px;
+  position: static; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
 .options-head img { border-radius: 14px; flex: none; }
 .options-head h1 { margin: 0; font: -apple-system-title1; font-weight: 700; color: var(--text); }
 .options-head p { margin: 4px 0 0; color: var(--secondary); font: -apple-system-subheadline; }
