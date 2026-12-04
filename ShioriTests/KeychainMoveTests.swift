@@ -21,6 +21,9 @@ import Testing
             var refuseReads: Set<Place> = []
             var refuseWrites: Set<Place> = []
             var writes = 0
+            /// A delete in the login keychain also takes the same service and account in the data-protection
+            /// keychain, as on the Mac (macOS 27).
+            var loginDeleteReachesAll = false
         }
         let state = Mutex(State())
 
@@ -47,6 +50,9 @@ import Testing
                         if s.refuseWrites.contains(at) { return false }
                         s.writes += 1
                         s.items[Self.key(at, service, account)] = value.isEmpty ? nil : value
+                        if value.isEmpty, !at.dataProtection, s.loginDeleteReachesAll {
+                            s.items = s.items.filter { !$0.key.hasSuffix("|\(service)|\(account)") }
+                        }
                         return true
                     }
                 })
@@ -252,5 +258,37 @@ import Testing
         #expect(SharedKeychain.lookup(service: service, account: "token", at: .login) == .found("v"))
         #expect(SharedKeychain.write("", service: service, account: "token", at: .login))
         #expect(SharedKeychain.lookup(service: service, account: "token", at: .login) == .missing)
+    }
+
+    // MARK: A delete that reaches both keychains (the Mac)
+
+    @Test func aCarriedOverItemSurvivesADeleteThatReachesBothKeychains() {
+        let keychain = FakeKeychain()
+        keychain.state.withLock { $0.loginDeleteReachesAll = true }
+        keychain[.login, "Nogon", "session"] = "kept"
+        let store = keychain.store(place: Self.sharedGroup, legacy: .login, carriesOver: true)
+        #expect(store.read(service: "Nogon", account: "session") == .found("kept"))
+        #expect(keychain[Self.sharedGroup, "Nogon", "session"] == "kept")
+        #expect(keychain[.login, "Nogon", "session"] == nil)
+        #expect(store.read(service: "Nogon", account: "session") == .found("kept"))
+    }
+
+    @Test func aSaveSurvivesADeleteThatReachesBothKeychains() {
+        let keychain = FakeKeychain()
+        keychain.state.withLock { $0.loginDeleteReachesAll = true }
+        let store = keychain.store(place: Self.sharedGroup, legacy: .login, carriesOver: true)
+        #expect(store.save("new", service: "Nogon", account: "session"))
+        #expect(store.read(service: "Nogon", account: "session") == .found("new"))
+        #expect(store.save("", service: "Nogon", account: "session"))
+        #expect(store.read(service: "Nogon", account: "session") == .missing)
+    }
+
+    @Test func aRefusedMovePutsTheOldItemBack() {
+        let keychain = FakeKeychain()
+        keychain[.login, "Nogon", "token"] = "kept"
+        keychain.state.withLock { $0.refuseWrites = [Self.sharedGroup] }
+        let store = keychain.store(place: Self.sharedGroup, legacy: .login, carriesOver: true)
+        #expect(store.read(service: "Nogon", account: "token") == .found("kept"))
+        #expect(keychain[.login, "Nogon", "token"] == "kept")
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Security
 import Synchronization
 
@@ -149,14 +150,25 @@ nonisolated enum SharedKeychain {
 
     // MARK: The Keychain itself
 
+    /// Names, places and status codes only, never a value.
+    static let log = Logger(subsystem: ShioriID.app, category: "keychain")
+
+    static func describe(_ place: Place) -> String {
+        (place.dataProtection ? "data-protection " : "login ") + (place.accessGroup ?? "default group")
+    }
+
     static func lookup(service: String, account: String, at place: Place) -> Lookup {
         var query = SharedKeychain.query(service: service, account: account, at: place)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound { return .missing }
+        if status == errSecItemNotFound {
+            log.debug("read \(service, privacy: .public)/\(account, privacy: .public) in \(describe(place), privacy: .public): not there")
+            return .missing
+        }
         guard status == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else {
+            log.error("read \(service, privacy: .public)/\(account, privacy: .public) in \(describe(place), privacy: .public) refused: \(status)")
             return .failed
         }
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -169,12 +181,18 @@ nonisolated enum SharedKeychain {
         let query = SharedKeychain.query(service: service, account: account, at: place)
         if value.isEmpty {
             let status = SecItemDelete(query as CFDictionary)
+            if status != errSecSuccess, status != errSecItemNotFound {
+                log.error("delete \(service, privacy: .public)/\(account, privacy: .public) in \(describe(place), privacy: .public) refused: \(status)")
+            }
             return status == errSecSuccess || status == errSecItemNotFound
         }
         let attributes = SharedKeychain.attributes(value, at: place)
         var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
+        }
+        if status != errSecSuccess {
+            log.error("write \(service, privacy: .public)/\(account, privacy: .public) in \(describe(place), privacy: .public) refused: \(status)")
         }
         return status == errSecSuccess
     }
@@ -193,6 +211,9 @@ nonisolated enum SharedKeychain {
         var query = SharedKeychain.query(service: "shiori.keychain.probe", account: "probe", at: place)
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         let status = SecItemCopyMatching(query as CFDictionary, nil)
+        if status != errSecItemNotFound, status != errSecSuccess {
+            log.error("\(describe(place), privacy: .public) doesn't answer: \(status)")
+        }
         return status == errSecItemNotFound || status == errSecSuccess
     }
 
@@ -217,20 +238,23 @@ nonisolated enum SharedKeychain {
             guard current == .missing, let legacy else { return current }
             let old = lookup(service, account, legacy)
             guard case .found(let value) = old else { return old }
-            if carriesOver, write(value, service, account, place) {
-                _ = write("", service, account, legacy)
+            // The old item goes first, then the new one is written; if that write is refused the old one is put
+            // back. Never the other way round: on the Mac a delete aimed at the login keychain also took the
+            // data-protection item of the same service and account, so every item carried over was lost.
+            if carriesOver, write("", service, account, legacy), !write(value, service, account, place) {
+                _ = write(value, service, account, legacy)
             }
             return old
         }
 
-        /// Keeps a value (deletes it when empty). In the app any old item goes too, so a sign-out can't be
-        /// undone by carrying an old item over: a delete counts only when both are gone.
+        /// Keeps a value (deletes it when empty). In the app any old item goes too, first (see `read`), so a
+        /// sign-out can't be undone by carrying an old item over: a delete counts only when both are gone.
         func save(_ raw: String, service: String, account: String) -> Bool {
             let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            let kept = write(value, service, account, place)
-            guard kept, carriesOver, let legacy else { return kept }
+            guard carriesOver, let legacy else { return write(value, service, account, place) }
             let oldGone = write("", service, account, legacy)
-            return value.isEmpty ? oldGone : true
+            let kept = write(value, service, account, place)
+            return value.isEmpty ? kept && oldGone : kept
         }
 
         /// This process's store for `group`.
@@ -243,6 +267,7 @@ nonisolated enum SharedKeychain {
             let (place, legacy) = places(
                 for: group, entitled: entitled, appID: ShioriID.app, appGroup: SharedSettings.appGroup,
                 usable: answers)
+            log.info("\(group.suffix, privacy: .public) items: \(describe(place), privacy: .public)\(legacy == nil ? "" : ", moving from the login keychain", privacy: .public)")
             // Once an old item is known to be gone it isn't asked for again: nothing writes there any more.
             let gone = GoneItems()
             return Store(
