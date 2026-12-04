@@ -19,6 +19,7 @@ if [[ -z "${DEVICE_NAME:-}" ]]; then
   echo "No device configured. Set DEVICE_NAME in local.env (cp local.env.example local.env)."
   exit 1
 fi
+source scripts/asc-auth.zsh
 
 scripts/build-extension.sh
 
@@ -33,7 +34,7 @@ echo "→ Building for ${DEVICE_NAME}"
 xcodebuild -project Shiori.xcodeproj -scheme Shiori \
   -destination "platform=iOS,name=${DEVICE_NAME}" \
   -derivedDataPath build \
-  -allowProvisioningUpdates \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration "${ASC_AUTH[@]}" \
   build
 
 APP=build/Build/Products/Debug-iphoneos/Shiori.app

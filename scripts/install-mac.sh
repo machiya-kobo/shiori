@@ -11,6 +11,8 @@ cd "$(dirname "$0")/.."
 
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
 DEST=/Applications/Shiori.app
+[[ -f local.env ]] && source local.env
+source scripts/asc-auth.zsh
 
 scripts/build-extension.sh
 
@@ -42,7 +44,7 @@ rm -rf build/Build/Products/Release/Shiori.app build/Build/Products/Release/*.ap
 echo "→ Building (Release, icon $ICON)"
 xcodebuild -project Shiori.xcodeproj -scheme Shiori-macOS -configuration Release \
   -destination 'platform=macOS' -derivedDataPath build -allowProvisioningUpdates \
-  -allowProvisioningDeviceRegistration \
+  -allowProvisioningDeviceRegistration "${ASC_AUTH[@]}" \
   ASSETCATALOG_COMPILER_APPICON_NAME="$ICON" \
   build | grep -E "error:|warning:|\*\* BUILD" || true
 

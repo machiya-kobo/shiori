@@ -43,6 +43,8 @@ scripts/deploy-device.sh         # the device named DEVICE_NAME in local.env
 scripts/install-mac.sh           # a signed Release in /Applications, replacing any earlier copy
 ```
 
+Both sign in to Apple with the account in Xcode → Settings → Accounts. If Xcode keeps losing that sign-in, give them an App Store Connect API key instead (a paid team; Users and Access → Integrations → Team Keys, Admin role): set `SHIORI_ASC_KEY_ID`, `SHIORI_ASC_ISSUER_ID` and `SHIORI_ASC_KEY_COMMAND`, a command that prints the `.p8`, in `local.env`. The key is written to a private temporary folder for the build and removed afterwards.
+
 ## Turn on the extension
 
 **iPhone and iPad:** Settings → Apps → Safari → Extensions → Shiori. Turn it on, set **All Websites** to **Allow**, and leave **Allow in Private Browsing** off. To check the server address, tap the Page Menu button left of Safari's address bar, then Shiori.

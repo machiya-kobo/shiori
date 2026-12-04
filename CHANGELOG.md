@@ -28,6 +28,9 @@ hosted pages serve this file as `/_shiori/CHANGELOG.md`.
   server's host, and the app's sign-in fields offer the password you saved
   in Safari (developer mode only; Nogon's host serves the association;
   docs/signing-in.md). Unset, nothing changes.
+- For builders: `install-mac.sh` and `deploy-device.sh` can sign in to Apple
+  with an App Store Connect API key instead of Xcode's account
+  (`SHIORI_ASC_*` in local.env; docs/build.md).
 
 ## 1.32.0 (2026-11-30)
 
