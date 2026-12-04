@@ -209,6 +209,29 @@ public enum NogonAccount {
         return String(name.prefix(64))
     }
 
+    /// The account's own access token, for Safari's extension, which can't send the session (an extension may
+    /// not set `Cookie`). `GET /api/profile` for the account's id, then `GET /api/users/{id}/token`, which reads
+    /// the token without replacing it (a new one would break every other device). Only an administrator may read
+    /// it: anyone else gets nil and pastes it in Settings → Safari. nil too on any other answer.
+    public static func accessToken(
+        server: URL, hister: String, session: URLSession = NogonClient.defaultSession
+    ) async -> String? {
+        var request = URLRequest(url: server.appending(path: "api/profile"), timeoutInterval: 10)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(NogonClient.origin, forHTTPHeaderField: "Origin")
+        request.setValue("\(cookieName)=\(hister)", forHTTPHeaderField: "Cookie")
+        guard let (status, _, data) = try? await send(request, session), status == 200,
+            let profile = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            profile["is_admin"] as? Bool == true,
+            let id = profile["user_id"] as? Int, id > 0
+        else { return nil }
+        request.url = server.appending(path: "api/users/\(id)/token")
+        guard let (tokenStatus, _, tokenData) = try? await send(request, session), tokenStatus == 200,
+            let reply = (try? JSONSerialization.jsonObject(with: tokenData)) as? [String: Any]
+        else { return nil }
+        return NogonToken.clean(reply["token"] as? String)
+    }
+
     /// The browser flow's answer made whole: who the session is.
     public static func finishBrowserSignIn(
         server: URL, callback url: URL, session: URLSession = NogonClient.defaultSession

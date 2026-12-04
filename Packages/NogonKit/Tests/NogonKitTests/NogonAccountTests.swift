@@ -128,6 +128,47 @@ struct NogonAccountTests {
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(Self.sid)")
     }
 
+    @Test func anAdministratorsOwnTokenIsReadNeverReplaced() async {
+        let token = "nogon-token-0123456789"
+        StubProtocol.handle(Self.host) { request in
+            switch request.url?.path {
+            case "/api/profile": (200, Data(#"{"user_id":7,"username":"owner","is_admin":true,"revision":3}"#.utf8))
+            case "/api/users/7/token": (200, Data(#"{"token":"\#(token)"}"#.utf8))
+            default: (404, Data())
+            }
+        }
+        let got = await NogonAccount.accessToken(server: Self.server, hister: Self.S, session: session)
+        #expect(got == token)
+        #expect(requests.map { $0.url?.path } == ["/api/profile", "/api/users/7/token"])
+        for request in requests {
+            #expect(request.httpMethod == "GET")   // a POST would make a new token and break every other device
+            #expect(request.value(forHTTPHeaderField: "Cookie") == "hister=\(Self.S)")
+            #expect(request.value(forHTTPHeaderField: "Origin") == "nogon://")
+        }
+    }
+
+    @Test func noTokenForAnyoneElseOrOnAnyOtherAnswer() async {
+        for (profile, tokenReply) in [
+            ((200, #"{"user_id":7,"username":"someone","is_admin":false,"revision":1}"#), (200, #"{"token":"nogon-token-0123456789"}"#)),
+            ((403, ""), (200, #"{"token":"nogon-token-0123456789"}"#)),
+            ((200, #"{"user_id":7,"is_admin":true}"#), (403, #"{"error":"admin_required"}"#)),
+            ((200, #"{"user_id":7,"is_admin":true}"#), (200, #"{"token":"has spaces in it"}"#)),
+            ((200, #"{"user_id":0,"is_admin":true}"#), (200, #"{"token":"nogon-token-0123456789"}"#)),
+        ] {
+            StubProtocol.reset(Self.host)
+            StubProtocol.handle(Self.host) { request in
+                let (status, body) = request.url?.path == "/api/profile" ? profile : tokenReply
+                return (status, Data(body.utf8))
+            }
+            #expect(await NogonAccount.accessToken(server: Self.server, hister: Self.S, session: session) == nil)
+        }
+        // Not an administrator: the token is never even asked for.
+        StubProtocol.reset(Self.host)
+        StubProtocol.handle(Self.host) { _ in (200, Data(#"{"user_id":7,"is_admin":false}"#.utf8)) }
+        _ = await NogonAccount.accessToken(server: Self.server, hister: Self.S, session: session)
+        #expect(requests.map { $0.url?.path } == ["/api/profile"])
+    }
+
     @Test func theClientSendsTheSessionAndHearsASignOut() async throws {
         StubProtocol.handle(Self.host) { _ in (403, Data()) }
         let client = try #require(NogonClient(serverURL: "https://\(Self.host)", histerSession: Self.S, session: session))

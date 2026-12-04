@@ -370,6 +370,22 @@ final class AppState {
         guard generation == clientGeneration else { return }
         if providers != histerOAuthProviders { histerOAuthProviders = providers }
         await checkMachiyaSignIn()
+        await fetchExtensionToken()
+    }
+
+    /// Safari's extension can't send the sign-in's session, so it saves pages with Nogon's token. Signed in as an
+    /// administrator with no token kept, the app reads the account's own (never a new one:
+    /// `NogonAccount.accessToken`) and keeps it for the extension, so one sign-in covers Safari too. Anyone else
+    /// pastes it in Settings → Safari. A token already kept, pasted or not, is left alone.
+    func fetchExtensionToken() async {
+        guard histerToken.isEmpty, let account = histerAccount, let server = client?.baseURL else { return }
+        let generation = clientGeneration
+        guard let token = await NogonAccount.accessToken(server: server, hister: account.session) else { return }
+        // The server, the sign-in or the token changed meanwhile: this answer isn't theirs.
+        guard generation == clientGeneration, histerAccount == account, histerToken.isEmpty else { return }
+        guard NogonKeychain.save(token) else { return }
+        histerToken = NogonKeychain.token
+        credentialsChanged()
     }
 
     /// Whether to offer Sign in to Machiya (Settings → Account): only for
@@ -403,6 +419,7 @@ final class AppState {
         credentialsChanged()
         labellingAccountChanged()
         Task { await syncAccountPrefs(force: true) }
+        Task { await fetchExtensionToken() }
         return nil
     }
 
