@@ -62,7 +62,7 @@ struct BackgroundSection: View {
         } header: {
             Text("Background")
         } footer: {
-            Text("This device’s own; your picture is never uploaded.")
+            Text("Your picture stays on this device.")
         }
         .listRowBackground(palette.surface)
         #if os(iOS)

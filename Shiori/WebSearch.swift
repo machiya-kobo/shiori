@@ -400,7 +400,7 @@ struct SaveSheet: View {
                         ForEach(app.rules.labels, id: \.self) { Text($0).tag($0) }
                     }
                 } footer: {
-                    Text("A label marks the page as kept. Without one it's saved as visited.")
+                    Text("A label marks the page as kept.")
                 }
                 .listRowBackground(palette.surface)
                 if let outcome {

@@ -300,7 +300,7 @@ struct SaveLinksView: View {
                 Section {
                     labelRow
                 } footer: {
-                    Text("Pages are saved one at a time. Ones Nogon already holds are never sent again, and sites Nogon skips wait for Save Anyway.")
+                    Text("Pages Nogon already holds are left out.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // One note: its links alone. A folder: a section per note.

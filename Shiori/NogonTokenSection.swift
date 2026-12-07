@@ -62,7 +62,7 @@ struct NogonTokenSection: View {
         } header: {
             Text("Safari Extension Token")
         } footer: {
-            Text("Safari's extension saves pages with your Nogon token. Signed in as an administrator, Shiori fills it in; otherwise paste it here once. It goes only to your Nogon.")
+            Text("Safari's extension saves pages with this token. Shiori fills it in for an administrator; otherwise paste it once.")
         }
     }
 

@@ -607,15 +607,15 @@ struct MediaSettingsPage: View {
     ]
     static let tokenNames: [MediaService: String] = [.jellyfin: "Access Token", .plex: "Token", .koito: "API Key", .movary: "Token"]
     static let roles: [MediaService: String] = [
-        .jellyfin: "Your library. A user of its own for Shiori, not an admin: Jellyfin's API keys are admin keys.",
-        .plex: "Your library, and what you watched on TV. A device token for Shiori, revocable under Authorized Devices.",
-        .koito: "What you played: music. An API key for Shiori.",
-        .movary: "What you watched: films, and your ratings. A token for Shiori.",
+        .jellyfin: "Your library. Give Shiori a user of its own, not an admin.",
+        .plex: "Your library, and what you watched on TV.",
+        .koito: "What you played: music.",
+        .movary: "What you watched: films, and your ratings.",
     ]
 
     var body: some View {
         Section {
-            Text("Your libraries and what you played, on the Media pill. Shiori only reads them, and tokens stay in this device's Keychain.")
+            Text("Your libraries and what you played, on the Media pill. Shiori only reads them.")
                 .textStyle(.callout)
                 .foregroundStyle(palette.secondaryText)
         }

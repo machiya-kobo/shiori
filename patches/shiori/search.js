@@ -1147,7 +1147,7 @@
     ['Pills', [
       { key: 'pillRow', label: 'Pill Row', options: [['auto', 'Automatic'], ['scroll', 'One Row']] },
       { action: 'pills' },
-    ], () => 'Automatic wraps them to another row when they don’t fit; One Row scrolls sideways (this device’s own). Pills: their order, and which show.'],
+    ], () => 'Automatic wraps to a second row; One Row scrolls sideways.'],
     ['Web', [
       { key: 'webResults', label: 'Web Results' },
       { key: 'showInfobox', label: 'Info Box', needs: 'webResults' },
@@ -1247,7 +1247,7 @@
       el('h3', { class: 'group-title' }, 'Background'),
       el('div', { class: 'group' }, ...rows.filter((r) => r.classList.contains('setting'))),
       ...rows.filter((r) => !r.classList.contains('setting')),
-      el('p', { class: 'group-foot' }, 'This browser’s own; your picture or video is never uploaded. Frosted shows more of it, with text a little less crisp.'),
+      el('p', { class: 'group-foot' }, 'Your picture or video stays in this browser. Frosted shows more of it, with softer text.'),
     ];
   }
 
@@ -2327,7 +2327,7 @@
         el('span', { class: 'code-glyph', role: 'img', 'aria-label': kindName }, glyph), ' ',
         // Which forge it's on: most are Forgejo, and the rows looked alike.
         code.host ? el('span', { class: 'code-host' }, S.codeHostName(code.host)) : null, code.host ? ' ' : null,
-        code.private ? el('span', { title: 'Private', 'aria-label': 'Private' }, '🔒 ') : null,
+        code.private ? el('span', { class: 'code-private', role: 'img', title: 'Private', 'aria-label': 'Private' }) : null, code.private ? ' ' : null,
         el('span', { class: 'crumbs' }, code.repoName || d.domain || '',
           code.state ? el('span', { class: `code-state${code.state === 'open' ? ' open' : ''}` }, ` · ${code.state}`) : null)),
       saved ? relativeDate(saved) : null,
@@ -3763,7 +3763,6 @@
     if (prev.revealed) holdOld(prev.main);
     const held = document.querySelector('main.tab-snapshot');
     const main = pristineMain.cloneNode(true);
-    main.classList.add('switched');
     (held || prev.main).before(main);
     if (prev.main !== held) dropMain(prev.main);
     currentRun = newRun(search, main, knownCache, false);

@@ -40,7 +40,7 @@ struct LabelPicker: View {
                 Section {
                     row(title: "No Label", value: "", current: current, systemImage: "tag.slash")
                 } footer: {
-                    Text("Pages you only visited have no label. A label marks a page as kept.")
+                    Text("A label marks a page as kept.")
                 }
                 if filterText.isEmpty {
                     grouped(current: current)
@@ -225,7 +225,7 @@ struct LabelPicker: View {
                     .listRowBackground(palette.surface)
             }
         } header: {
-            Label("Suggested", systemImage: "sparkles")
+            Label("Suggested", systemImage: "tag")
         } footer: {
             if let suggestion {
                 Text(suggestionFooter(suggestion))
@@ -236,7 +236,7 @@ struct LabelPicker: View {
     private func suggestionFooter(_ suggestion: LabelSuggestion) -> String {
         var parts = ["By \(suggestion.provider.displayName)"]
         if suggestion.confidence == .low { parts.append("unsure") }
-        if suggestion.newLabel != nil { parts.append("a new label joins no collection until you add it to one") }
+        if suggestion.newLabel != nil { parts.append("new label") }
         return parts.joined(separator: " · ")
     }
 

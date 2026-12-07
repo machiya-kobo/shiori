@@ -13,7 +13,7 @@ struct SummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                Label("Summary", systemImage: "sparkles")
+                Label("Summary", systemImage: "text.alignleft")
                     .textStyle(.subheadline, weight: .semibold)
                     .foregroundStyle(palette.secondaryText)
                 Spacer()

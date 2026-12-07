@@ -34,7 +34,7 @@ struct SuggestedLabelsView: View {
                 } header: {
                     Text("Collections")
                 } footer: {
-                    Text("Adding a label puts it in a collection. Only @ collections that are a plain list of labels are changed.")
+                    Text("Adding a label puts it in a collection.")
                 }
                 .listRowBackground(palette.surface)
             }
@@ -52,8 +52,6 @@ struct SuggestedLabelsView: View {
                 }
             } header: {
                 Text("Suggested")
-            } footer: {
-                Text("Tap a label to apply it. Apple Intelligence's suggestion comes first when it has one.")
             }
             .listRowBackground(palette.surface)
 
@@ -67,7 +65,7 @@ struct SuggestedLabelsView: View {
                 } header: {
                     Text("Labelled Automatically")
                 } footer: {
-                    Text("A warning sign: Apple Intelligence disagreed, worth a look. A check: both agreed. Undo takes a label off, and Shiori learns from it.")
+                    Text("Undo takes a label off, and Shiori learns from it.")
                 }
                 .listRowBackground(palette.surface)
             }
@@ -396,7 +394,7 @@ struct SuggestedLabelsRow: View {
                 }
             }
         } icon: {
-            RowIcon(symbol: "sparkles")
+            RowIcon(symbol: "tag")
         }
     }
 }

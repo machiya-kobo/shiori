@@ -112,7 +112,7 @@ test('the search page asks for /shiori/ai/ only when built with SHIORI_AI=1', as
   }
   // The page reaches the service only through aiBase (settings.aiURL), and
   // never without one: no status request, no AI Answer. Its cards have no
-  // Summarize (the web app's ✦ is the web's one).
+  // Summarize (the web app's page bar has the web's one).
   const page = read('../patches/shiori/search.js');
   assert.doesNotMatch(page, /['"`]\/?shiori\/ai/, 'no address of its own (comments aside)');
   assert.match(page, /const aiBase = withSlash\(settings\.aiURL \|\| ''\);/);

@@ -498,6 +498,10 @@ ol.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; 
 .media-group { list-style: none; margin: 8px 15px 0; font-weight: 600; color: var(--secondary); }
 .code-glyph { color: var(--tab-videos); font-weight: 700; }
 .code-state { font-weight: 600; }
+/* A private repository: the apps' lock.fill, as a line icon. */
+.code-private { display: inline-block; width: 0.85em; height: 0.85em; vertical-align: -0.1em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; }
 .code-host { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--secondary); }
 .code-state.open { color: var(--kept); }
 /* Settings → Result Style: a plain card with a hairline (Solid), a bar down
@@ -717,38 +721,29 @@ footer p { margin: 6px 0; }
 .show-more { border: 0; margin: 12px auto 0; display: block; }
 
 /* A new search loads a new page. Safari cross-fades the two, with the
-   header held still, and the new page's content fades in as it arrives
-   instead of popping (not a tab switched in place, which swaps at once
-   with its results already drawn). The footer waits for the results, so
-   it doesn't sit under the header in the meantime. */
+   header held still; the results then simply appear (a fade on every
+   result said nothing). The footer waits for the results, so it doesn't
+   sit under the header in the meantime. */
 @view-transition { navigation: auto; }
 header { view-transition-name: shiori-header; }
 body.pending footer { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
-  main > section:not([hidden]), main > .correction:not([hidden]), main > .pages:not([hidden]),
-  .results > li, .image-grid > *, body:not(.pending) footer {
-    animation: shiori-in 200ms ease-out both;
-  }
-  body > main.switched > *, body > main.switched .results > li, body > main.switched .image-grid > * { animation: none; }
-  /* Laid over main's top padding, never in the flow: taking room, it moved the results down until the last
-     request was in, then they jumped up as it went. Only on Images: everywhere else the placeholder cards say it. */
-  body.pending[data-cat="images"]:not(.settling) main::before {
-    content: ""; position: absolute; top: 2px; left: 0; right: 0; height: 3px; border-radius: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 0 / 40% 100% no-repeat;
-    opacity: 0; animation: shiori-loading 1.1s 300ms ease-in-out infinite;
-    z-index: 1;
-  }
+}
+/* Images has no placeholder cards: a plain "Searching…" says it instead, after 300 ms (sk-wait), laid over
+   main's top padding, never in the flow: taking room, it moved the results down until the last request was
+   in, then they jumped up as it went. */
+body.pending[data-cat="images"]:not(.settling) main::before {
+  content: "Searching…"; position: absolute; top: 0; left: 0; right: 0;
+  color: var(--secondary); font-size: 0.875em; text-align: center;
+  animation: sk-wait 300ms step-end both;
+  z-index: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
-/* A fade only: a slide moved the results under the eye as a tab came in. */
+/* The Recent list's fade as it opens. */
 @keyframes shiori-in { from { opacity: 0; } }
-@keyframes shiori-loading {
-  0% { opacity: 0.6; background-position: -60% 0; }
-  100% { opacity: 0.6; background-position: 160% 0; }
-}
 
 /* Settings: the house's sheet (vaultkit v0.32), ✕ Cancel, the title, ✓ Save,
    over the page; the whole screen on a phone. Inside, the app's grouped form. */

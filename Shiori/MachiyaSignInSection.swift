@@ -81,7 +81,7 @@ struct MachiyaSignInSection: View {
         } header: {
             Text("Sign in to Machiya")
         } footer: {
-            Text("Only when your rooms use Machiya's identity file: enter a code from identity pair, or a token. It stays in this device's Keychain and goes only to your Kura and Konbini.")
+            Text("For rooms that use Machiya's identity file: a code from identity pair, or a token.")
         }
     }
 

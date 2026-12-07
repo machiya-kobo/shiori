@@ -63,6 +63,7 @@ const ICONS = {
   heart: '<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
   server: '<rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><rect x="9.5" y="10" width="5" height="4" rx="1"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
   wrench: '<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2 2 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2z"/><path d="M4 20l3-3"/>',
@@ -84,7 +85,9 @@ const ICONS = {
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-  sparkles: '<path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/>',
+  // AI Answer and Summarize: what they give you (an answer, a few lines), never a sparkle.
+  answer: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  summary: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -634,7 +637,7 @@ function codeRow(doc, code) {
       h('div', { class: 'meta' },
         // Which forge it's on: most are Forgejo, and the rows looked alike.
         code.host ? [h('span', { class: `code-host code-host-${code.host}` }, S.codeHostName(code.host)), ' '] : null,
-        code.private ? h('span', { 'aria-label': 'Private', title: 'Private' }, '🔒 ') : null,
+        code.private ? [h('span', { class: 'code-private', role: 'img', 'aria-label': 'Private', title: 'Private' }, icon('lock')), ' '] : null,
         h('span', { class: 'domain' }, code.repoName || doc.domain || hostOf(doc.url)),
         code.state ? [' · ', h('span', { class: `code-state${code.state === 'open' ? ' open' : ''}` }, code.state)] : null,
         when ? ` · ${when}` : ''),
@@ -2524,7 +2527,7 @@ function answerCard(q) {
   const text = S.webQuery(q);
   if (!aiAnswers || !settings.webResults || settings.aiAnswer === false || !text || S.hasBang(q)) return null;
   const body = h('div', { class: 'answer', 'aria-live': 'polite', hidden: true });
-  const head = h('button', { type: 'button', class: 'answer-head', 'aria-expanded': 'false' }, h('span', { class: 'chevron-icon' }, icon('chevron')), icon('sparkles'), 'AI Answer');
+  const head = h('button', { type: 'button', class: 'answer-head', 'aria-expanded': 'false' }, h('span', { class: 'chevron-icon' }, icon('chevron')), icon('answer'), 'AI Answer');
   head.addEventListener('click', () => {
     const open = head.getAttribute('aria-expanded') !== 'true';
     head.setAttribute('aria-expanded', String(open));
@@ -2586,7 +2589,7 @@ function summaryCard(doc, state) {
   const head = h(
     'div',
     { class: 'summary-head' },
-    h('span', { class: 'summary-title' }, icon('sparkles'), 'Summary'),
+    h('span', { class: 'summary-title' }, icon('summary'), 'Summary'),
     state.reply ? iconButton('copy', 'Copy the summary', () => navigator.clipboard.writeText(state.reply.summary).then(() => toast('Summary copied')).catch(() => {})) : null,
     state.reply ? iconButton('refresh', 'Summarize again', () => summarize(doc, true)) : null,
     iconButton('close', 'Hide the summary', () => {
@@ -2674,7 +2677,7 @@ async function showPreview(doc, { extractor = '' } = {}) {
     !wide() ? iconButton('back', 'Back', () => history.back()) : null,
     h('span', { class: 'where' }, n || S.isLocalFile(doc.url) ? doc.title || n?.place || doc.url : doc.domain || hostOf(doc.url)),
     h('div', { class: 'icon-group', role: 'group', 'aria-label': 'Open' }, places),
-    canSummarize(doc, n) ? iconButton('sparkles', 'Summarize this page', () => summarize(doc, false)) : null,
+    canSummarize(doc, n) ? iconButton('summary', 'Summarize this page', () => summarize(doc, false)) : null,
     pageMenu(doc, n),
   );
   pane.replaceChildren(h('div', { class: 'spinner' }));
@@ -2856,7 +2859,6 @@ function addPage(prefill = {}) {
     h('div', { class: 'group' },
       h('label', { class: 'item', for: 'add-url' }, h('span', {}, 'Address'), address),
       h('label', { class: 'item', for: 'add-title' }, h('span', {}, 'Title'), title)),
-    h('p', { class: 'footnote' }, 'The small-web gateway fetches the page and saves it in your pages: web, Gemini and Gopher alike. Notes stay in Kura.'),
     message,
     h('div', { class: 'add-actions' }, h('button', { type: 'button', class: 'button', onclick: () => $('dialog').close() }, 'Cancel'), save),
   );
@@ -2958,7 +2960,7 @@ const SETTINGS_PAGES = [
   ['search', 'Search', 'search', 'Pills, the web, Small Web and your notes'],
   ['results', 'Results', 'list', 'How results look and open, and your history'],
   ['media', 'Media', 'music', 'Your libraries and what you played'],
-  ['ai', 'AI', 'sparkles', 'AI Answer'],
+  ['ai', 'AI', 'answer', 'AI Answer'],
   ['feeds', 'Data', 'feed', 'Feeds, RSS reader, export'],
   ['account', 'Account', 'person', 'Signing in, about'],
 ];
@@ -3134,13 +3136,13 @@ function settingsPage(key, title) {
         ...group('Web', [
           toggle('webResults', 'Web Results'),
           settings.webResults ? choice('safeSearch', 'Safe Search', [['off', 'Off'], ['moderate', 'Moderate'], ['strict', 'Strict']]) : null,
-        ], 'Your SearXNG, on this host: the web results here. Safe Search hides adult results where the engine allows it.'),
+        ], 'Safe Search hides adult results where the engine allows it.'),
         ...group('Small Web', [
           toggle('smallWebTab', 'Small Web'),
           settings.smallWebTab ? choice('smallWebOpen', 'Open Results', [['gateway', 'Through the Gateway'], ['direct', 'In a Gemini App']]) : null,
-        ], 'Gemini and Gopher through the small-web gateway, searched when you press Return.'),
+        ], 'Gemini and Gopher, searched when you press Return.'),
         ...group('Notes', [notesFrom(), text('niwaURL', 'Kura', 'https://kura.example/'), text('konbiniURL', 'Konbini', 'https://konbini.example/'), text('obsidianVault', 'Obsidian Vault', 'Your vault’s name', 'text')],
-          'Notes open in this Obsidian vault, with their Kura page and Konbini card beside them. From Nogon, only your default vault’s notes.'),
+          'Notes open in this Obsidian vault. From Nogon, only your default vault’s notes.'),
       ];
     case 'results':
       return [
@@ -3152,7 +3154,7 @@ function settingsPage(key, title) {
         ...group('Opening', [
           choice('clickOpens', 'Click Opens', [['auto', 'Automatic'], ['original', 'The Original'], ['preview', 'Shiori’s Preview']]),
           toggle('previewImages', 'Images in Previews'),
-        ], 'Click Opens picks what a result opens; the › is the other choice. It stays in this browser.'),
+        ], 'A result’s › opens it the other way.'),
         ...group('History', [
           toggle('searchHistory', 'Recent Searches'),
           h('div', { class: 'item' }, h('button', { type: 'button', class: 'link-button danger', disabled: !recents.length, onclick: (event) => {
@@ -3166,17 +3168,17 @@ function settingsPage(key, title) {
           toggle('showOpened', 'Show Opened'),
           webSaveOffered ? toggle('saveOpenedWeb', 'Save Web Results You Open') : null,
         ], webSaveOffered
-          ? 'Recent searches stay in this browser. Remember What You Open puts what you open first next time, and Save Web Results You Open adds a web result you open to Nogon.'
-          : 'Recent searches stay in this browser. Remember What You Open puts the results you open first next time.'),
+          ? 'Remember What You Open puts what you open first next time. Save Web Results You Open adds them to Nogon.'
+          : 'Remember What You Open puts what you open first next time.'),
       ];
     case 'media':
       return group('Media', Object.entries(MEDIA).map(([name, service]) =>
         h('div', { class: 'item' }, h('span', {}, MEDIA_NAMES[name] || name),
           h('a', { class: 'link-button', href: S.linkHref(service.link), target: '_blank', rel: 'noopener noreferrer' }, `Open ${MEDIA_NAMES[name] || name}`))),
-      'Set up on this host, which holds their tokens: this browser never does. Shiori only reads them, searched when you press Return.');
+      'Set up on this host. Shiori only reads them, searched when you press Return.');
     case 'ai':
       return group('AI', [settings.webResults ? toggle('aiAnswer', 'AI Answer') : h('div', { class: 'item' }, h('span', {}, 'AI Answer'), h('span', { class: 'value' }, 'Needs Web Results'))],
-        'An answer from the web results, from this host’s AI, asked only when you open it. This browser’s own.');
+        'An answer from the web results, asked only when you open it.');
     case 'feeds':
       return feedsGroup(group, text);
     case 'account':
@@ -3189,7 +3191,7 @@ function settingsPage(key, title) {
           // The source (AGPL-3.0 section 13), only when the build names it.
           SOURCE_URL ? h('div', { class: 'item' }, h('span', {}, 'Source'), h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener noreferrer' }, 'View the Source')) : null,
           SOURCE_URL ? h('div', { class: 'item' }, h('span', {}, 'License'), h('span', { class: 'value' }, S.LICENSE)) : null,
-        ], 'Install it as an app: Share → Add to Home Screen (iPhone, iPad), File → Add to Dock (Safari on the Mac), or Install in the browser’s menu.'),
+        ], S.installHint(navigator.userAgent, navigator.maxTouchPoints, matchMedia('(display-mode: standalone)').matches)),
       ];
     default:
       return [];
@@ -3212,7 +3214,7 @@ function accountGroup(group) {
   let histerRows = [];
   let histerSignedIn = false;
   const foot = () => [
-    histerSignedIn ? 'Signed in once, every Machiya room knows you. Sign Out ends it in this browser and every room; Sessions… ends another device’s.' : '',
+    histerSignedIn ? 'Sign Out signs you out of every room; Sessions… signs out another device.' : '',
     machiya && !histerRows.length ? 'Signing in to Kura and out happens on Kura’s own pages.' : '',
   ].filter(Boolean).join(' ');
   const draw = () => {
@@ -3258,7 +3260,7 @@ function backgroundGroup(group) {
   });
   const items = rows.filter((r) => r.classList.contains('item'));
   return [
-    ...group('Background', items, 'This browser’s own; your picture or video is never uploaded. Frosted shows more of it, with text a little less crisp.'),
+    ...group('Background', items, 'Your picture or video stays in this browser. Frosted shows more of it, with softer text.'),
     ...rows.filter((r) => !r.classList.contains('item')),
   ];
 }
@@ -3319,7 +3321,7 @@ function pillsGroup(group, choice) {
   });
   draw();
   return group('Pills', [choice('pillRow', 'Pill Row', [['auto', 'Automatic'], ['scroll', 'One Row']]), opener, box],
-    'Automatic wraps them to another row when they don’t fit; One Row scrolls sideways (this browser’s own). Pills: their order, and which show.');
+    'Automatic wraps to a second row; One Row scrolls sideways.');
 }
 
 /**
@@ -3380,8 +3382,8 @@ function feedsGroup(group, text) {
   }
   items.push(text('newsBlurURL', 'RSS Reader', 'https://reader.example/?url=%s'));
   return group('Feeds & Export', items, [
-    list ? `For ${list.title}, the list you were on. An export holds the whole list (up to 1,000), not only what’s loaded.` : '',
-    'Subscribe in RSS Reader opens your reader with a list’s feed. In its address, %s marks where the feed goes.',
+    list ? `For ${list.title}: the whole list, up to 1,000.` : '',
+    'In the reader’s address, %s marks the feed.',
   ].filter(Boolean).join(' '));
 }
 

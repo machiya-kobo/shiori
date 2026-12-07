@@ -87,7 +87,7 @@
     if (!reply.ok) throw new Error(String(reply.status));
     const stats = await reply.json().catch(() => ({}));
     const count = Number(stats.doc_count);
-    status.textContent = Number.isFinite(count) ? `Connected · ${count.toLocaleString()} pages` : 'Connected';
+    status.textContent = Number.isFinite(count) ? `${count.toLocaleString()} pages` : 'Reachable';
     status.className = 'value ok';
   } catch (_) {
     status.textContent = "Can't reach it (check your network or VPN)";

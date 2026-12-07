@@ -64,7 +64,7 @@ struct AIAnswerSection: View {
                         .accessibilityHidden(true)
                     // The All pill's cyan: the answer covers the whole search,
                     // as the search page and the web app tint it.
-                    Label("AI Answer", systemImage: "sparkles")
+                    Label("AI Answer", systemImage: "text.bubble")
                         .textStyle(.subheadline, weight: .semibold)
                         .foregroundStyle(palette.tint(SearchScope.all.tint))
                     Spacer()

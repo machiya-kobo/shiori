@@ -123,7 +123,7 @@ struct NogonSignInSection: View {
         } header: {
             Text("Sign in to Nogon")
         } footer: {
-            Text("Sign in once on this device for Nogon, Kura and Konbini. It stays in this device's Keychain.")
+            Text("One sign-in covers Nogon, Kura and Konbini.")
         }
         .buttonStyle(.borderless)
     }

@@ -52,14 +52,13 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             // One shape, so the pages read the same size: each a symbol in
-            // a circle (Safari's compass is one). AI's sparkles have no
-            // circled symbol: `PageIcon` draws them in one.
+            // a circle (Safari's compass is one).
             case .appearance: "circle.lefthalf.filled"
             case .search: "magnifyingglass.circle"
             case .results: "list.bullet.circle"
             case .media: "play.circle"
             case .safari: "safari"
-            case .ai: "sparkles"
+            case .ai: "bubble.left.circle"
             case .feeds: "square.and.arrow.up.circle"
             case .account: "person.crop.circle"
             }
@@ -223,7 +222,7 @@ struct SettingsView: View {
             } header: {
                 Text("Nogon")
             } footer: {
-                Text("Your pages: Shiori searches and saves them here, and the Safari extension follows this address. Sign in under Account.")
+                Text("Where Shiori and Safari search and save your pages.")
             }
             .listRowBackground(palette.surface)
 
@@ -244,7 +243,7 @@ struct SettingsView: View {
             } header: {
                 Text("Web")
             } footer: {
-                Text("Your SearXNG: the web results here and in Safari. Safe Search hides adult results where the engine allows it.")
+                Text("Safe Search hides adult results where the engine allows it.")
             }
             .listRowBackground(palette.surface)
 
@@ -260,7 +259,7 @@ struct SettingsView: View {
             } header: {
                 Text("Small Web")
             } footer: {
-                Text("Gemini and Gopher through your small-web gateway, searched when you press Return. Pages you open are saved to Nogon.")
+                Text("Gemini and Gopher, searched when you press Return. Pages you open are saved to Nogon.")
             }
             .listRowBackground(palette.surface)
 
@@ -282,7 +281,7 @@ struct SettingsView: View {
             } header: {
                 Text("Notes")
             } footer: {
-                Text("Notes open in this Obsidian vault, with their Kura page and Konbini card beside them. From Nogon, only your default vault's notes.")
+                Text("Notes open in this Obsidian vault. From Nogon, only your default vault's notes.")
             }
             .listRowBackground(palette.surface)
 
@@ -346,7 +345,7 @@ struct SettingsView: View {
             } header: {
                 Text("Spotlight")
             } footer: {
-                Text("Your newest \(SpotlightIndex.limit) pages in this device's search, and any of them for Siri and Shortcuts. Never notes, files or code.")
+                Text("Your newest \(SpotlightIndex.limit) pages in Spotlight, Siri and Shortcuts. Never notes, files or code.")
             }
             .listRowBackground(palette.surface)
 
@@ -369,7 +368,7 @@ struct SettingsView: View {
             } header: {
                 Text("Search from Safari")
             } footer: {
-                Text("Keep DuckDuckGo as Safari's search engine: address-bar searches then open Shiori's results. Bangs like !w still go to DuckDuckGo.")
+                Text("Keep DuckDuckGo as Safari's search engine. Bangs like !w still go to DuckDuckGo.")
             }
             .listRowBackground(palette.surface)
 
@@ -402,7 +401,7 @@ struct SettingsView: View {
             } header: {
                 Text("Shiori Search")
             } footer: {
-                Text("Safari's results page and the hosted search page: your pages' and notes' top matches lead All, and each has its tab. Info Box, Related Searches and Thumbnails come with Web Results (Settings → Search).")
+                Text("For Safari's results page and the hosted search page.")
             }
             .listRowBackground(palette.surface)
 
@@ -462,7 +461,7 @@ struct SettingsView: View {
     #endif
 
     private var openingFooter: String {
-        "\(Self.clickOpensTitle) and Preview Pane stay on this device; a result's menu always has both ways to open it. Off, Images in Previews keeps previews to your Nogon."
+        "A result's menu always has both ways to open it. Images in Previews loads pictures from each page's site."
     }
 
     private func unencryptedNote(_ address: String) -> some View {
@@ -756,7 +755,7 @@ private struct WaitingSection: View {
         } header: {
             Text("Waiting to Send")
         } footer: {
-            Text("Pages keep the time you saved them. Safari's go out as you browse once Nogon is reachable; the rest when Shiori opens.")
+            Text("They go to Nogon once it's reachable, dated when you saved them.")
         }
         .onAppear { app.refreshWaiting() }
         if !waiting.notSaved.isEmpty {
@@ -830,7 +829,7 @@ private struct ListActionsSection: View {
         } header: {
             Text("Export & Feed")
         } footer: {
-            Text("For \(list.title), the list you were on. An export holds the whole list, not only what's loaded.")
+            Text("For \(list.title): the whole list.")
         }
         .fileExporter(
             isPresented: Binding(get: { file != nil }, set: { if !$0 { file = nil } }),
@@ -876,7 +875,7 @@ private struct FeedsSection: View {
         } header: {
             Text("Feeds")
         } footer: {
-            Text("Every search, collection and label has a feed; OPML adds them all to your RSS reader at once. In the reader's address, %s marks where a feed goes.")
+            Text("OPML adds every collection's and label's feed to your reader at once. In the reader's address, %s marks the feed.")
         }
         .onAppear { draft = app.searchPage.newsBlurURL }
         .onDisappear(perform: save)
@@ -933,7 +932,7 @@ struct ServerStatsRow: View {
         Group {
             if let stats {
                 LabeledContent("Nogon Has") {
-                    Text("\(stats.documents.formatted()) pages · \(stats.aliases) collections · \(stats.rules) rules")
+                    Text("\(stats.documents.formatted()) pages · \(stats.aliases) collections")
                         .foregroundStyle(palette.secondaryText)
                 }
             }
@@ -1057,19 +1056,12 @@ private struct SettingsPageStrip: View {
 }
 #endif
 
-/// A Settings page's symbol. AI's sparkles are drawn inside a circle, as
-/// every other page's symbol is one, so none stands out.
+/// A Settings page's symbol.
 struct PageIcon: View {
     let page: SettingsView.Page
 
     var body: some View {
-        if page == .ai {
-            Image(systemName: "circle")
-                .overlay { Image(systemName: "sparkles").scaleEffect(0.6) }
-                .accessibilityHidden(true)
-        } else {
-            Image(systemName: page.symbol)
-        }
+        Image(systemName: page.symbol)
     }
 }
 

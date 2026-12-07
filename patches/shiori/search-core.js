@@ -2746,6 +2746,20 @@
     ];
   }
 
+  /**
+   * The web app's Install line in Settings → About: only the way for this browser, from its user agent
+   * (an iPad asks as a Mac, so touch points tell it apart). Nothing once installed, or where the browser
+   * can't install a web app (Firefox on a computer).
+   */
+  function installHint(userAgent, touchPoints = 0, standalone = false) {
+    if (standalone) return '';
+    const ua = String(userAgent || '');
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'Install it: Share → Add to Home Screen.';
+    if (/Firefox\//.test(ua) && !/Android/.test(ua)) return '';
+    if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return 'Install it: File → Add to Dock.';
+    return 'Install it from the browser’s menu.';
+  }
+
   /** The domain the rooms share: the host less its first label ("shiori.x.ts.net" → "x.ts.net"); '' for an IP or a bare name. */
   function houseDomain(hostname) {
     const h = String(hostname || '').toLowerCase();
@@ -4268,6 +4282,7 @@
     themeColorMetas,
     PALETTES,
     houseDomain,
+    installHint,
     roomLinks,
     fieldButtons,
     histerToken,

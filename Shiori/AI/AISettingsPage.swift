@@ -37,7 +37,7 @@ struct AISettingsPage: View {
         Section {
             Toggle("AI Features", isOn: $app.ai.enabled)
         } footer: {
-            Text("Off until you turn it on. Settings and keys stay on this device.")
+            Text("Settings and keys stay on this device.")
         }
         .listRowBackground(palette.surface)
         .onChange(of: app.ai.autoLabel || app.ai.autoCollections) { _, on in
@@ -90,7 +90,7 @@ struct AISettingsPage: View {
         } header: {
             Text("Engines, Tried in This Order")
         } footer: {
-            Text("Apple Intelligence first, then your local server (an Ollama or LM Studio at its OpenAI-compatible address), then the cloud engine. " + (AppleIntelligenceEngine.status.detail ?? "Apple Intelligence runs on this device."))
+            Text(AppleIntelligenceEngine.status.detail ?? "Apple Intelligence runs on this device.")
         }
         .listRowBackground(palette.surface)
 
@@ -186,8 +186,8 @@ struct AISettingsPage: View {
 
     private var usedForFooter: String {
         app.searchPage.webResults
-            ? "Summarize and Suggested Labels are in a page's menu and Edit Label. AI Answer waits until opened."
-            : "Summarize and Suggested Labels are in a page's menu and Edit Label. AI Answer needs Web Results (Settings → Search)."
+            ? "Summarize is in a page's menu, Suggested Labels in Edit Label. AI Answer waits until opened."
+            : "Summarize is in a page's menu, Suggested Labels in Edit Label. AI Answer needs Web Results."
     }
 
     private var trust: LabelTrust { LabelStat.trust(app.labeller.state.stats) }
@@ -241,8 +241,8 @@ struct AISettingsPage: View {
     private var cloudFooter: String {
         switch app.ai.cloud {
         case .none: "None: pages stay on your devices and servers."
-        case .anthropic: "Anthropic answers when the engines above can't. Fill in its key below."
-        case .openAI: "OpenAI answers when the engines above can't. Fill in its key below."
+        case .anthropic: "Anthropic answers when the engines above can't."
+        case .openAI: "OpenAI answers when the engines above can't."
         }
     }
 

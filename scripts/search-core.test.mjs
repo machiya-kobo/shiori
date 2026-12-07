@@ -1669,3 +1669,20 @@ test('sites through their front ends: where a page goes, and what stays', () => 
   assert.ok(!matches.some((m) => m.includes('youtube')));
   assert.equal(S.frontendMatches([]).length, 0);
 });
+
+test('installHint: only the way for this browser', () => {
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
+  const macSafari = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15';
+  const macChrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+  const edge = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0';
+  const firefox = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0';
+  const androidFirefox = 'Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0';
+  assert.equal(S.installHint(iphone), 'Install it: Share → Add to Home Screen.');
+  assert.equal(S.installHint(macSafari, 5), 'Install it: Share → Add to Home Screen.', 'an iPad asks as a Mac');
+  assert.equal(S.installHint(macSafari, 0), 'Install it: File → Add to Dock.');
+  assert.equal(S.installHint(macChrome), 'Install it from the browser’s menu.');
+  assert.equal(S.installHint(edge), 'Install it from the browser’s menu.');
+  assert.equal(S.installHint(firefox), '');
+  assert.equal(S.installHint(androidFirefox), 'Install it from the browser’s menu.');
+  assert.equal(S.installHint(iphone, 0, true), '', 'nothing once installed');
+});

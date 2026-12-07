@@ -38,7 +38,7 @@ struct PillsSection: View {
         } header: {
             Text("Pills")
         } footer: {
-            Text("Automatic wraps them to another row when they don't fit; One Row scrolls sideways. This device's own.")
+            Text("Automatic wraps to a second row; One Row scrolls sideways.")
         }
         .sheet(isPresented: $editing) { PillsEditor().solidPanels() }
     }
@@ -79,7 +79,7 @@ struct PillsEditor: View {
                         app.pills = moved.map { $0.shown ? $0.key : "-" + $0.key }
                     }
                 } footer: {
-                    Text("Drag to reorder. All always shows; Opened only with Show Opened, Small Web only with Small Web on.")
+                    Text("All always shows. Opened needs Show Opened, and Small Web needs Small Web.")
                 }
             }
             .themedBackground()
