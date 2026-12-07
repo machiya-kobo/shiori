@@ -5,6 +5,12 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.34.1 (2026-12-06)
+
+- For hosts: base images re-pinned. The shiori-web image's nginx base is
+  pinned to its current digest, with its latest fixes. 1.34.0 was tagged
+  but never built; this is the same Shiori, with 1.34.0's changes below.
+
 ## 1.34.0 (2026-12-06)
 
 - Plainer wording everywhere: Settings footers say what to do in a
