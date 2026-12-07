@@ -5,6 +5,20 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.34.0 (2026-12-06)
+
+- Plainer wording everywhere: Settings footers say what to do in a
+  sentence or two, and hints that only repeated their button are gone.
+- AI Answer, Summarize and suggested labels drop the sparkle for plain
+  icons (a speech bubble, lines of text, a tag), and a private
+  repository's padlock is a line icon instead of an emoji.
+- Results appear without a fade; Images says "Searching…" while it loads.
+- Safari's extension settings show your page count, and words only when
+  something's wrong. The web app's Install line shows only your browser's
+  way to install it.
+- For contributors: `scripts/ui-copy.test.mjs` checks interface strings
+  for emoji, marketing words and long footers.
+
 ## 1.33.0 (2026-11-30)
 
 - Backgrounds on the iPhone, iPad and Mac: Settings → Appearance →
