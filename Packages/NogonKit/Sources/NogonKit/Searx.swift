@@ -161,15 +161,20 @@ public struct SearxClient: Sendable {
     }
 
     /// One page of `category`'s results (SearXNG's own: images, videos,
-    /// news; nil for its general search).
-    public func search(_ query: String, page: Int = 1, category: String? = nil) async throws(NogonError) -> WebPage {
+    /// news; nil for its general search), or of the named `engines` alone
+    /// (Images' Animated: `WebChoices.animatedEngines`), which replace the category.
+    public func search(_ query: String, page: Int = 1, category: String? = nil, engines: String? = nil) async throws(NogonError) -> WebPage {
         var components = URLComponents(url: baseURL.appending(path: "search"), resolvingAgainstBaseURL: false)!
         var items = [
             URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "format", value: "json"),
             URLQueryItem(name: "pageno", value: String(page)),
         ]
-        if let category { items.append(URLQueryItem(name: "categories", value: category)) }
+        if let engines {
+            items.append(URLQueryItem(name: "engines", value: engines))
+        } else if let category {
+            items.append(URLQueryItem(name: "categories", value: category))
+        }
         if let level = Self.safeSearchLevel(safeSearch) { items.append(URLQueryItem(name: "safesearch", value: level)) }
         components.setQueryItems(items)
         let request = URLRequest(url: components.url!)

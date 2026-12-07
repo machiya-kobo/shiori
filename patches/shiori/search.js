@@ -49,6 +49,9 @@
   let page = pageOf(params);
   let histerKey = params.get('hk') || '';
   let histerSort = sortOf(params);
+  // Images' Animated switch (wt=animated): a search of its own, Giphy and Bing's GIFs (S.animatedQuery).
+  const animatedOf = (p) => p.get(S.ANIMATED_KEY) === 'animated';
+  let animated = animatedOf(params);
   // The Notes tab's vaults (Kura's work vaults included: they're
   // searchable in Notes wherever Shiori runs): 'all', or one's name.
   let vaultParam = params.get('vault') || 'all';
@@ -437,9 +440,10 @@
       .catch(() => {});
   }
 
-  function link({ q: nq = q, cat = category, t = time, p = 1, hk = '', hs = histerSort, v = vaultParam } = {}) {
+  function link({ q: nq = q, cat = category, t = time, p = 1, hk = '', hs = histerSort, v = vaultParam, a = animated } = {}) {
     const next = new URLSearchParams({ q: nq });
     if (cat !== 'general') next.set('cat', cat);
+    if (cat === 'images' && a) next.set(S.ANIMATED_KEY, 'animated');
     if (cat === 'vault' && v && v !== 'all') next.set('vault', v);
     if (t && !isNoteTab(cat) && cat !== 'media') next.set('time', t);
     if (hs && isNoteTab(cat)) next.set('hs', hs);
@@ -2635,6 +2639,7 @@
         el(
           'p',
           { class: 'image-links' },
+          full ? downloadButton(full, S.downloadName(r)) : null,
           original ? el('a', { href: original }, 'Open Image ›') : null,
           page ? el('a', { href: page }, 'Visit Page ›') : null,
           el(
@@ -2647,6 +2652,36 @@
         ),
       ),
     );
+  }
+  /**
+   * Download: the picture itself through SearXNG's image proxy (the real .gif, not Giphy's page or a video), saved
+   * under its title (S.downloadName).
+   */
+  function downloadButton(url, name) {
+    const b = el('button', { type: 'button', class: 'link-button' }, 'Download');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'Downloading…';
+      try {
+        const r = await fetch(url, { credentials: sameOrigin(url) ? 'same-origin' : 'omit', referrerPolicy: 'no-referrer' });
+        if (!r.ok) throw new Error(String(r.status));
+        const href = URL.createObjectURL(await r.blob());
+        // Not through the element builder: its hrefs are the web's and the page's own, never blob:.
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = name;
+        a.hidden = true;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 60_000);
+        b.textContent = 'Download';
+      } catch (_) {
+        b.textContent = "Didn't Download · Try Again";
+      }
+      b.disabled = false;
+    });
+    return b;
   }
   function stepButton(text, label, step, disabled) {
     const b = el('button', { type: 'button', class: 'icon-button', 'aria-label': label, title: label, disabled }, text);
@@ -2859,7 +2894,7 @@
       const redraw = () => {
         const choices = S.webChoices(category, new URLSearchParams(location.search));
         draw(S.webNarrow(category, list, choices));
-        group.replaceChildren(...S.webChoiceRow(category, list, choices).map(({ key, name, choices: options }) => {
+        group.replaceChildren(...(category === 'images' ? [animatedPicker()] : []), ...S.webChoiceRow(category, list, choices).map(({ key, name, choices: options }) => {
           const select = el('select', { 'aria-label': name }, ...options.map(([value, label]) => el('option', { value }, label)));
           select.value = choices[key] || '';
           select.addEventListener('change', () => {
@@ -2875,6 +2910,14 @@
         fadeEdges($('tools-row'));
       };
       redraw();
+    }
+
+    /** Images' Animated switch: All Images or Animated, a search of its own (each counts), so a new address. */
+    function animatedPicker() {
+      const select = el('select', { 'aria-label': 'Type' }, el('option', { value: '' }, 'All Images'), el('option', { value: 'animated' }, 'Animated'));
+      select.value = animated ? 'animated' : '';
+      select.addEventListener('change', () => goTo(link({ a: select.value === 'animated', p: 1 })));
+      return picker(select);
     }
 
     async function didYouMeanLine(related) {
@@ -3473,7 +3516,11 @@
     const wikiAlt = wikiWords && !(data && data.shioriWiki) ? () => searx(wikiWords).catch(() => null) : () => Promise.resolve(null);
     if (!data) {
       const url = new URL(`${searxBase}search`);
-      url.search = new URLSearchParams({ q: wq, format: 'json', pageno: String(page), categories: webLike ? 'general' : category }).toString();
+      url.search = new URLSearchParams(
+        category === 'images' && animated
+          ? { q: S.animatedQuery(wq), format: 'json', pageno: String(page), engines: S.ANIMATED_ENGINES }
+          : { q: wq, format: 'json', pageno: String(page), categories: webLike ? 'general' : category },
+      ).toString();
       if (time) url.searchParams.set('time_range', time);
       if (S.safeSearchLevel(settings.safeSearch)) url.searchParams.set('safesearch', S.safeSearchLevel(settings.safeSearch));
       try {
@@ -3589,8 +3636,9 @@
     }
 
     let results = S.wikiFirst(data.results, wiki.article, wiki.found).filter((r) => r && isHTTP(r.url));
+    if (category === 'images' && animated) results = results.filter(S.isAnimated);
     // Images: the last page's held-back pictures first (those this page already has, once).
-    const carryKey = (p) => JSON.stringify([q, category, time, p]);
+    const carryKey = (p) => JSON.stringify([q, category, time, p, animated]);
     if (category === 'images') {
       if (!pageState.carried) {
         const carry = (await chrome.storage.local.get([CARRY_KEY]))[CARRY_KEY];
@@ -3608,7 +3656,8 @@
     $('engines').textContent = S.engineHealthLine(S.unansweredEngines(data));
 
     if (!results.length) {
-      showStatus('No web results.');
+      showStatus(category === 'images' && animated ? 'No animated images.' : 'No web results.');
+      if (category === 'images') webChoiceBar([], () => {});
     } else if (category === 'images') {
       // 60 tiles at a time; the rest on request. Drawn again for each choice in the row (size, shape…).
       $('images').hidden = false;
@@ -3752,6 +3801,7 @@
     persist(prev);
     params = new URLSearchParams(search);
     time = timeOf(params);
+    animated = animatedOf(params);
     page = pageOf(params);
     histerKey = params.get('hk') || '';
     histerSort = sortOf(params);

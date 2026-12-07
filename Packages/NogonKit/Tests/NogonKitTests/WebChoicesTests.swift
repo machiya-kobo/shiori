@@ -90,6 +90,25 @@ struct WebChoicesTests {
         }
     }
 
+    @Test func animatedImages() throws {
+        let animated = try #require(try Self.data()["animated"] as? [String: Any])
+        #expect(WebChoices.animatedEngines == animated["engines"] as? String)
+        #expect(WebChoices.animatedKey == animated["key"] as? String)
+        let queries = try #require(animated["queries"] as? [[String]])
+        #expect(queries.count >= 5)
+        for pair in queries {
+            #expect(WebChoices.animatedQuery(pair[0]) == pair[1], "animatedQuery(\(pair[0]))")
+        }
+        let files = try #require(animated["files"] as? [[String: Any]])
+        #expect(files.count >= 5)
+        for file in files {
+            let raw = try #require(file["result"] as? [String: Any])
+            let title = raw["title"] as? String ?? ""
+            #expect(WebChoices.downloadName(title: title, Self.item(raw)) == file["name"] as? String, "downloadName(\(title))")
+            #expect(WebChoices.isAnimated(Self.item(raw)) == file["animated"] as? Bool, "isAnimated(\(title))")
+        }
+    }
+
     @Test func quotedPhrasesFirst() throws {
         let phrases = try #require(try Self.data()["phrases"] as? [String: Any])
         for pair in try #require(phrases["quoted"] as? [[Any]]) {

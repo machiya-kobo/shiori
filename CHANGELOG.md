@@ -5,6 +5,16 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.35.0 (2026-12-07)
+
+- Images has an Animated switch, in the apps, the web app and the search
+  page: it searches for GIFs (Giphy and Bing's animated images, through
+  your SearXNG) and shows only those.
+- Download in the picture viewer saves the picture itself, the real .gif
+  rather than a page or a video, named after its title: the share sheet on
+  iPhone and iPad (Save Image keeps it moving in Photos), Downloads on the
+  Mac and in a browser.
+
 ## 1.34.1 (2026-12-06)
 
 - For hosts: base images re-pinned. The shiori-web image's nginx base is

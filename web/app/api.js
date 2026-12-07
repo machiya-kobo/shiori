@@ -266,11 +266,12 @@ const webKept = new Map();
 
 /**
  * Web results from SearXNG (through /searx/): its `categories` (general, images, videos, news), within `time` (day,
- * week, month, year) when given, with safe search at `safe` ("moderate", "strict"; "off" sends none).
+ * week, month, year) when given, with safe search at `safe` ("moderate", "strict"; "off" sends none); or of the
+ * named `engines` alone (Images' Animated: S.ANIMATED_ENGINES), which replace the categories.
  */
-export function web(q, page = 1, time = '', categories = 'general', safe = 'off') {
+export function web(q, page = 1, time = '', categories = 'general', safe = 'off', engines = '') {
   const level = globalThis.ShioriSearch.safeSearchLevel(safe);
-  const url = `${ROOT}searx/search?${query({ q, format: 'json', pageno: String(page), categories, ...(time ? { time_range: time } : {}), ...(level ? { safesearch: level } : {}) })}`;
+  const url = `${ROOT}searx/search?${query({ q, format: 'json', pageno: String(page), ...(engines ? { engines } : { categories }), ...(time ? { time_range: time } : {}), ...(level ? { safesearch: level } : {}) })}`;
   const kept = webKept.get(url);
   if (kept && Date.now() - kept.at < WEB_KEEP_MS) return Promise.resolve(structuredClone(kept.reply));
   return shared('web ' + url, async () => {
@@ -497,6 +498,14 @@ export function proxiedImage(raw) {
   } catch (_) {
     return '';
   }
+}
+
+/** A picture from SearXNG's image proxy (a `proxiedImage` address, same-origin), as a Blob, for Download. */
+export async function imageBlob(url) {
+  if (!proxiedImage(url)) throw new HisterError('Not an image from the web search.');
+  const response = await fetch(url, { credentials: 'same-origin', referrerPolicy: 'no-referrer' }).catch(() => null);
+  if (!response || !response.ok) throw new HisterError("The picture didn't download.");
+  return response.blob();
 }
 
 let cardsPromise = null;

@@ -137,6 +137,44 @@ public enum WebChoices {
         }
     }
 
+    // MARK: Images: Animated (GIFs)
+
+    /// Images' Animated switch is a search of its own (it counts, as any): the
+    /// words with "gif" from Giphy and Bing's images, keeping only the GIFs.
+    /// SearXNG has Giphy (off by default there; `engines` asks it anyway) and
+    /// no Tenor. Twins of search-core's `S.animatedQuery`, `S.isAnimated` and
+    /// `S.downloadName`, on scripts/web-choices-cases.json.
+    public static let animatedEngines = "giphy,bing images"
+    /// The web pages' address key (`wt=animated`).
+    public static let animatedKey = "wt"
+
+    /// The words an Animated search sends: "gif" added unless the search says it.
+    public static func animatedQuery(_ query: String) -> String {
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return "" }
+        return words.contains(/(?i)(^|[^\p{L}\p{N}])gifs?($|[^\p{L}\p{N}])/) ? words : words + " gif"
+    }
+
+    /// Whether a result is a GIF (its format, or its address's extension).
+    public static func isAnimated(_ item: Item) -> Bool { value("format", item) == "gif" }
+
+    /// A file name for saving a picture: its title without characters a file
+    /// system refuses or a trailing "GIF", at most 80 characters, then the
+    /// format's extension ("image" when it has no title, ".jpg" when the
+    /// format is unknown).
+    public static func downloadName(title: String, _ item: Item) -> String {
+        let format = value("format", item)
+        let ext = format.isEmpty || format == "jpeg" ? "jpg" : format
+        var base = title
+            .replacing(/[\x{0}-\x{1F}\x{7F}\\\/:*?"<>|]+/, with: " ")
+            .replacing(/\s+/, with: " ")
+            .trimmingCharacters(in: .whitespaces)
+            .replacing(/(?i)(^|\s)(animated\s+)?gifs?$/, with: "")
+            .replacing(/^[.\s]+|[.\s]+$/, with: "")
+        base = String(String.UnicodeScalarView(base.unicodeScalars.prefix(80))).trimmingCharacters(in: .whitespaces)
+        return "\(base.isEmpty ? "image" : base).\(ext)"
+    }
+
     /// The tab's choices from its kept values (the web pages' address: `wo`, `ws`…).
     public static func choices(_ category: String, params: [String: String]) -> Choices {
         var out = Choices()

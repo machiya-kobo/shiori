@@ -855,7 +855,10 @@ html.has-bgctl #preview { padding-bottom: calc(74px + env(safe-area-inset-bottom
 .image-title { margin: 0 0 2px; font-size: var(--fs-sub); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .image-facts { margin: 0 0 8px; font-size: var(--fs-foot); color: var(--secondary); }
 .image-links { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: var(--fs-foot); font-weight: 600; }
-.image-links a { color: var(--accent); text-decoration: none; }
+.image-links :is(a, .link-button) { color: var(--accent); text-decoration: none; }
+.image-links :is(a, .link-button):hover { text-decoration: underline; }
+.image-links .link-button { font: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
+.image-links .link-button:disabled { color: var(--secondary); cursor: default; text-decoration: none; }
 .image-step { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 400; color: var(--secondary); }
 .image-step .icon-button { font-size: 22px; line-height: 1; color: var(--text); }
 .image-step .icon-button:disabled { opacity: 0.35; cursor: default; }

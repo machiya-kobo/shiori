@@ -2653,5 +2653,139 @@
    "on",
    ""
   ]
- ]
+ ],
+ "animated": {
+  "engines": "giphy,bing images",
+  "key": "wt",
+  "queries": [
+   [
+    "happy cat",
+    "happy cat gif"
+   ],
+   [
+    "happy cat gif",
+    "happy cat gif"
+   ],
+   [
+    "GIFs of cats",
+    "GIFs of cats"
+   ],
+   [
+    "gifted kid",
+    "gifted kid gif"
+   ],
+   [
+    "  dancing  ",
+    "dancing gif"
+   ],
+   [
+    "gif",
+    "gif"
+   ],
+   [
+    "Cat.GIF",
+    "Cat.GIF"
+   ],
+   [
+    "élan gifs",
+    "élan gifs"
+   ],
+   [
+    "",
+    ""
+   ]
+  ],
+  "files": [
+   {
+    "result": {
+     "title": "Happy Cat GIF",
+     "img_format": "GIF",
+     "img_src": "https://searx.example/image_proxy?url=https%3A%2F%2Fmedia.giphy.example%2Fa%2Fgiphy.gif"
+    },
+    "name": "Happy Cat.gif",
+    "animated": true
+   },
+   {
+    "result": {
+     "title": "Dancing Animated GIF",
+     "img_format": "image/gif",
+     "img_src": ""
+    },
+    "name": "Dancing.gif",
+    "animated": true
+   },
+   {
+    "result": {
+     "title": "Cat",
+     "img_format": "",
+     "img_src": "https://i.example/cat.GIF?x=1"
+    },
+    "name": "Cat.gif",
+    "animated": true
+   },
+   {
+    "result": {
+     "title": "a/b: c? \"d\" <e>|f\\g*",
+     "img_format": "image/png",
+     "img_src": ""
+    },
+    "name": "a b c d e f g.png",
+    "animated": false
+   },
+   {
+    "result": {
+     "title": "...hidden.",
+     "img_format": "jpeg",
+     "img_src": ""
+    },
+    "name": "hidden.jpg",
+    "animated": false
+   },
+   {
+    "result": {
+     "title": "",
+     "img_format": "",
+     "img_src": "https://i.example/pic.webp"
+    },
+    "name": "image.webp",
+    "animated": false
+   },
+   {
+    "result": {
+     "title": "gifs",
+     "img_format": "GIF",
+     "img_src": ""
+    },
+    "name": "image.gif",
+    "animated": true
+   },
+   {
+    "result": {
+     "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+     "img_format": "GIF",
+     "img_src": ""
+    },
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.gif",
+    "animated": true
+   },
+   {
+    "result": {
+     "title": "Café 猫 🐈",
+     "img_format": "GIF",
+     "img_src": ""
+    },
+    "name": "Café 猫 🐈.gif",
+    "animated": true
+   },
+   {
+    "result": {
+     "title": "No format",
+     "img_format": "",
+     "img_src": ""
+    },
+    "name": "No format.jpg",
+    "animated": false
+   }
+  ]
+ }
 }

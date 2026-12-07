@@ -76,6 +76,7 @@ const ICONS = {
   sort: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
   group: '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/>',
   filter: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9h9M9.5 12.5h5M11 16h2"/>',
+  photo: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
   // Settings' pages, as the apps' symbols.
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
@@ -2263,11 +2264,16 @@ async function webTabList(container, q, cat) {
   container.replaceChildren(h('div', { class: 'spinner' }));
   const wq = S.webQuery(q);
   if (!wq) return container.replaceChildren(status('Nogon Only', 'That query is Nogon syntax only, so the web isn’t searched.'));
+  // Images' Animated switch (wt=animated): a search of its own, Giphy and Bing's GIFs (S.animatedQuery).
+  const animated = cat === 'images' && route().params.get(S.ANIMATED_KEY) === 'animated';
+  const again = () => webTabList(container, q, cat);
   let data;
   try {
-    data = await api.web(wq, 1, webTime(route().params), cat, settings.safeSearch);
+    data = animated
+      ? await api.web(S.animatedQuery(wq), 1, webTime(route().params), cat, settings.safeSearch, S.ANIMATED_ENGINES)
+      : await api.web(wq, 1, webTime(route().params), cat, settings.safeSearch);
   } catch (_) {
-    return container.replaceChildren(status("The Web Search Didn't Answer", '', () => webTabList(container, q, cat)));
+    return container.replaceChildren(status("The Web Search Didn't Answer", '', again));
   }
   const here = () => {
     const { view, params } = route();
@@ -2277,14 +2283,17 @@ async function webTabList(container, q, cat) {
   let results = (data.results || []).filter((r) => typeof r.url === 'string' && /^https?:/.test(r.url));
   // An image is shown only through SearXNG's proxy (as every thumbnail here): one without is left out. Pictures
   // naming the search's "quoted phrases" lead: image engines treat quotes loosely.
-  if (cat === 'images') results = S.phrasesFirst(q, results.filter((r) => api.proxiedImage(r.thumbnail_src || r.thumbnail || r.img_src)));
+  if (cat === 'images') results = S.phrasesFirst(q, results.filter((r) => api.proxiedImage(r.thumbnail_src || r.thumbnail || r.img_src) && (!animated || S.isAnimated(r))));
   const health = S.engineHealthLine(S.unansweredEngines(data));
-  if (!results.length) return container.replaceChildren(status({ images: 'No Images', videos: 'No Videos', news: 'No News' }[cat], health));
+  if (!results.length) {
+    webChoiceMenus(cat, [], S.webChoices(cat, route().params), () => {}, again);
+    return container.replaceChildren(status(animated ? 'No Animated Images' : { images: 'No Images', videos: 'No Videos', news: 'No News' }[cat], health));
+  }
   const draw = () => {
     if (!here()) return;
     const choices = S.webChoices(cat, route().params);
     const kept = S.webNarrow(cat, results, choices);
-    webChoiceMenus(cat, results, choices, draw);
+    webChoiceMenus(cat, results, choices, draw, again);
     const body = !kept.length
       ? status('Nothing Matches These Filters', 'Clear a filter to see more.')
       : cat === 'images'
@@ -2299,10 +2308,28 @@ async function webTabList(container, q, cat) {
  * The tab's order, then its filters in one Filter menu (Size, Shape, Format…, each its own group), after the time
  * range: one line in the list's column, as Sort · Group · Filter. Each choice goes in the address and draws in place.
  */
-function webChoiceMenus(cat, results, choices, draw) {
+function webChoiceMenus(cat, results, choices, draw, research) {
   const row = $('list-top').querySelector('.controls');
   if (!row) return;
   row.querySelectorAll('.web-choice').forEach((m) => m.remove());
+  const menus = [];
+  // Images' Animated switch first: a search of its own (each counts), so it searches again.
+  if (cat === 'images') {
+    const animated = route().params.get(S.ANIMATED_KEY) === 'animated';
+    const pick = (on) => () => {
+      if (on === animated) return;
+      const { view, params } = route();
+      const next = new URLSearchParams(params);
+      if (on) next.set(S.ANIMATED_KEY, 'animated');
+      else next.delete(S.ANIMATED_KEY);
+      history.replaceState(null, '', `#/${view}?${next}`);
+      research();
+    };
+    menus.push(dropMenu(
+      h('button', { type: 'button', class: `quiet${animated ? ' active' : ''}`, 'aria-haspopup': 'menu', 'aria-label': 'Type' }, icon('photo'), animated ? 'Animated' : 'All Images'),
+      () => [{ text: 'All Images', checked: !animated, pick: pick(false) }, { text: 'Animated', checked: animated, pick: pick(true) }],
+    ));
+  }
   const choose = (key, value) => {
     const { view, params } = route();
     const next = new URLSearchParams(params);
@@ -2316,7 +2343,6 @@ function webChoiceMenus(cat, results, choices, draw) {
   const label = (set) => (set.choices.find(([v]) => v === (choices[set.key] || '')) || set.choices[0])[1].replace(/ · \d+$/, '');
   const order = sets.find((set) => set.key === 'order');
   const filters = sets.filter((set) => set.key !== 'order');
-  const menus = [];
   if (order) {
     menus.push(dropMenu(h('button', { type: 'button', class: `quiet${choices.order ? ' active' : ''}`, 'aria-haspopup': 'menu', 'aria-label': 'Order' }, icon('sort'), label(order)), () => items(order)));
   }
@@ -2351,6 +2377,36 @@ function imageTile(r, open) {
  * the room), over everything on a phone.
  */
 let imageViewer = null;
+
+/**
+ * Download: the picture itself through SearXNG's image proxy (the real .gif, not Giphy's page or a video), saved
+ * under its title (S.downloadName).
+ */
+function downloadButton(url, name) {
+  const b = h('button', { type: 'button', class: 'link-button' }, 'Download');
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    b.textContent = 'Downloading…';
+    try {
+      const href = URL.createObjectURL(await api.imageBlob(url));
+      // Not through the element builder: its hrefs are the web's and the page's own, never blob:.
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = name;
+      a.hidden = true;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 60_000);
+      b.textContent = 'Download';
+    } catch (_) {
+      b.textContent = "Didn't Download · Try Again";
+    }
+    b.disabled = false;
+  });
+  return b;
+}
+
 function showImage(list, at) {
   const r = list[at];
   if (!r) return;
@@ -2387,6 +2443,7 @@ function showImage(list, at) {
       h(
         'p',
         { class: 'image-links' },
+        full ? downloadButton(full, S.downloadName(r)) : null,
         original ? h('a', { href: original, target: '_blank', rel: 'noopener noreferrer' }, 'Open Image ›') : null,
         h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, 'Visit Page ›'),
         h(

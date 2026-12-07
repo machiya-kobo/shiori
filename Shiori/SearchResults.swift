@@ -126,6 +126,9 @@ private struct SessionTextChange: ViewModifier {
     var scope = SearchScope.all
     /// Images', Videos' and News' order and filters, kept per tab for the session (`WebChoices`).
     var webChoices: [SearchScope: WebChoices.Choices] = [:]
+    /// Images' Animated switch: GIFs only, from Giphy and Bing's images (`WebChoices.animatedQuery`). A web
+    /// search of its own, kept for the session.
+    var animatedImages = false
     var selected: StoredPage?
     /// The page open full-screen in a stack (the tabs, the two columns), so
     /// widening to the three columns shows it in the pane.

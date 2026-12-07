@@ -40,7 +40,13 @@ struct WebCategoryResults: View {
 
     @ViewBuilder private var content: some View {
         let shown = shown
-        if shown.isEmpty {
+        if model.results.isEmpty {
+            // Images with nothing at all (the row stays, for the Animated switch).
+            ContentUnavailableView(model.animated ? "No Animated Images" : "No Images", systemImage: "photo",
+                                   description: Text(model.unanswered.isEmpty ? "" : EngineHealth.line(model.unanswered)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .themedBackground()
+        } else if shown.isEmpty {
             ContentUnavailableView("Nothing Matches These Filters", systemImage: "line.3.horizontal.decrease.circle",
                                    description: Text("Choose Any in a filter to see more."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -68,9 +74,10 @@ struct WebCategoryResults: View {
         let menus = WebChoices.row(category, model.results.map(\.choiceItem), choices)
         let order = menus.first { $0.key == "order" }
         let filters = menus.filter { $0.key != "order" }
-        if !menus.isEmpty {
+        if !menus.isEmpty || category == "images" {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 16) {
+                    if category == "images" { animatedMenu }
                     if let order {
                         let label = Self.label(order, choices[order.key])
                         Menu {
@@ -104,6 +111,24 @@ struct WebCategoryResults: View {
             .fadesOverflow()
             .endsTopBar()
         }
+    }
+
+    /// Images' Animated switch: All Images or Animated (GIFs from Giphy and Bing's images). A web search of its
+    /// own (each counts), so the list searches again.
+    private var animatedMenu: some View {
+        let on = session?.animatedImages ?? false
+        return Menu {
+            Picker("Type", selection: Binding(get: { on }, set: { session?.animatedImages = $0 })) {
+                Text("All Images").tag(false)
+                Text("Animated").tag(true)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(on ? "Animated" : "All Images", systemImage: "photo")
+        }
+        .quietControl(active: on)
+        .help("Type")
+        .accessibilityLabel("Type: \(on ? "Animated" : "All Images")")
     }
 
     private func picker(_ menu: WebChoices.Menu) -> some View {
@@ -290,6 +315,9 @@ private struct WebImageViewer: View {
                 .textStyle(.footnote)
                 .foregroundStyle(palette.secondaryText)
             HStack(spacing: 18) {
+                if let image = result.image ?? result.thumbnail {
+                    ImageDownloadButton(url: image, name: WebChoices.downloadName(title: result.title, result.choiceItem))
+                }
                 if let original = result.originalImage {
                     Button("Open Image") { openURL(original) }
                 }

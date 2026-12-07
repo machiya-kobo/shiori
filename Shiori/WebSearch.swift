@@ -10,6 +10,8 @@ final class WebResultsModel {
     /// SearXNG's category (images, videos, news), nil for its general search.
     let category: String?
     private(set) var results: [WebResult] = []
+    /// Images' Animated switch: GIFs only (`WebChoices.animatedEngines`), a search of its own.
+    private(set) var animated = false
     private(set) var suggestions: [String] = []
     /// The engines that didn't answer the first page ("No answer from …").
     private(set) var unanswered: [String] = []
@@ -33,14 +35,21 @@ final class WebResultsModel {
         self.category = category
     }
 
-    func load(searx: SearxClient?, hister: NogonClient?) async {
+    func load(searx: SearxClient?, hister: NogonClient?, animated: Bool = false) async {
         guard let searx else {
             phase = .failed(.unreachable)
             return
         }
+        let animated = animated && category == "images"
+        if animated != self.animated {
+            // Another search, not a filter: what's shown goes until it answers.
+            self.animated = animated
+            results = []
+            saved = [:]
+        }
         if results.isEmpty { phase = .loading }
         do {
-            let first = try await searx.search(query, page: 1, category: category)
+            let first = try await fetch(searx, page: 1)
             // Wikipedia's article first is for the general search alone.
             results = category == nil ? await wikipediaFirst(first.results, searx: searx) : phrasesFirst(first.results)
             known = Set(results.map(\.url))
@@ -91,7 +100,7 @@ final class WebResultsModel {
         isLoadingMore = true
         defer { isLoadingMore = false }
         moreFailed = false
-        guard let next = try? await searx.search(query, page: page + 1, category: category) else {
+        guard let next = try? await fetch(searx, page: page + 1) else {
             moreFailed = true
             return
         }
@@ -100,6 +109,14 @@ final class WebResultsModel {
         exhausted = fresh.isEmpty
         results += phrasesFirst(fresh)
         await mark(fresh, hister: hister)
+    }
+
+    /// One page of the category's results; with Animated, Giphy's and Bing's for the words with "gif", GIFs only.
+    private func fetch(_ searx: SearxClient, page: Int) async throws(NogonError) -> WebPage {
+        guard animated else { return try await searx.search(query, page: page, category: category) }
+        var reply = try await searx.search(WebChoices.animatedQuery(query), page: page, engines: WebChoices.animatedEngines)
+        reply.results = reply.results.filter { WebChoices.isAnimated($0.choiceItem) }
+        return reply
     }
 
     /// Images naming the search's quoted phrases lead, a page at a time, so
@@ -121,12 +138,16 @@ struct WebResultsList: View {
     let search: (String) -> Void
 
     @Environment(AppState.self) private var app
+    @Environment(SearchSession.self) private var session: SearchSession?
     @Environment(\.palette) private var palette
+
+    /// Images' Animated switch, for this list.
+    private var animated: Bool { model.category == "images" && (session?.animatedImages ?? false) }
 
     var body: some View {
         content
-            .task(id: model.query) {
-                await model.load(searx: app.searx, hister: app.client)
+            .task(id: "\(model.query)\n\(animated)") {
+                await model.load(searx: app.searx, hister: app.client, animated: animated)
             }
             // No pull to refresh: the same words find the same web, and each
             // web search counts.
@@ -134,7 +155,8 @@ struct WebResultsList: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.category != nil, model.phase == .loaded, !model.results.isEmpty {
+        // Images keep their row when nothing came, so the Animated switch can go off again.
+        if model.category != nil, model.phase == .loaded, !model.results.isEmpty || model.category == "images" {
             // Images, Videos and News: their own row of choices, and a grid for Images.
             WebCategoryResults(model: model)
         } else {
@@ -158,7 +180,7 @@ struct WebResultsList: View {
                 .themedBackground()
             } else {
                 FailureView(error: error, hasServer: true, service: "SearXNG") {
-                    Task { await model.load(searx: app.searx, hister: app.client) }
+                    Task { await model.load(searx: app.searx, hister: app.client, animated: animated) }
                 }
                 .themedBackground()
             }

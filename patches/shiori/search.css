@@ -924,8 +924,10 @@ body.with-preview .card[data-preview]:hover { border-color: var(--line); }
 .image-title { margin: 0 0 2px; font: -apple-system-subheadline; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .image-facts { margin: 0 0 8px; font: -apple-system-footnote; color: var(--secondary); }
 .image-links { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font: -apple-system-footnote; font-weight: 600; }
-.image-links a { color: var(--accent); text-decoration: none; }
-.image-links a:hover { text-decoration: underline; }
+.image-links :is(a, .link-button) { color: var(--accent); text-decoration: none; }
+.image-links :is(a, .link-button):hover { text-decoration: underline; }
+.image-links .link-button { font: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
+.image-links .link-button:disabled { color: var(--secondary); cursor: default; text-decoration: none; }
 .image-step { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-weight: 400; color: var(--secondary); }
 .image-step .icon-button { width: 32px; height: 32px; font-size: 20px; line-height: 1; color: var(--text); }
 .image-step .icon-button:disabled { opacity: 0.35; cursor: default; background: transparent; }

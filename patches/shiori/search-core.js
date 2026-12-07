@@ -352,6 +352,43 @@
    */
   const safeSearchLevel = (choice) => ({ moderate: '1', strict: '2' })[choice] || '';
 
+  // --- Images: Animated (GIFs) ---------------------------------------------------
+  // Images' Animated switch is a search of its own (it counts, as any): the
+  // words with "gif" from Giphy and Bing's images, keeping only the GIFs.
+  // SearXNG has Giphy (off by default there; `engines` asks it anyway) and no
+  // Tenor. Kept in the address as wt=animated. Twins of NogonKit's
+  // `WebChoices.animated…`, on scripts/web-choices-cases.json.
+  const ANIMATED_ENGINES = 'giphy,bing images';
+  const ANIMATED_KEY = 'wt';
+
+  /** The words an Animated search sends: "gif" added unless the search says it. */
+  function animatedQuery(q) {
+    const s = String(q || '').trim();
+    if (!s) return '';
+    return /(^|[^\p{L}\p{N}])gifs?($|[^\p{L}\p{N}])/iu.test(s) ? s : `${s} gif`;
+  }
+
+  /** Whether a result is a GIF (its format, or its address's extension). */
+  const isAnimated = (r) => webValue('format', r) === 'gif';
+
+  /**
+   * A file name for saving a picture: its title without characters a file
+   * system refuses or a trailing "GIF", at most 80 characters, then the
+   * format's extension ("image" when it has no title, ".jpg" when the format
+   * is unknown).
+   */
+  function downloadName(r) {
+    const ext = (webValue('format', r) || 'jpeg').replace('jpeg', 'jpg');
+    let base = String((r && r.title) || '')
+      .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/(^|\s)(animated\s+)?gifs?$/i, '')
+      .replace(/^[.\s]+|[.\s]+$/g, '');
+    base = [...base].slice(0, 80).join('').trim();
+    return `${base || 'image'}.${ext}`;
+  }
+
   /** Text as phrases are compared: lowercase words, one space apart, a space at each end. */
   const phraseText = (s) => ` ${String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
@@ -4371,6 +4408,11 @@
     quotedPhrases,
     phrasesFirst,
     safeSearchLevel,
+    ANIMATED_ENGINES,
+    ANIMATED_KEY,
+    animatedQuery,
+    isAnimated,
+    downloadName,
     webChoiceRow,
     cachedURL,
     archiveURL,
