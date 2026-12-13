@@ -8,7 +8,7 @@
 # non-root user and works with a read-only root filesystem and a tmpfs on /tmp. web/README.md ("In a container")
 # lists the settings. Run tools/pin-bases before a release: both bases are pinned by digest.
 
-FROM public.ecr.aws/docker/library/python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e AS build
+FROM public.ecr.aws/docker/library/python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d AS build
 RUN apk add --no-cache bash
 WORKDIR /src
 COPY . .
@@ -23,7 +23,7 @@ RUN scripts/build-web.sh /dist/search http://shiori-web.invalid/ @runtime \
 RUN mkdir -p /basic && cp web/basic.mjs docker/shiori-web/basic-njs.mjs /basic/ \
  && { cat patches/shiori/search-core.js; printf '\nexport default globalThis.ShioriSearch;\n'; } >/basic/search-core.mjs
 
-FROM public.ecr.aws/nginx/nginx-unprivileged:stable-alpine@sha256:6d0c064fead7c19190cfaefb10a39281936be40cf2420da36596c74b4ebd82fd
+FROM public.ecr.aws/nginx/nginx-unprivileged:stable-alpine@sha256:46616058d7d2fc49ef4c690a474cff668ad5a97e161e1e76b71d66a764c24330
 USER root
 RUN apk add --no-cache python3 ca-certificates
 COPY --from=build /dist /opt/shiori/dist

@@ -5,6 +5,16 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.35.1 (2026-12-12)
+
+- A file another computer sends to Nogon (`nogon import file`) is now
+  treated as a file, like the folders Nogon watches: it's never labeled,
+  deleted, recorded as opened or given to AI. It opens in Nogon's
+  preview, and its row says which computer it came from.
+- For hosts: base images re-pinned. The shiori-web image's Python and
+  nginx bases, and mac-bridge's Python base, are pinned to their current
+  digests, with their latest fixes.
+
 ## 1.35.0 (2026-12-07)
 
 - Images has an Animated switch, in the apps, the web app and the search
