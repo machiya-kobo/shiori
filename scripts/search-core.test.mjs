@@ -681,6 +681,16 @@ test('a file is known by its address and opens from Hister (LocalFiles twins)', 
   assert.equal(S.localFilePath('file:///home/u/a%20b.md'), '/home/u/a b.md');
 });
 
+test('a file another computer sent is a file and opens in Hister\'s preview (LocalFiles twins)', () => {
+  // `nogon import file`: type remote, remote-file://<source>/<path>.
+  assert.ok(S.isLocalFile('remote-file://example-mac/Users/u/pi.md'));
+  assert.ok(S.isRemoteFile('REMOTE-FILE://example-mac/x'));
+  assert.ok(!S.isRemoteFile('file:///x'));
+  assert.ok(!S.isLocalFile('https://example.org/remote-file://x'));
+  assert.equal(S.localFileURL('https://hister.example/', 'remote-file://example-mac/Users/u/a b.md'), 'https://hister.example/preview?id=remote-file%3A%2F%2Fexample-mac%2FUsers%2Fu%2Fa%20b.md');
+  assert.equal(S.localFilePath('remote-file://example-mac/Users/u/a%20b.md'), '/Users/u/a b.md on example-mac');
+});
+
 test('merges newest first and waits for the other list', () => {
   const page = (url, at) => ({ url, updated: at });
   const m = S.newestFirstMerge();

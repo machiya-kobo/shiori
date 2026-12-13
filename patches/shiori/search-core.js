@@ -1313,21 +1313,34 @@
     const words = histerWords(typed, { prefix: false });
     return `${FILES_TERM} ${words || '*'}`;
   }
-  /** A watched file, known by its address. */
+  /**
+   * A file, known by its address: a watched one (file://) or one another
+   * computer sent with `nogon import file` (remote-file://<source>/<path>).
+   * Either is a file everywhere: never recorded, labeled, deleted or given to a model.
+   */
   function isLocalFile(url) {
-    return /^file:\/\//i.test(String(url || ''));
+    return /^(file|remote-file):\/\//i.test(String(url || ''));
   }
-  /** Hister's served copy of a file (/api/file?id=<its address>), or '' for anything else. */
+  /** A file another computer sent: Hister holds its text only, so it opens in Hister's preview. */
+  function isRemoteFile(url) {
+    return /^remote-file:\/\//i.test(String(url || ''));
+  }
+  /** Hister's copy of a file (/api/file?id=, or /preview?id= for a remote one), or '' for anything else. */
   function localFileURL(base, url) {
     if (!isLocalFile(url)) return '';
     const root = String(base || '').endsWith('/') ? base : `${base}/`;
-    return `${root}api/file?id=${encodeURIComponent(url)}`;
+    return `${root}${isRemoteFile(url) ? 'preview' : 'api/file'}?id=${encodeURIComponent(url)}`;
   }
-  /** Where a file lives: the path without file://. */
+  const decodedPath = (s) => { try { return decodeURIComponent(s); } catch (_) { return s; } };
+  /** Where a file lives: the path without file://, or "<path> on <source>" for a remote one. */
   function localFilePath(url) {
     if (!isLocalFile(url)) return String(url || '');
-    const rest = String(url).slice('file://'.length);
-    try { return decodeURIComponent(rest); } catch (_) { return rest; }
+    if (isRemoteFile(url)) {
+      const rest = String(url).slice('remote-file://'.length);
+      const slash = rest.indexOf('/') < 0 ? rest.length : rest.indexOf('/');
+      return `${decodedPath(rest.slice(slash))} on ${rest.slice(0, slash)}`;
+    }
+    return decodedPath(String(url).slice('file://'.length));
   }
 
   // --- Code: your repos (code-import, metadata.source:code) ---------------------
@@ -4370,6 +4383,7 @@
     asksForFiles,
     filesQuery,
     isLocalFile,
+    isRemoteFile,
     localFileURL,
     localFilePath,
     typedQuery,

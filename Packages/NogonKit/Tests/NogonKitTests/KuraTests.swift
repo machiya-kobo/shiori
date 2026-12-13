@@ -170,6 +170,18 @@ struct KuraLiveTests {
         #expect(LocalFiles.path(of: "file:///home/u/a%20b.md") == "/home/u/a b.md")
     }
 
+    @Test func aFileAnotherComputerSentIsAFileAndOpensInHistersPreview() {
+        // `nogon import file`: type remote, remote-file://<source>/<path>.
+        #expect(LocalFiles.isLocalFile("remote-file://example-mac/Users/u/pi.md"))
+        #expect(LocalFiles.isRemoteFile("REMOTE-FILE://example-mac/x"))
+        #expect(!LocalFiles.isRemoteFile("file:///x"))
+        #expect(!LocalFiles.isLocalFile("https://example.org/remote-file://x"))
+        let server = URL(string: "https://hister.example/")!
+        #expect(LocalFiles.servedURL(for: "remote-file://example-mac/Users/u/a b.md", server: server)?.absoluteString
+            == "https://hister.example/preview?id=remote-file://example-mac/Users/u/a%20b.md")
+        #expect(LocalFiles.path(of: "remote-file://example-mac/Users/u/a%20b.md") == "/Users/u/a b.md on example-mac")
+    }
+
     private func page(_ url: String, _ at: TimeInterval) -> StoredPage {
         StoredPage(url: url, title: url, domain: "", label: "", added: Date(timeIntervalSince1970: at),
                    updated: Date(timeIntervalSince1970: at), faviconKey: "", snippetHTML: "")
