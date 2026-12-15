@@ -32,7 +32,9 @@
       .trim();
   }
 
-  const TRACKING = /^(utm_\w+|fbclid|gclid|mc_cid|mc_eid|ref_src)$/i;
+  // srsltid is Google's and msockid Bing's own tag on a result's address: without
+  // them, the same page from two engines is one (webByScore adds their scores).
+  const TRACKING = /^(utm_\w+|fbclid|gclid|mc_cid|mc_eid|ref_src|srsltid|msockid)$/i;
 
   /** A URL reduced for comparison: no scheme, www., fragment, tracking or trailing slash. */
   function normalizeURL(raw) {
@@ -3143,6 +3145,21 @@
     return best ? best.candidate : null;
   }
 
+  /**
+   * The respellings to try for a search of yours that found nothing, in
+   * order: Did you mean's (word for word, as the web would put it), then
+   * correctedQuery's. Hister matches words exactly, so one can find what
+   * the other doesn't ("theater" or "theatre"). NogonKit's
+   * Respelling.candidates is the twin.
+   */
+  function respellings(q, suggestions) {
+    const out = [];
+    for (const fix of [didYouMean(q, suggestions), correctedQuery(q, suggestions)]) {
+      if (fix && !out.includes(fix)) out.push(fix);
+    }
+    return out;
+  }
+
   function vaultQuery(q) {
     return `${q} label:vault`.trim();
   }
@@ -3965,6 +3982,104 @@
     return { rows, rest: mineKeys.map((_, i) => i).filter((i) => !taken.has(i)) };
   }
 
+  // --- The web's own order (NogonKit's WebOrder, on scripts/web-order-cases.json) -------
+  // SearXNG sorts by score, then groups results by whether they have a
+  // thumbnail: led by one without, up to eight more without come before
+  // Google's (which have one), whatever their scores. And the same page
+  // from two engines, each with its own tag on the address, stayed two,
+  // missing the score engines agreeing earn. All puts them back in order:
+  // the same page once with its scores added, by score, then the site the
+  // search names first ("acme shoes" → acme.example).
+
+  /** SearXNG's results with the same page once (itemKey), its scores added and engines joined, by score; ties keep SearXNG's order. */
+  function webByScore(results) {
+    const merged = new Map();
+    for (const r of results || []) {
+      if (!r || typeof r.url !== 'string') continue;
+      const key = itemKey(r.url);
+      const kept = merged.get(key);
+      if (kept) {
+        kept.score += Number(r.score) || 0;
+        for (const e of r.engines || []) if (!kept.engines.includes(e)) kept.engines.push(e);
+      } else {
+        merged.set(key, { ...r, score: Number(r.score) || 0, engines: [...(r.engines || [])] });
+      }
+    }
+    return [...merged.values()].map((r, i) => [r, i]).sort((a, b) => b[0].score - a[0].score || a[1] - b[1]).map(([r]) => r);
+  }
+
+  /** Second-level labels under a country's domain: the site's name is the label before them (acme.co.uk → acme). */
+  const SECOND_LEVEL = ['ac', 'co', 'com', 'edu', 'go', 'gov', 'ne', 'net', 'or', 'org'];
+
+  /** A site's name: its registrable domain's first label (www.acme.example → acme, acme.co.uk → acme), '' when there's none. */
+  function siteName(raw) {
+    let host;
+    try {
+      host = new URL(raw).hostname.toLowerCase();
+    } catch (_) {
+      return '';
+    }
+    const labels = host.split('.').filter(Boolean);
+    const n = labels.length;
+    if (n < 2) return '';
+    return n >= 3 && labels[n - 1].length === 2 && SECOND_LEVEL.includes(labels[n - 2]) ? labels[n - 3] : labels[n - 2];
+  }
+
+  /** A search's words for naming a site: lowercase letters and digits ("joe's" → joe, s). */
+  function siteWords(text) {
+    return String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+
+  /**
+   * Whether a search's `words` name the site `name`: a word of four or
+   * more letters that is the name ("acme shoes" → acme), a word before the
+   * last when there are several, since the last is usually the thing
+   * looked for ("shoes"); or words in a row run together ("home depot" →
+   * homedepot, "joe's" → joes). Never a name a word only starts:
+   * "running shoes" isn't runningwarehouse.
+   */
+  function namesSite(words, name) {
+    if (!name || name.length < 3) return false;
+    const lead = words.length > 1 ? words.slice(0, -1) : words;
+    if (lead.some((w) => [...w].length >= 4 && w === name)) return true;
+    for (let i = 0; i < words.length; i++) {
+      let joined = words[i];
+      for (let j = i + 1; j < words.length && joined.length < name.length; j++) {
+        joined += words[j];
+        if (joined === name) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The best result (of the first `within`) from a site a text names,
+   * moved to the top; the rest in order. `texts`: the search, and its
+   * respelling when it has one ("galerria cinemas" names nothing; "galleria
+   * cinemas" does). Of several, the one whose title and address hold the
+   * most of the search's words, then the first: "acme roadrunner traps"
+   * names acme and roadrunner, and "Acme Roadrunner Traps" beats "Acme Rentals".
+   */
+  function namedSiteFirst(results, texts, within = 10) {
+    const list = [...(results || [])];
+    const words = (texts || []).filter(Boolean).map(siteWords).filter((w) => w.length);
+    const all = new Set(words.flat());
+    let at = -1, most = -1;
+    list.slice(0, within).forEach((r, i) => {
+      if (!r || !words.some((w) => namesSite(w, siteName(r.url)))) return;
+      const held = new Set(siteWords(`${r.title || ''} ${r.url}`));
+      const hits = [...all].filter((w) => held.has(w)).length;
+      if (hits > most) (at = i), (most = hits);
+    });
+    if (at > 0) list.unshift(...list.splice(at, 1));
+    return list;
+  }
+
+  /** All's first page of web results in order: by score with the same page once (webByScore), the named site first. */
+  function webOrder(results, texts) {
+    return namedSiteFirst(webByScore(results), texts);
+  }
+
   // --- Signing in on the hosted pages (docs/signing-in.md) ----------------------------
   // Behind the hosted pages' nginx, Hister answers through the sign-in
   // helper (hister-login, on Hister's host under /machiya/): a 401 (nginx's
@@ -4245,6 +4360,7 @@
     kuraDocuments,
     typeAhead,
     didYouMean,
+    respellings,
     answerRuns,
     citedSources,
     decodeEntities,
@@ -4366,6 +4482,11 @@
     itemKey,
     uniqueItems,
     foldMine,
+    webByScore,
+    siteName,
+    namesSite,
+    namedSiteFirst,
+    webOrder,
     PILLS,
     PILL_KEYS,
     pillSetting,

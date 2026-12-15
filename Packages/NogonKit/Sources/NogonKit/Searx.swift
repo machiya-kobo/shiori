@@ -8,6 +8,8 @@ public struct WebResult: Sendable, Equatable, Hashable, Identifiable {
     public var title: String
     public var content: String
     public var engines: [String]
+    /// SearXNG's score: its engines' votes, higher first (`WebOrder.byScore`); 0 when it sent none.
+    public var score: Double = 0
     /// Only a URL on the SearXNG host (its /image_proxy), else nil: the
     /// device never loads images from the engines' own hosts.
     public var thumbnail: URL?
@@ -25,8 +27,10 @@ public struct WebResult: Sendable, Equatable, Hashable, Identifiable {
 
     public init(
         url: String, title: String, content: String, engines: [String], thumbnail: URL?, published: Date?,
-        image: URL? = nil, resolution: String = "", imageFormat: String = "", imageSource: String = "", length: String? = nil
+        image: URL? = nil, resolution: String = "", imageFormat: String = "", imageSource: String = "", length: String? = nil,
+        score: Double = 0
     ) {
+        self.score = score
         self.url = url
         self.title = title
         self.content = content
@@ -200,6 +204,8 @@ public struct SearxClient: Sendable {
                 var content: String?
                 var engine: String?
                 var engines: [String]?
+                /// A number; read loosely, so a result never fails over it.
+                var score: Loose?
                 var thumbnail: String?
                 var thumbnail_src: String?
                 var img_src: String?
@@ -255,7 +261,8 @@ public struct SearxClient: Sendable {
                 resolution: r.resolution ?? "",
                 imageFormat: r.img_format ?? "",
                 imageSource: r.img_src ?? "",
-                length: r.length?.text)
+                length: r.length?.text,
+                score: r.score?.text.flatMap(Double.init) ?? 0)
         }
         return WebPage(
             results: results, suggestions: reply.suggestions ?? [], corrections: reply.corrections ?? [],

@@ -1928,7 +1928,7 @@
   /**
    * Hister's results for `text` (wrapped, e.g. for the vault), or, when a
    * first page found nothing at all, for a respelling taken from the web's
-   * related searches (`suggest`, a promise of SearXNG's suggestions):
+   * autocomplete and related searches (`suggest`, a promise of them; S.respellings):
    * Hister matches words exactly, so "rasbperry pi" found nothing while
    * the web did. Hister has no fuzzy search (`word~2` finds the word "2").
    * "Nothing" counts `history` too: with a small limit, the pages you
@@ -1940,10 +1940,12 @@
     const result = await search(wrap(text), limit, extra);
     const found = (r) => r.total || (r.documents || []).length || (r.history || []).length;
     if (found(result) || extra.page_key || !suggest) return result;
-    const close = S.correctedQuery(text, await suggest().catch(() => []));
-    if (!close) return result;
-    const again = await search(wrap(close), limit, extra);
-    return found(again) ? { ...again, closeMatches: close } : result;
+    // Did you mean's first, then the corrected words: Hister matches words exactly.
+    for (const close of S.respellings(text, await suggest().catch(() => []))) {
+      const again = await search(wrap(close), limit, extra);
+      if (found(again)) return { ...again, closeMatches: close };
+    }
+    return result;
   }
 
   /**
@@ -3317,6 +3319,8 @@
     let webArrived;
     const webReply = new Promise((resolve) => (webArrived = resolve));
     const suggest = () => webReply.then((d) => (d && d.suggestions) || []);
+    // A respelling for your pages and notes: the autocomplete's, then the related searches'.
+    const respellFrom = () => Promise.all([webAutocomplete(), suggest()]).then(([auto, related]) => [...auto, ...related]);
     if (webLike) didYouMeanLine(suggest());
 
     let histerDocs = [];
@@ -3427,7 +3431,7 @@
         let result = pageState.hister;
         if (!result) {
           // Hister sends no notes (S.histerText), so five is five; in Hister's own order.
-          result = await histerOrClose(q, ALL_COUNT, { highlight: 'HTML' }, undefined, suggest, { ranked: true });
+          result = await histerOrClose(q, ALL_COUNT, { highlight: 'HTML' }, undefined, respellFrom, { ranked: true });
           pageState.hister = result;
           saveState(run);
         }
@@ -3635,7 +3639,14 @@
       }
     }
 
-    let results = S.wikiFirst(data.results, wiki.article, wiki.found).filter((r) => r && isHTTP(r.url));
+    // All's web results in score order, the same page once; on the first page the site the
+    // search (or its respelling, if the autocomplete has answered by now) names first.
+    let ordered = data.results;
+    if (category === 'general') {
+      const auto = page === 1 ? await Promise.race([webAutocomplete(), new Promise((r) => setTimeout(() => r([]), 300))]) : [];
+      ordered = page === 1 ? S.webOrder(data.results, [wq, S.didYouMean(wq, auto)]) : S.webByScore(data.results);
+    }
+    let results = S.wikiFirst(ordered, wiki.article, wiki.found).filter((r) => r && isHTTP(r.url));
     if (category === 'images' && animated) results = results.filter(S.isAnimated);
     // Images: the last page's held-back pictures first (those this page already has, once).
     const carryKey = (p) => JSON.stringify([q, category, time, p, animated]);

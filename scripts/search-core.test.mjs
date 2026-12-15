@@ -1709,3 +1709,15 @@ test('installHint: only the way for this browser', () => {
   assert.equal(S.installHint(androidFirefox), 'Install it from the browser’s menu.');
   assert.equal(S.installHint(iphone, 0, true), '', 'nothing once installed');
 });
+
+test("the web's order: by score, the same page once, the named site first (WebOrder twins, scripts/web-order-cases.json)", () => {
+  const cases = JSON.parse(readFileSync(new URL('./web-order-cases.json', import.meta.url), 'utf8'));
+  for (const c of cases.siteNames) assert.equal(S.siteName(c.url), c.name, c.url);
+  for (const c of cases.names) assert.equal(S.namesSite(c.words, c.site), c.named, c.name);
+  for (const c of cases.orders) {
+    const ordered = S.webOrder(c.results, c.texts);
+    assert.deepEqual([...ordered].map((r) => r.url), c.want, c.name);
+    if (c.engines) assert.deepEqual([...ordered].map((r) => [...r.engines]), c.engines, c.name);
+  }
+  for (const c of cases.respellings) assert.deepEqual([...S.respellings(c.query, c.suggestions)], c.want, c.name);
+});

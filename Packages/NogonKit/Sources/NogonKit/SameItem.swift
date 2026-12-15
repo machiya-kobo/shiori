@@ -88,8 +88,11 @@ public enum SameItem {
         return id
     }
 
+    /// srsltid is Google's and msockid Bing's own tag on a result's address:
+    /// without them, the same page from two engines is one (`WebOrder.byScore`).
     static func isTracking(_ name: String) -> Bool {
         let lower = name.lowercased()
-        return (lower.hasPrefix("utm_") && lower.count > 4) || ["fbclid", "gclid", "mc_cid", "mc_eid", "ref_src"].contains(lower)
+        return (lower.hasPrefix("utm_") && lower.count > 4)
+            || ["fbclid", "gclid", "mc_cid", "mc_eid", "ref_src", "srsltid", "msockid"].contains(lower)
     }
 }

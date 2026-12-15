@@ -25,6 +25,9 @@ final class WebResultsModel {
     /// How many results the first page brought: All spreads yours over
     /// those, so rows already seen stay put as later pages arrive.
     private(set) var firstPageCount = 0
+    /// The web's autocomplete for a text (`AppState.webSuggestions`, never a
+    /// web search): its respelling also names a site (`WebOrder`).
+    var webSuggestions: ((String) async -> [String])?
     private var page = 1
     /// Every result URL so far, kept as pages arrive.
     private var known = Set<String>()
@@ -50,8 +53,11 @@ final class WebResultsModel {
         if results.isEmpty { phase = .loading }
         do {
             let first = try await fetch(searx, page: 1)
-            // Wikipedia's article first is for the general search alone.
-            results = category == nil ? await wikipediaFirst(first.results, searx: searx) : phrasesFirst(first.results)
+            // The general search in score order, the same page once, the site the search names
+            // first; then Wikipedia's article first, for the general search alone.
+            results = category == nil
+                ? await wikipediaFirst(WebOrder.ordered(first.results, texts: [query]), searx: searx)
+                : phrasesFirst(first.results)
             known = Set(results.map(\.url))
             firstPageCount = results.count
             suggestions = first.suggestions.filter { $0 != query }
@@ -59,6 +65,7 @@ final class WebResultsModel {
             page = 1
             exhausted = first.results.isEmpty
             phase = .loaded
+            await respelledSiteFirst()
             await mark(first.results, hister: hister)
         } catch .cancelled {
         } catch {
@@ -86,6 +93,18 @@ final class WebResultsModel {
         return WikipediaFirst.ordered(results, article: article, found: found)
     }
 
+    /// A misspelled search names its site only once respelled ("galerria
+    /// cinemas"): when the autocomplete has a respelling (never a web
+    /// search), the site it names comes first, unless Wikipedia's article
+    /// is there. Asked after the results show, so they never wait for it.
+    private func respelledSiteFirst() async {
+        guard category == nil, let webSuggestions, WikipediaFirst.query(query) == nil,
+            let fix = Respelling.didYouMean(query, suggestions: await webSuggestions(query))
+        else { return }
+        let moved = WebOrder.namedSiteFirst(results, texts: [fix])
+        if moved.first?.url != results.first?.url { results = moved }
+    }
+
     /// Try Again after a next page that didn't come.
     func retryMore(searx: SearxClient?, hister: NogonClient?) async {
         guard moreFailed, let last = results.last else { return }
@@ -105,7 +124,7 @@ final class WebResultsModel {
             return
         }
         page += 1
-        let fresh = next.results.filter { known.insert($0.url).inserted }
+        let fresh = (category == nil ? WebOrder.byScore(next.results) : next.results).filter { known.insert($0.url).inserted }
         exhausted = fresh.isEmpty
         results += phrasesFirst(fresh)
         await mark(fresh, hister: hister)
@@ -147,6 +166,7 @@ struct WebResultsList: View {
     var body: some View {
         content
             .task(id: "\(model.query)\n\(animated)") {
+                model.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
                 await model.load(searx: app.searx, hister: app.client, animated: animated)
             }
             // No pull to refresh: the same words find the same web, and each
@@ -180,7 +200,10 @@ struct WebResultsList: View {
                 .themedBackground()
             } else {
                 FailureView(error: error, hasServer: true, service: "SearXNG") {
-                    Task { await model.load(searx: app.searx, hister: app.client, animated: animated) }
+                    Task {
+                        model.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
+                        await model.load(searx: app.searx, hister: app.client, animated: animated)
+                    }
                 }
                 .themedBackground()
             }

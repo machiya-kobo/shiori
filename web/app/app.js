@@ -990,7 +990,8 @@ function resultsList(container, options) {
       if (first && respell && !reply.total && !reply.documents.length && !reply.opened.length) {
         // The autocompleter's respellings, never a web search (each one counts).
         const suggestions = await api.autocomplete(S.webQuery(respell.text) || respell.text).catch(() => []);
-        const close = S.correctedQuery(respell.text, suggestions);
+        // Did you mean's first (S.respellings); the list shown is for that one.
+        const close = S.respellings(respell.text, suggestions)[0];
         if (close) {
           loading = false;
           return resultsList(container, { ...options, query: respell.wrap(close), respell: null, heading: `${respell.title} · for “${close}”` });
@@ -1829,10 +1830,13 @@ async function searchAll(container, q, { web = true } = {}) {
   if (!found(pages) && !found(notes)) {
     // The autocompleter's respellings, never a web search (each one counts).
     const suggestions = await api.autocomplete(S.webQuery(q) || q).catch(() => []);
-    const close = S.correctedQuery(q, suggestions);
-    if (close) {
+    // Did you mean's first, then the corrected words: Nogon matches words exactly.
+    for (const close of S.respellings(q, suggestions)) {
       [pages, notes] = await both(close);
-      if (found(pages) || found(notes)) respelled = close;
+      if (found(pages) || found(notes)) {
+        respelled = close;
+        break;
+      }
     }
   }
   // An opened note (Hister's `history` carries no label) is known by its address.
@@ -2208,7 +2212,11 @@ async function webList(container, q, { embedded = false, mix = [] } = {}) {
   if (!wq) return mineOnly(status('Nogon Only', 'That query is Nogon syntax only, so the web isn’t searched.'));
   try {
     const data = await api.web(wq, 1, webTime(route().params), 'general', settings.safeSearch);
-    const results = (await wikipediaFirst(data.results || [], wq)).filter((r) => typeof r.url === 'string' && /^https?:/.test(r.url));
+    // In score order with the same page once, the site the search (or its respelling, if the autocomplete
+    // has answered by now) names first: SearXNG's own order groups results by whether they have a picture.
+    const auto = await Promise.race([api.autocomplete(wq).catch(() => []), new Promise((r) => setTimeout(() => r([]), 300))]);
+    const ordered = S.webOrder(data.results || [], [wq, S.didYouMean(wq, auto)]);
+    const results = (await wikipediaFirst(ordered, wq)).filter((r) => typeof r.url === 'string' && /^https?:/.test(r.url));
     // The engines that didn't answer, as the search page says it.
     const health = S.engineHealthLine(S.unansweredEngines(data));
     if (!results.length) return mix.some(Boolean) ? mineOnly(health ? h('p', { class: 'engine-health' }, health) : null) : container.replaceChildren(status('No Web Results', health));

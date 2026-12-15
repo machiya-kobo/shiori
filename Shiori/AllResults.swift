@@ -67,7 +67,10 @@ struct AllResults: View {
             .task(id: "\(query)|\(app.searchPage.niwaURL)|\(app.notesFrom.rawValue)") { await load() }
             // Return after typing: the web joins what's already shown.
             .task(id: webOn) {
-                if webOn, web.phase == .idle { await web.load(searx: app.searx, hister: app.client) }
+                if webOn, web.phase == .idle {
+                    web.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
+                    await web.load(searx: app.searx, hister: app.client)
+                }
             }
             .task {
                 try? await Task.sleep(for: .milliseconds(600))
@@ -109,7 +112,10 @@ struct AllResults: View {
         if app.hasCodeDocs, let client = app.client, let page = try? await client.search(CodeDocs.query(query), limit: 1) {
             codeTotal = page.total
         }
-        if webOn { await web.load(searx: app.searx, hister: app.client) }
+        if webOn {
+            web.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
+            await web.load(searx: app.searx, hister: app.client)
+        }
         _ = await (mine, vault, tunes)
     }
 

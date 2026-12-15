@@ -1,0 +1,111 @@
+{
+  "about": "The web's order for All: NogonKit's WebOrder and search-core.js's webByScore / siteName / namesSite / namedSiteFirst / webOrder, on the same cases.",
+  "siteNames": [
+    { "url": "https://www.acme.example/en/us/", "name": "acme" },
+    { "url": "https://shop.acme.co.uk/sale", "name": "acme" },
+    { "url": "https://en.wikipedia.org/wiki/Acme", "name": "wikipedia" },
+    { "url": "https://acme.com.au/", "name": "acme" },
+    { "url": "https://acme.io/", "name": "acme" },
+    { "url": "http://localhost/", "name": "" },
+    { "url": "not a url", "name": "" }
+  ],
+  "names": [
+    { "name": "a brand before the thing looked for", "words": ["acme", "shoes"], "site": "acme", "named": true },
+    { "name": "the last word is the thing, not a site", "words": ["acme", "shoes"], "site": "shoes", "named": false },
+    { "name": "one word is the site", "words": ["acme"], "site": "acme", "named": true },
+    { "name": "three letters are too few", "words": ["abc", "shoes"], "site": "abc", "named": false },
+    { "name": "words run together", "words": ["home", "depot"], "site": "homedepot", "named": true },
+    { "name": "an apostrophe's s", "words": ["joe", "s", "books"], "site": "joes", "named": true },
+    { "name": "a name a word only starts isn't named", "words": ["running", "shoes"], "site": "runningwarehouse", "named": false },
+    { "name": "all the words run together", "words": ["galleria", "cinemas"], "site": "galleriacinemas", "named": true },
+    { "name": "a review site for a plain search", "words": ["best", "running", "shoes"], "site": "runreviews", "named": false },
+    { "name": "no name", "words": ["acme"], "site": "", "named": false }
+  ],
+  "orders": [
+    {
+      "name": "scores in order, ties keep SearXNG's order (it grouped by thumbnail)",
+      "texts": ["paper lanterns"],
+      "results": [
+        { "url": "https://small.example/a", "score": 1.0, "engines": ["mwmbl"] },
+        { "url": "https://blog.example/b", "score": 0.5, "engines": ["wiby"] },
+        { "url": "https://best.example/", "score": 1.0, "engines": ["google cse"] },
+        { "url": "https://other.example/c", "score": 2.0, "engines": ["bing", "duckduckgo"] }
+      ],
+      "want": ["https://other.example/c", "https://small.example/a", "https://best.example/", "https://blog.example/b"]
+    },
+    {
+      "name": "the same page from two engines (srsltid, msockid) once, its scores added",
+      "texts": ["paper lanterns"],
+      "results": [
+        { "url": "https://small.example/a", "score": 1.0, "engines": ["mwmbl"] },
+        { "url": "https://www.shop.example/?msockid=0123abcd", "score": 0.3, "engines": ["bing"] },
+        { "url": "https://shop.example/?srsltid=AbCd1234", "score": 1.0, "engines": ["google cse"] }
+      ],
+      "want": ["https://www.shop.example/?msockid=0123abcd", "https://small.example/a"],
+      "engines": [["bing", "google cse"], ["mwmbl"]]
+    },
+    {
+      "name": "the site the search names first",
+      "texts": ["acme shoes"],
+      "results": [
+        { "url": "https://reviews.example/best-acme", "score": 1.0, "engines": ["mwmbl"] },
+        { "url": "https://news.example/acme-shoes", "score": 0.5, "engines": ["mwmbl"] },
+        { "url": "https://www.acme.example/en/us/", "score": 0.3, "engines": ["bing"] },
+        { "url": "https://www.acme.example/en/us/sale/", "score": 0.2, "engines": ["bing"] }
+      ],
+      "want": ["https://www.acme.example/en/us/", "https://reviews.example/best-acme", "https://news.example/acme-shoes", "https://www.acme.example/en/us/sale/"]
+    },
+    {
+      "name": "a respelling names the site the typed words don't",
+      "texts": ["galerria cinemas", "galleria cinemas"],
+      "results": [
+        { "url": "http://old.example/galerria", "score": 1.0, "engines": ["wiby"] },
+        { "url": "https://galleria.example/", "score": 0.9, "engines": ["google cse"] }
+      ],
+      "want": ["https://galleria.example/", "http://old.example/galerria"]
+    },
+    {
+      "name": "of two named sites, the one whose title holds more of the search's words",
+      "texts": ["acme roadrunner traps"],
+      "results": [
+        { "url": "https://www.acme.example/", "title": "Acme Rentals", "score": 1.0 },
+        { "url": "https://news.example/traps", "title": "Traps", "score": 0.5 },
+        { "url": "https://roadrunner.example/shop", "title": "Acme Roadrunner Traps", "score": 0.4 }
+      ],
+      "want": ["https://roadrunner.example/shop", "https://www.acme.example/", "https://news.example/traps"]
+    },
+    {
+      "name": "only the first ten are looked at",
+      "texts": ["acme shoes"],
+      "results": [
+        { "url": "https://r1.example/", "score": 11 }, { "url": "https://r2.example/", "score": 10 },
+        { "url": "https://r3.example/", "score": 9 }, { "url": "https://r4.example/", "score": 8 },
+        { "url": "https://r5.example/", "score": 7 }, { "url": "https://r6.example/", "score": 6 },
+        { "url": "https://r7.example/", "score": 5 }, { "url": "https://r8.example/", "score": 4 },
+        { "url": "https://r9.example/", "score": 3 }, { "url": "https://r10.example/", "score": 2 },
+        { "url": "https://acme.example/", "score": 1 }
+      ],
+      "want": ["https://r1.example/", "https://r2.example/", "https://r3.example/", "https://r4.example/", "https://r5.example/", "https://r6.example/", "https://r7.example/", "https://r8.example/", "https://r9.example/", "https://r10.example/", "https://acme.example/"]
+    },
+    {
+      "name": "no scores: SearXNG's order stands",
+      "texts": ["paper lanterns"],
+      "results": [{ "url": "https://b.example/" }, { "url": "https://a.example/" }],
+      "want": ["https://b.example/", "https://a.example/"]
+    }
+  ],
+  "respellings": [
+    {
+      "name": "Did you mean's first, then the corrected words",
+      "query": "gallerai cinemas",
+      "suggestions": ["galleria cinema", "galleria cinemas downtown", "galleria cinemas showtimes", "galleria theatre"],
+      "want": ["galleria cinemas", "galleria cinema"]
+    },
+    {
+      "name": "nothing to respell",
+      "query": "paper lanterns",
+      "suggestions": ["paper lanterns diy", "paper lanterns bulk"],
+      "want": []
+    }
+  ]
+}

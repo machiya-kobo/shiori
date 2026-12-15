@@ -774,7 +774,7 @@ test("All's pages come in Hister's own order: the plain words beside the filtere
 test("All asks for Hister's own order on the search page and in the web app; the Pages pill keeps its paging", () => {
   const page = read('../patches/shiori/search.js');
   const app = read('../web/app/app.js');
-  assert.match(page, /histerOrClose\(q, ALL_COUNT, \{ highlight: 'HTML' \}, undefined, suggest, \{ ranked: true \}\)/);
+  assert.match(page, /histerOrClose\(q, ALL_COUNT, \{ highlight: 'HTML' \}, undefined, respellFrom, \{ ranked: true \}\)/);
   assert.match(page, /S\.rankedPages\(filtered, plain\)/);
   assert.match(app, /api\.rankedSearch\(text, \{ limit: ALL_COUNT \}\)/);
   assert.doesNotMatch(page, /histerOrClose\(q, PAGE_SIZE[^\n]*ranked/);

@@ -536,20 +536,25 @@ final class ResultsModel {
     }
 
     /// The first page for a respelling of a typed search that found
-    /// nothing, taken from the web's related searches; nil when there's
-    /// none, or it finds nothing either. Switches the list to it.
+    /// nothing, taken from the web's autocomplete: Did you mean's first,
+    /// then the corrected words (`Respelling.candidates`; Hister matches
+    /// words exactly); nil when there's none, or none finds anything
+    /// either. Switches the list to it.
     private func respelled(using client: NogonClient, generation mine: Int) async -> SearchPage? {
-        guard respelledAs == nil, let respellable, let webSuggestions,
-            let fixed = Respelling.corrected(respellable.text, suggestions: await webSuggestions(respellable.text)),
-            mine == generation
-        else { return nil }
-        let wrapped = respellable.wrap(fixed)
-        guard let page = try? await search(client, ([wrapped] + filters).joined(separator: " "), sort: sort, options: options),
-            mine == generation, page.total > 0 || !page.opened.isEmpty
-        else { return nil }
-        baseQuery = wrapped
-        respelledAs = fixed
-        return page
+        guard respelledAs == nil, let respellable, let webSuggestions else { return nil }
+        let candidates = Respelling.candidates(respellable.text, suggestions: await webSuggestions(respellable.text))
+        for fixed in candidates {
+            guard mine == generation else { return nil }
+            let wrapped = respellable.wrap(fixed)
+            guard let page = try? await search(client, ([wrapped] + filters).joined(separator: " "), sort: sort, options: options),
+                mine == generation
+            else { return nil }
+            guard page.total > 0 || !page.opened.isEmpty else { continue }
+            baseQuery = wrapped
+            respelledAs = fixed
+            return page
+        }
+        return nil
     }
 
     /// Whether anything arrived since the list loaded, without touching the

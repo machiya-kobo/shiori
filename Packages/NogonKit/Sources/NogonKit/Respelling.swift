@@ -32,6 +32,19 @@ public enum Respelling {
         return nil
     }
 
+    /// The respellings to try for a search of yours that found nothing, in
+    /// order: Did you mean's (word for word, as the web would put it), then
+    /// `corrected`'s. Hister matches words exactly, so one can find what the
+    /// other doesn't ("theater" or "theatre"). search-core's `respellings`
+    /// is the twin.
+    public static func candidates(_ query: String, suggestions: [String]) -> [String] {
+        var out: [String] = []
+        for fix in [didYouMean(query, suggestions: suggestions), corrected(query, suggestions: suggestions)] {
+            if let fix, !out.contains(fix) { out.append(fix) }
+        }
+        return out
+    }
+
     /// "Did you mean …?": a respelling from the web's autocomplete and
     /// related searches, shown even when the search found something
     /// ("george orewell" finds pages; the web quietly fixes it). Each

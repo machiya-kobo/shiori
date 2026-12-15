@@ -41,6 +41,14 @@ struct SearxTests {
         #expect(page.suggestions == ["s1"])
     }
 
+    @Test func aResultsScoreIsReadLoosely() async throws {
+        StubProtocol.handle(Self.host) { _ in
+            (200, Data(#"{"results":[{"url":"https://a.example/","title":"A","score":1.5},{"url":"https://b.example/","title":"B","score":"0.25"},{"url":"https://c.example/","title":"C"}]}"#.utf8))
+        }
+        let page = try await client.search("q")
+        #expect(page.results.map(\.score) == [1.5, 0.25, 0])
+    }
+
     @Test func oneResultThatDoesntReadIsSkippedAndTheHealthStillReads() async throws {
         StubProtocol.handle(Self.host) { _ in
             (200, Data(#"""
