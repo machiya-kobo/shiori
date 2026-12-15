@@ -5,6 +5,16 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.36.0 (2026-12-15)
+
+- All's web results come in a steadier order. The same page found by
+  several search engines shows once and ranks higher, results are ordered
+  by how strongly the engines agree, and a site your search names (a
+  brand or a place) comes first.
+- When a search of yours finds nothing because of a spelling, Shiori
+  tries Did You Mean's spelling for your pages too, so a misspelled
+  name still finds the pages you've read.
+
 ## 1.35.2 (2026-12-15)
 
 - Files your other computers send to Nogon (`nogon import file`) now
