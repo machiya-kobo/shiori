@@ -5,6 +5,15 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.35.2 (2026-12-15)
+
+- Files your other computers send to Nogon (`nogon import file`) now
+  show only in Files, next to the folders Nogon watches, and no longer
+  among pages, notes or code. The same change covers the apps, the web
+  app, the search page, Haiku and Classic.
+- For hosts: the shiori-web image's nginx base re-pinned to its current
+  digest.
+
 ## 1.35.1 (2026-12-12)
 
 - A file another computer sends to Nogon (`nogon import file`) is now
