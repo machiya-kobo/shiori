@@ -13,9 +13,9 @@ Loaded when you work in `Packages/NogonKit`. The same logic lives in JavaScript 
   them blanked). Query strings go through `URLComponents.setQueryItems` (it
   escapes "+").
 - **Every Hister query ends in ` -label:vault -metadata.source:vault
-  -type:local -metadata.source:code`** (`SearchText.forHister` /
+  -type:local -type:remote -metadata.source:code`** (`SearchText.forHister` /
   `S.histerText`, applied inside the clients): notes come from Kura, files
-  only on the Files pill (a query with `type:local` keeps them), code only on
+  only on the Files pill (a query with `type:local` or `type:remote` keeps them), code only on
   the Code pill. There's no exclude parameter; a negated field works with
   exact totals.
 - **Uppercase `AND`, `OR` and `NOT` are operators** (Nogon v0.21+): NOT binds
@@ -68,9 +68,12 @@ Loaded when you work in `Packages/NogonKit`. The same logic lives in JavaScript 
   per link for a 406, `http://` tried as `https://` first, files never saved.
   `gemini://` and `gopher://` go through the small-web gateway's
   `POST /api/save` (202; 429 waited out).
-- **Files** (the folders Hister watches, `type:local`): only the Files pill,
-  only while Hister has some (`LocalFiles` / `S.filesQuery`, twins), opened
-  from Hister's copy (`/api/file?id=<address>`); never recorded as opened,
+- **Files** (the folders Hister watches, `type:local`, `file://`; and files
+  other computers send with `nogon import file`, `type:remote`,
+  `remote-file://<source>/<path>`): only the Files pill, as
+  `(type:local OR type:remote)`, only while Hister has some (`LocalFiles` /
+  `S.filesQuery`, twins), opened from Hister's copy (`/api/file?id=<address>`,
+  or `/preview?id=` for a remote one: Hister holds its text only); never recorded as opened,
   labeled or deleted; no AI (`AIContent.localFile`).
 - **Code** (code-import's `metadata.source:code`): only the Code pill, while
   Hister has some (`CodeDocs` / `S.codeQuery`, twins). Filters are metadata

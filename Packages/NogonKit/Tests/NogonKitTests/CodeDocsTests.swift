@@ -6,8 +6,8 @@ import Testing
 /// The same cases as search-core.test.mjs's "Code" test.
 struct CodeDocsTests {
     @Test func codeIsLeftOutOfEveryOtherQuery() {
-        #expect(SearchText.forHister("kura") == "(kura|kura*) -label:vault -metadata.source:vault -type:local -metadata.source:code")
-        #expect(SearchText.forHister(CodeDocs.query("tag page")) == "metadata.source:code tag (page|page*) -label:vault -metadata.source:vault -type:local")
+        #expect(SearchText.forHister("kura") == "(kura|kura*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
+        #expect(SearchText.forHister(CodeDocs.query("tag page")) == "metadata.source:code tag (page|page*) -label:vault -metadata.source:vault -type:local -type:remote")
         #expect(SearchText.forHister(SearchText.forHister("x")) == SearchText.forHister("x"))
         #expect(OpenedEntry(id: 1, url: "https://a.example/", title: "A", query: SearchText.forHister("kura"), added: .now).typedQuery == "kura")
     }
@@ -33,7 +33,7 @@ struct CodeDocsTests {
 
     /// The same cases as search-core.test.mjs's dangling quote test.
     @Test func aDanglingQuoteIsClosed() {
-        let suffix = " -label:vault -metadata.source:vault -type:local -metadata.source:code"
+        let suffix = " -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code"
         #expect(SearchText.forHister("raspberry \"pi") == "raspberry \"pi\"" + suffix)
         #expect(SearchText.forHister("\"raspberry pi\" zero") == "\"raspberry pi\" (zero|zero*)" + suffix)
         #expect(SearchText.forHister("\"") == "\"\"" + suffix)

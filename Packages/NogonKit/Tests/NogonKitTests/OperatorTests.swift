@@ -31,8 +31,8 @@ struct OperatorTests {
 
     @Test func theExclusionsApplyToEveryAlternative() {
         // "a OR b -label:vault" would be "a OR (b -label:vault)": a's notes in.
-        #expect(SearchText.forHister("a OR b") == "(a OR b) -label:vault -metadata.source:vault -type:local -metadata.source:code")
-        #expect(LocalFiles.query("a OR b") == "type:local (a OR b)")
+        #expect(SearchText.forHister("a OR b") == "(a OR b) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
+        #expect(LocalFiles.query("a OR b") == "(type:local OR type:remote) (a OR b)")
         #expect(CodeDocs.query("bug OR crash") == "metadata.source:code (bug OR crash)")
         #expect(SearchText.forHister(SearchText.forHister("a OR b")) == SearchText.forHister("a OR b"))
     }

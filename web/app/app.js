@@ -1678,7 +1678,7 @@ const scopes = () => {
   const available = availableScopes();
   return S.orderPills(available.map(([v]) => pillKey(v)), settings.pills).map((key) => available.find(([v]) => pillKey(v) === key));
 };
-/** Hister holds files from folders it watches (`type:local`): asked once at launch, before the first draw. */
+/** Hister holds files (folders it watches, other computers' imports): asked once at launch, before the first draw. */
 let hasLocalFiles = false;
 /** Hister holds your repos (metadata.source:code): asked with the files. */
 let hasCodeDocs = false;

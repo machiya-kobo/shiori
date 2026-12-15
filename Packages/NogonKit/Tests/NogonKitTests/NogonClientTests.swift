@@ -124,7 +124,7 @@ struct NogonClientTests {
         let sent = try #require(items.first { $0.name == "query" }?.value)
         let query = try #require(try JSONSerialization.jsonObject(with: Data(sent.utf8)) as? [String: Any])
         // Notes come from Kura: every Hister query leaves them out.
-        #expect(query["text"] as? String == "y -label:vault -metadata.source:vault -type:local -metadata.source:code")  // one letter: no prefix
+        #expect(query["text"] as? String == "y -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")  // one letter: no prefix
         #expect(query["sort"] as? String == "date")
         #expect(query["page_key"] as? String == "p1")
         #expect(query["highlight"] as? String == "HTML")
@@ -147,7 +147,7 @@ struct NogonClientTests {
         let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         let sent = try #require(items.first { $0.name == "query" }?.value)
         let query = try #require(try JSONSerialization.jsonObject(with: Data(sent.utf8)) as? [String: Any])
-        #expect(query["text"] as? String == "c++ -label:vault -metadata.source:vault -type:local -metadata.source:code")
+        #expect(query["text"] as? String == "c++ -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
         #expect(query["page_key"] as? String == "[\" Am+MO~\"]")
     }
 

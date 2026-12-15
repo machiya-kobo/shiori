@@ -380,7 +380,7 @@
         ]
       : []),
     ...(settings.smallWebTab !== false && smallwebBase ? [['smallweb', 'Small Web']] : []),
-    // The folders Hister watches (type:local), once it has some files.
+    // The folders Hister watches and files other computers sent, once it has some.
     ...(hasFiles && histerBase ? [['files', 'Files']] : []),
     // Your repos (code-import's), once Hister has some.
     ...(hasCode && histerBase ? [['code', 'Code']] : []),

@@ -97,12 +97,14 @@ public enum SearchText {
     }
 
     /// A Hister search: the last word a prefix, never the notes (Shiori
-    /// reads those from Kura, `Notes.exclusion`), and never the watched
+    /// reads those from Kura, `Notes.exclusion`), and never the
     /// files unless it asks for them (the Files pill, `LocalFiles`).
     public static func forHister(_ text: String) -> String {
         var sent = Notes.excluding(histerWords(text))
         let words = sent.split(whereSeparator: \.isWhitespace)
-        if !LocalFiles.asked(in: sent), !words.contains(where: { $0 == LocalFiles.exclusion }) { sent += " \(LocalFiles.exclusion)" }
+        if !LocalFiles.asked(in: sent) {
+            for term in LocalFiles.exclusions where !words.contains(where: { $0 == term }) { sent += " \(term)" }
+        }
         // Never the code (code-import's) unless it asks: the Code pill.
         if !CodeDocs.asked(in: sent), !words.contains(where: { $0 == CodeDocs.exclusion }) { sent += " \(CodeDocs.exclusion)" }
         return sent

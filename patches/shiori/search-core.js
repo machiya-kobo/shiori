@@ -1297,16 +1297,18 @@
     return t ? `${t} ${NOTES_EXCLUSION}` : NOTES_EXCLUSION;
   }
 
-  // --- Files: the folders Hister watches ---------------------------------------------
-  // Documents of type `local` (Hister's indexer.directories), with a file://
-  // address, served by Hister (/api/file). Only the Files tab shows them:
-  // every other Hister query leaves them out. NogonKit's LocalFiles is the
-  // twin, with the same tests.
-  const FILES_TERM = 'type:local';
-  const FILES_EXCLUSION = '-type:local';
-  /** A query that asks for files: `type:local` among its words. */
+  // --- Files: the folders Hister watches, and files other computers send ------------
+  // Documents of type `local` (Hister's indexer.directories, a file://
+  // address, served at /api/file) and `remote` (`nogon import file` on
+  // another computer, a remote-file:// address, text only). Only the Files
+  // tab shows them: every other Hister query leaves both out. NogonKit's
+  // LocalFiles is the twin, with the same tests.
+  const FILES_TERM = '(type:local OR type:remote)';
+  const FILES_TYPES = ['type:local', 'type:remote'];
+  const FILES_EXCLUSIONS = FILES_TYPES.map((t) => `-${t}`);
+  /** A query that asks for files: `type:local` or `type:remote` among its words, bare or in a group. */
   function asksForFiles(text) {
-    return String(text || '').split(/\s+/).includes(FILES_TERM);
+    return String(text || '').split(/\s+/).some((w) => FILES_TYPES.includes(w.replace(/^\(+/, '').replace(/\)+$/, '')));
   }
   /** The Files tab's query from what was typed; the term leads, so the last word stays a prefix. */
   function filesQuery(typed) {
@@ -1426,14 +1428,14 @@
   function histerText(text) {
     let sent = excludingNotes(histerWords(text));
     const words = sent.split(/\s+/);
-    if (!asksForFiles(sent) && !words.includes(FILES_EXCLUSION)) sent = `${sent} ${FILES_EXCLUSION}`;
+    if (!asksForFiles(sent)) for (const term of FILES_EXCLUSIONS) if (!words.includes(term)) sent = `${sent} ${term}`;
     if (!asksForCode(sent) && !words.includes(CODE_EXCLUSION)) sent = `${sent} ${CODE_EXCLUSION}`;
     return sent;
   }
 
   /** A query as typed, from one sent (the Opened list shows it). */
   function typedQuery(text) {
-    let shown = String(text || '').split(/\s+/).filter((w) => w && !EXCLUSION_TERMS.includes(w) && w !== FILES_EXCLUSION && w !== CODE_EXCLUSION).join(' ');
+    let shown = String(text || '').split(/\s+/).filter((w) => w && !EXCLUSION_TERMS.includes(w) && !FILES_EXCLUSIONS.includes(w) && w !== CODE_EXCLUSION).join(' ');
     // "(a OR b)": the words groupWords put in parentheses.
     const grouped = shown.match(/^\((.*)\)$/s);
     if (grouped && groupWords(grouped[1]) === shown) shown = grouped[1];

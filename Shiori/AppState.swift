@@ -778,7 +778,7 @@ final class AppState {
 
     // MARK: Files
 
-    /// Hister holds files from the folders it watches (`type:local`): the
+    /// Hister holds files from the folders it watches and from other computers (`LocalFiles.term`): the
     /// Files pill shows only then. Asked with the rules.
     private(set) var hasLocalFiles = false
 

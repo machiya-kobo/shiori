@@ -1,20 +1,27 @@
 import Foundation
 
-/// Files from the folders Hister watches (its `indexer.directories`):
-/// documents of type `local`, with a `file://` address, served by Hister
-/// itself (`/api/file`). They show only on the Files pill: every other
-/// Hister query leaves them out (`SearchText.forHister`). search-core.js's
-/// `isLocalFile` / `localFileURL` / `filesQuery` are the twins, with the
-/// same tests.
+/// Files: from the folders Hister watches (its `indexer.directories`:
+/// documents of type `local`, a `file://` address, served by Hister at
+/// `/api/file`) and from other computers (`nogon import file`: type
+/// `remote`, a `remote-file://` address, text only). They show only on the
+/// Files pill: every other Hister query leaves both out
+/// (`SearchText.forHister`). search-core.js's `isLocalFile` /
+/// `localFileURL` / `filesQuery` are the twins, with the same tests.
 public enum LocalFiles {
-    /// Hister's filter for watched files.
-    public static let term = "type:local"
+    /// Hister's filter for files, watched or sent.
+    public static let term = "(type:local OR type:remote)"
+    /// The two types, as query words.
+    static let types = ["type:local", "type:remote"]
     /// Every other query's: never the files.
-    public static let exclusion = "-type:local"
+    public static let exclusions = types.map { "-\($0)" }
 
-    /// A query that asks for files: one with `type:local` among its words.
+    /// A query that asks for files: `type:local` or `type:remote` among its
+    /// words, bare or in a group.
     public static func asked(in text: String) -> Bool {
-        text.split(whereSeparator: \.isWhitespace).contains { $0 == term }
+        text.split(whereSeparator: \.isWhitespace).contains { word in
+            let bare = word.drop(while: { $0 == "(" }).reversed().drop(while: { $0 == ")" }).reversed()
+            return types.contains(String(bare))
+        }
     }
 
     /// The Files pill's query from what was typed (`*` for none). The term

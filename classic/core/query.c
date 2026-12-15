@@ -171,6 +171,26 @@ static int has_word(const char *s, const char *w)
 	return 0;
 }
 
+/* A query that asks for files: type:local or type:remote among its words,
+   bare or in a group ("(type:local"). */
+static int asks_for_files(const char *s)
+{
+	long len = (long) strlen(s), i = 0, start, n;
+
+	while (next_word(s, len, &i, &start, &n)) {
+		while (n > 0 && s[start] == '(') {
+			start++;
+			n--;
+		}
+		while (n > 0 && s[start + n - 1] == ')')
+			n--;
+		if ((n == 10 && memcmp(s + start, "type:local", 10) == 0) ||
+			(n == 11 && memcmp(s + start, "type:remote", 11) == 0))
+			return 1;
+	}
+	return 0;
+}
+
 static int quote_count(const char *s)
 {
 	int q = 0;
@@ -438,7 +458,7 @@ int shiori_hister_words(const char *text, int prefix, char *out, long cap)
 
 int shiori_hister_text(const char *text, char *out, long cap)
 {
-	char a[SHIORI_MAX_TEXT + 8], c[2 * SHIORI_MAX_TEXT + 16];
+	char a[SHIORI_MAX_TEXT + 32], c[2 * SHIORI_MAX_TEXT + 16];
 	Buf b;
 
 	if (!shiori_trim(text, a, (long) sizeof(a) - 1) || !shiori_hister_words(a, 1, c, (long) sizeof(c)))
@@ -453,8 +473,13 @@ int shiori_hister_text(const char *text, char *out, long cap)
 			b_add(&b, " ");
 		b_add(&b, kNotesExclusion);
 	}
-	if (!has_word(out, "type:local") && !has_word(out, "-type:local"))
-		b_add(&b, " -type:local");
+	/* Files (watched, or sent by another computer) only when asked for. */
+	if (!asks_for_files(out)) {
+		if (!has_word(out, "-type:local"))
+			b_add(&b, " -type:local");
+		if (!has_word(out, "-type:remote"))
+			b_add(&b, " -type:remote");
+	}
 	if (!has_word(out, "metadata.source:code") && !has_word(out, "-metadata.source:code"))
 		b_add(&b, " -metadata.source:code");
 	return b.ok;
@@ -481,7 +506,7 @@ int shiori_code_query(const char *typed, char *out, long cap)
 
 int shiori_files_query(const char *typed, char *out, long cap)
 {
-	return term_query("type:local", typed, out, cap);
+	return term_query("(type:local OR type:remote)", typed, out, cap);
 }
 
 int shiori_web_query(const char *q, char *out, long cap)

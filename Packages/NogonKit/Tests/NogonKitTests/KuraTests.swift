@@ -129,8 +129,8 @@ struct KuraLiveTests {
     }
 
     @Test func histerNeverGetsTheNotesOrTheFiles() {
-        #expect(SearchText.forHister("hist") == "(hist|hist*) -label:vault -metadata.source:vault -type:local -metadata.source:code")
-        #expect(SearchText.forHister("raspberry pi") == "raspberry (pi|pi*) -label:vault -metadata.source:vault -type:local -metadata.source:code")
+        #expect(SearchText.forHister("hist") == "(hist|hist*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
+        #expect(SearchText.forHister("raspberry pi") == "raspberry (pi|pi*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
         // Kura keeps the plain prefix (it has no (a|b)).
         #expect(SearchText.prefixLastWord("raspberry pi") == "raspberry pi*")
         #expect(SearchText.prefixLastWord("raspberry pi", union: true) == "raspberry (pi|pi*)")
@@ -140,23 +140,29 @@ struct KuraLiveTests {
             #expect(OpenedEntry(id: 1, url: "https://a.example/", title: "A", query: sent, added: .now).typedQuery == "rust")
         }
         #expect(OpenedEntry(id: 1, url: "https://a.example/", title: "A", query: SearchText.forHister("raspberry pi"), added: .now).typedQuery == "raspberry pi")
-        #expect(SearchText.forHister("*") == "* -label:vault -metadata.source:vault -type:local -metadata.source:code")
-        #expect(SearchText.forHister("") == "-label:vault -metadata.source:vault -type:local -metadata.source:code")
+        #expect(SearchText.forHister("*") == "* -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
+        #expect(SearchText.forHister("") == "-label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
         // Once, however often it's applied.
-        #expect(SearchText.forHister("x -label:vault -metadata.source:vault") == "x -label:vault -metadata.source:vault -type:local -metadata.source:code")
+        #expect(SearchText.forHister("x -label:vault -metadata.source:vault") == "x -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code")
         #expect(SearchText.forHister(SearchText.forHister("x")) == SearchText.forHister("x"))
         #expect(Notes.withoutExclusion("rust* -label:vault -metadata.source:vault -type:local") == "rust*")
     }
 
     @Test func theFilesPillAsksForTheFilesAndOnlyThem() {
-        #expect(LocalFiles.query("pi setup") == "type:local pi setup")
-        #expect(LocalFiles.query("") == "type:local *")
-        // The last typed word still a prefix; the notes still left out; no -type:local.
-        #expect(SearchText.forHister(LocalFiles.query("pi set")) == "type:local pi (set|set*) -label:vault -metadata.source:vault -metadata.source:code")
-        #expect(SearchText.forHister(LocalFiles.query("")) == "type:local * -label:vault -metadata.source:vault -metadata.source:code")
+        #expect(LocalFiles.query("pi setup") == "(type:local OR type:remote) pi setup")
+        #expect(LocalFiles.query("") == "(type:local OR type:remote) *")
+        // The last typed word still a prefix; the notes still left out; no file exclusion.
+        #expect(SearchText.forHister(LocalFiles.query("pi set")) == "(type:local OR type:remote) pi (set|set*) -label:vault -metadata.source:vault -metadata.source:code")
+        #expect(SearchText.forHister(LocalFiles.query("")) == "(type:local OR type:remote) * -label:vault -metadata.source:vault -metadata.source:code")
         #expect(LocalFiles.asked(in: "a type:local b"))
         #expect(!LocalFiles.asked(in: "a -type:local"))
         #expect(!LocalFiles.asked(in: "type:locally"))
+        // Files another computer sent (type remote) are files too: asked for here, left out elsewhere.
+        #expect(LocalFiles.asked(in: "a type:remote"))
+        #expect(LocalFiles.asked(in: "(type:local OR type:remote) pi"))
+        #expect(!LocalFiles.asked(in: "a -type:remote"))
+        #expect(SearchText.forHister("x -type:local") == "x -type:local -label:vault -metadata.source:vault -type:remote -metadata.source:code")
+        #expect(Notes.withoutExclusion("rust* -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code") == "rust*")
     }
 
     @Test func aFileIsKnownByItsAddressAndOpensFromHister() {

@@ -206,7 +206,7 @@ struct SearchResultsView: View {
         case .images, .videos, .news:
             _webModel = State(initialValue: WebResultsModel(query: SearxClient.webQuery(query), category: scope.webCategory))
         case .smallweb: _smallWebModel = State(initialValue: SmallWebModel(query: SearxClient.webQuery(query)))
-        // The folders Hister watches (`type:local`), here and nowhere else.
+        // The folders Hister watches and files other computers sent (`LocalFiles.term`), here and nowhere else.
         case .files:
             _model = State(initialValue: ResultsModel(query: LocalFiles.query(query)))
         // Your repos (`metadata.source:code`): CodeResults, with its filters.

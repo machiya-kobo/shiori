@@ -583,16 +583,16 @@ test('the last plain word is a prefix', () => {
 });
 
 test('Hister never gets the notes or the files', () => {
-  assert.equal(S.histerText('hist'), '(hist|hist*) -label:vault -metadata.source:vault -type:local -metadata.source:code');
-  assert.equal(S.histerText('raspberry pi'), 'raspberry (pi|pi*) -label:vault -metadata.source:vault -type:local -metadata.source:code');
+  assert.equal(S.histerText('hist'), '(hist|hist*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
+  assert.equal(S.histerText('raspberry pi'), 'raspberry (pi|pi*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
   // Kura keeps the plain prefix (it has no (a|b)).
   assert.equal(S.prefixLastWord('raspberry pi'), 'raspberry pi*');
   assert.equal(S.prefixLastWord('raspberry pi', { union: true }), 'raspberry (pi|pi*)');
   assert.equal(S.prefixLastWord('町家', { union: true }), '(町家|町家*)');
-  assert.equal(S.histerText('*'), '* -label:vault -metadata.source:vault -type:local -metadata.source:code');
-  assert.equal(S.histerText(''), '-label:vault -metadata.source:vault -type:local -metadata.source:code');
+  assert.equal(S.histerText('*'), '* -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
+  assert.equal(S.histerText(''), '-label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
   // Once, however often it's applied.
-  assert.equal(S.histerText('x -label:vault -metadata.source:vault'), 'x -label:vault -metadata.source:vault -type:local -metadata.source:code');
+  assert.equal(S.histerText('x -label:vault -metadata.source:vault'), 'x -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
   assert.equal(S.histerText(S.histerText('x')), S.histerText('x'));
   assert.equal(S.typedQuery('rust* -label:vault -metadata.source:vault -type:local'), 'rust');
   assert.equal(S.typedQuery('(rust|rust*) -label:vault -metadata.source:vault -type:local'), 'rust');
@@ -611,8 +611,8 @@ test("Nogon's AND, OR and NOT: stray ones quoted, an OR grouped (scripts/operato
     assert.equal(S.typedQuery(S.histerText(c.typed)), c.shown, c.typed);
   }
   // "a OR b -label:vault" would be "a OR (b -label:vault)": a's notes in.
-  assert.equal(S.histerText('a OR b'), '(a OR b) -label:vault -metadata.source:vault -type:local -metadata.source:code');
-  assert.equal(S.filesQuery('a OR b'), 'type:local (a OR b)');
+  assert.equal(S.histerText('a OR b'), '(a OR b) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
+  assert.equal(S.filesQuery('a OR b'), '(type:local OR type:remote) (a OR b)');
   assert.equal(S.codeQuery('bug OR crash'), 'metadata.source:code (bug OR crash)');
   assert.equal(S.histerText(S.histerText('a OR b')), S.histerText('a OR b'));
   assert.equal(S.rankedText('rock AND'), 'rock "AND"');
@@ -663,13 +663,19 @@ test("the plain words' pages lead, the filtered page fills in, opened ones from 
 });
 
 test('the Files tab asks for the files and only them (LocalFiles twins)', () => {
-  assert.equal(S.filesQuery('pi setup'), 'type:local pi setup');
-  assert.equal(S.filesQuery(''), 'type:local *');
-  assert.equal(S.histerText(S.filesQuery('pi set')), 'type:local pi (set|set*) -label:vault -metadata.source:vault -metadata.source:code');
-  assert.equal(S.histerText(S.filesQuery('')), 'type:local * -label:vault -metadata.source:vault -metadata.source:code');
+  assert.equal(S.filesQuery('pi setup'), '(type:local OR type:remote) pi setup');
+  assert.equal(S.filesQuery(''), '(type:local OR type:remote) *');
+  assert.equal(S.histerText(S.filesQuery('pi set')), '(type:local OR type:remote) pi (set|set*) -label:vault -metadata.source:vault -metadata.source:code');
+  assert.equal(S.histerText(S.filesQuery('')), '(type:local OR type:remote) * -label:vault -metadata.source:vault -metadata.source:code');
   assert.ok(S.asksForFiles('a type:local b'));
   assert.ok(!S.asksForFiles('a -type:local'));
   assert.ok(!S.asksForFiles('type:locally'));
+  // Files another computer sent (type remote) are files too: asked for here, left out elsewhere.
+  assert.ok(S.asksForFiles('a type:remote'));
+  assert.ok(S.asksForFiles('(type:local OR type:remote) pi'));
+  assert.ok(!S.asksForFiles('a -type:remote'));
+  assert.equal(S.histerText('x -type:local'), 'x -type:local -label:vault -metadata.source:vault -type:remote -metadata.source:code');
+  assert.equal(S.typedQuery('(rust|rust*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code'), 'rust');
 });
 
 test('a file is known by its address and opens from Hister (LocalFiles twins)', () => {
@@ -1275,8 +1281,8 @@ test("who Hister says is signed in, from /api/profile, never from a bare 200", (
 test('Code: its own pill, never anywhere else, filters as metadata terms (CodeDocs twins)', () => {
   const plain = (v) => JSON.parse(JSON.stringify(v));
   // Every other query leaves code out; the Code pill's keeps it, and the other exclusions.
-  assert.equal(S.histerText('kura'), '(kura|kura*) -label:vault -metadata.source:vault -type:local -metadata.source:code');
-  assert.equal(S.histerText(S.codeQuery('tag page')), 'metadata.source:code tag (page|page*) -label:vault -metadata.source:vault -type:local');
+  assert.equal(S.histerText('kura'), '(kura|kura*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
+  assert.equal(S.histerText(S.codeQuery('tag page')), 'metadata.source:code tag (page|page*) -label:vault -metadata.source:vault -type:local -type:remote');
   assert.equal(S.histerText(S.histerText('x')), S.histerText('x'));
   assert.equal(S.typedQuery(S.histerText('kura')), 'kura');
   // Filters before the words, so the last word stays a prefix.
@@ -1415,7 +1421,7 @@ test("a page's own Settings keep only what SharedSettings.apply would, and never
 
 // The same cases as CodeDocsTests' aDanglingQuoteIsClosed.
 test('a dangling quote is closed before the exclusions go on (SearchText twins)', () => {
-  const suffix = ' -label:vault -metadata.source:vault -type:local -metadata.source:code';
+  const suffix = ' -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code';
   assert.equal(S.histerText('raspberry "pi'), 'raspberry "pi"' + suffix);
   assert.equal(S.histerText('"raspberry pi" zero'), '"raspberry pi" (zero|zero*)' + suffix);
   assert.equal(S.histerText('"'), '""' + suffix);

@@ -35,7 +35,7 @@ check('a sign-in done goes home', navigation('https://kura.example/', { config: 
 check('fitSize', fitSize(1366, 768), [1200, 652]);
 check('a 403 asks for a sign-in', replyState({ status: 403, json: {} }), 'signin');
 check('normalizeURL', S.normalizeURL('https://www.Example.com/a/b/?utm_source=x&q=1'), 'example.com/a/b?q=1');
-check('histerText', S.histerText('machi'), '(machi|machi*) -label:vault -metadata.source:vault -type:local -metadata.source:code');
+check('histerText', S.histerText('machi'), '(machi|machi*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code');
 const tokenConfig = { server: 'https://h.example/', smallweb: 'https://sw.example/', histerToken: 'ABCDEFGHJKLMNPQRSTUVWXYZ23' };
 check('histerHeaders (server)', histerHeaders(tokenConfig, 'https://h.example/search', S), { 'X-Access-Token': 'ABCDEFGHJKLMNPQRSTUVWXYZ23' });
 check('histerHeaders (gateway)', histerHeaders(tokenConfig, 'https://sw.example/api/save', S), {});

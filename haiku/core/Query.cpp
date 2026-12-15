@@ -105,8 +105,28 @@ bool Contains(const std::vector<std::string>& words, const std::string& w)
 }
 
 const char* const kNotesExclusion = "-label:vault -metadata.source:vault";
-const char* const kFilesTerm = "type:local";
-const char* const kFilesExclusion = "-type:local";
+// Files: the folders Hister watches (type local) and files other
+// computers send with `nogon import file` (type remote). Only the Files
+// pill asks for them; every other query leaves both out.
+const char* const kFilesTerm = "(type:local OR type:remote)";
+const char* const kFilesExclusions[] = {"-type:local", "-type:remote"};
+
+// A query that asks for files: type:local or type:remote among its words,
+// bare or in a group ("(type:local").
+bool AsksForFiles(const std::vector<std::string>& words)
+{
+	for (const auto& w : words) {
+		size_t a = 0, b = w.size();
+		while (a < b && w[a] == '(')
+			a++;
+		while (b > a && w[b - 1] == ')')
+			b--;
+		std::string bare = w.substr(a, b - a);
+		if (bare == "type:local" || bare == "type:remote")
+			return true;
+	}
+	return false;
+}
 const char* const kCodeTerm = "metadata.source:code";
 const char* const kCodeExclusion = "-metadata.source:code";
 
@@ -361,8 +381,12 @@ std::string HisterText(const std::string& text)
 {
 	std::string sent = ExcludingNotes(HisterWords(text));
 	std::vector<std::string> words = SplitWords(sent);
-	if (!Contains(words, kFilesTerm) && !Contains(words, kFilesExclusion))
-		sent += std::string(" ") + kFilesExclusion;
+	if (!AsksForFiles(words)) {
+		for (const char* term : kFilesExclusions) {
+			if (!Contains(words, term))
+				sent += std::string(" ") + term;
+		}
+	}
 	if (!Contains(words, kCodeTerm) && !Contains(words, kCodeExclusion))
 		sent += std::string(" ") + kCodeExclusion;
 	return sent;
