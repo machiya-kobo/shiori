@@ -42,7 +42,7 @@ Loaded when you work in `web/` (and for the search page in `patches/shiori/`). T
   bar inside the results. Two left edges: a box's (the pills, the row, a card) and
   a card's text (a line among the results: its padding and edge in). The row's
   selects draw no browser chrome (Safari indents it 10px); a label draws the chevron. Thumbnails load only from the SearXNG
-  host's `/image_proxy`: anything else is dropped.
+  host's image proxy (`/image`, or `/image_proxy` before SearXNG 2026.10): anything else is dropped.
 - **Menus close on the way out**: a link or form inside a menu or sheet shuts
   it first, and `pageshow`, `popstate` and `pagehide` shut what's open.
 - **Every href goes through `S.linkHref`** and a stored address opened from

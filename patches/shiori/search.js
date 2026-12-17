@@ -2133,7 +2133,7 @@
 
   /**
    * An image URL the page may load: only ones served by our SearXNG (its
-   * /image_proxy) or inline data:image. Raw
+   * image proxy) or inline data:image. Raw
    * URLs from Google, Brave and the like are dropped, so if SearXNG ever
    * stops proxying its JSON, the phone still never contacts them.
    */
@@ -2145,9 +2145,9 @@
       const u = new URL(raw, searxBase);
       if (u.origin === new URL(searxBase).origin) return u.href;
       // The web page reaches SearXNG through a path on its own host, while
-      // SearXNG writes its image_proxy links for its own address: send
+      // SearXNG writes its image-proxy links for its own address: send
       // those the same way. Still only ever SearXNG's image proxy.
-      if (/\/image_proxy$/.test(u.pathname)) return new URL('image_proxy' + u.search, searxBase).href;
+      if (S.isImageProxy(u.pathname)) return new URL(u.pathname.split('/').pop() + u.search, searxBase).href;
       return null;
     } catch (_) {
       return null;

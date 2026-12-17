@@ -505,15 +505,23 @@
   }
 
   /**
+   * SearXNG's image proxy: `/image` since its 2026-10 release, `/image_proxy`
+   * before (SearxClient.isImageProxy). Takes a URL's pathname.
+   */
+  function isImageProxy(pathname) {
+    return /\/image(?:_proxy)?$/.test(pathname);
+  }
+
+  /**
    * An image result's own address, for its Open Image link: SearXNG's
-   * image_proxy carries it as `url`; any other http(s) address is its own.
+   * image proxy carries it as `url`; any other http(s) address is its own.
    * '' when there's none to link.
    */
   function originalImage(src) {
     const href = safeHref(src);
     if (!href) return '';
     const u = new URL(href);
-    if (!/\/image_proxy$/.test(u.pathname)) return href;
+    if (!isImageProxy(u.pathname)) return href;
     return safeHref(u.searchParams.get('url') || '');
   }
 
@@ -4555,6 +4563,7 @@
     archiveURL,
     safeHref,
     originalImage,
+    isImageProxy,
     linkHref,
     PULL,
     PULL_IDLE,

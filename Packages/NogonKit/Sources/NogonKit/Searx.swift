@@ -10,7 +10,7 @@ public struct WebResult: Sendable, Equatable, Hashable, Identifiable {
     public var engines: [String]
     /// SearXNG's score: its engines' votes, higher first (`WebOrder.byScore`); 0 when it sent none.
     public var score: Double = 0
-    /// Only a URL on the SearXNG host (its /image_proxy), else nil: the
+    /// Only a URL on the SearXNG host (its image proxy), else nil: the
     /// device never loads images from the engines' own hosts.
     public var thumbnail: URL?
     public var published: Date?
@@ -51,7 +51,7 @@ public struct WebResult: Sendable, Equatable, Hashable, Identifiable {
     /// the address as given; never anything but the web's schemes.
     public var originalImage: URL? {
         guard let given = SafeHref.url(imageSource) else { return nil }
-        guard given.path().hasSuffix("/image_proxy") else { return given }
+        guard SearxClient.isImageProxy(given) else { return given }
         return SafeHref.url(URLComponents(url: given, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "url" }?.value)
     }
 
@@ -277,11 +277,18 @@ public struct SearxClient: Sendable {
     func proxied(_ raw: String?) -> URL? {
         guard let raw, !raw.isEmpty, let url = URL(string: raw, relativeTo: baseURL)?.absoluteURL else { return nil }
         if url.scheme == baseURL.scheme && url.host() == baseURL.host() && url.port == baseURL.port { return url }
-        guard url.path().hasSuffix("/image_proxy"),
-            var components = URLComponents(url: baseURL.appending(path: "image_proxy"), resolvingAgainstBaseURL: false)
+        guard Self.isImageProxy(url),
+            var components = URLComponents(url: baseURL.appending(path: url.lastPathComponent), resolvingAgainstBaseURL: false)
         else { return nil }
         components.percentEncodedQuery = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQuery
         return components.url
+    }
+
+    /// SearXNG's image proxy: `/image` since its 2026-10 release,
+    /// `/image_proxy` before (search-core's `S.isImageProxy`).
+    static func isImageProxy(_ url: URL) -> Bool {
+        let path = url.path()
+        return path.hasSuffix("/image") || path.hasSuffix("/image_proxy")
     }
 
     // Format styles are values: made once, shared, no formatter per result.

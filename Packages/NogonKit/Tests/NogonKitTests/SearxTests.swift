@@ -71,9 +71,23 @@ struct SearxTests {
         let searx = SearxClient(serverURL: "https://searxng.example/")!
         let moved = searx.proxied("https://search.example/image_proxy?url=https%3A%2F%2Fi.example%2Fa.png&h=abc")
         #expect(moved?.absoluteString == "https://searxng.example/image_proxy?url=https%3A%2F%2Fi.example%2Fa.png&h=abc")
+        // SearXNG's proxy is /image since its 2026-10 release: kept as named.
+        let renamed = searx.proxied("https://search.example/image?url=https%3A%2F%2Fi.example%2Fa.png&h=abc")
+        #expect(renamed?.absoluteString == "https://searxng.example/image?url=https%3A%2F%2Fi.example%2Fa.png&h=abc")
         // Anything but the image proxy, elsewhere: dropped.
         #expect(searx.proxied("https://tracker.example/pixel.gif") == nil)
         #expect(searx.proxied("https://search.example/search?q=x") == nil)
+        #expect(searx.proxied("https://search.example/images?url=x") == nil)
+    }
+
+    // The same cases as search-core.test.mjs's isImageProxy.
+    @Test func imageProxyPaths() {
+        for yes in ["/image", "/image_proxy", "/searx/image", "/searx/image_proxy"] {
+            #expect(SearxClient.isImageProxy(URL(string: "https://s.example\(yes)")!), "\(yes)")
+        }
+        for no in ["/images", "/image/x", "/search", "/my_image", "/"] {
+            #expect(!SearxClient.isImageProxy(URL(string: "https://s.example\(no)")!), "\(no)")
+        }
     }
 }
 

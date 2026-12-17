@@ -494,7 +494,7 @@ export function proxiedImage(raw) {
   if (typeof raw !== 'string' || !raw) return '';
   try {
     const u = new URL(raw, location.origin + ROOT + 'searx/');
-    return /\/image_proxy$/.test(u.pathname) ? `${ROOT}searx/image_proxy${u.search}` : '';
+    return S.isImageProxy(u.pathname) ? `${ROOT}searx/${u.pathname.split('/').pop()}${u.search}` : '';
   } catch (_) {
     return '';
   }

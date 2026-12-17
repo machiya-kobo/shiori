@@ -1367,10 +1367,18 @@ test("an image result's Open Image link is the picture's own address, out of Sea
   const proxied = 'https://searx.example/image_proxy?url=' + encodeURIComponent('https://img.example/a/pi.jpg?hash=1') + '&h=abc';
   assert.equal(S.originalImage(proxied), 'https://img.example/a/pi.jpg?hash=1');
   assert.equal(S.originalImage('https://img.example/b.png'), 'https://img.example/b.png');
+  // SearXNG's proxy is /image since its 2026-10 release.
+  assert.equal(S.originalImage(proxied.replace('/image_proxy?', '/image?')), 'https://img.example/a/pi.jpg?hash=1');
   for (const bad of ['https://searx.example/image_proxy?h=abc', 'https://searx.example/image_proxy?url=javascript:alert(1)',
     'data:image/png;base64,AAAA', '', null]) {
     assert.equal(S.originalImage(bad), '', String(bad));
   }
+});
+
+// The same cases as SearxTests.swift's imageProxyPaths.
+test("SearXNG's image proxy is /image, or /image_proxy before its 2026-10 release", () => {
+  for (const yes of ['/image', '/image_proxy', '/searx/image', '/searx/image_proxy']) assert.equal(S.isImageProxy(yes), true, yes);
+  for (const no of ['/images', '/image/x', '/search', '/my_image', '/', '']) assert.equal(S.isImageProxy(no), false, no);
 });
 
 // The same cases as SafeHrefTests.swift.
