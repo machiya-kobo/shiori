@@ -1,7 +1,7 @@
 # mac-bridge (shiori classic/bridge): Shiori for Classic Macintosh's plain-HTTP way into Hister and Kura.
 # Stdlib Python only. Build context: this directory. Runs as uid 1000 with no state.
 # The base is pinned by digest; run machiya's tools/pin-bases before each mac-bridge release.
-FROM public.ecr.aws/docker/library/python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+FROM public.ecr.aws/docker/library/python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
 RUN adduser -D -u 1000 -h /nonexistent -s /sbin/nologin bridge
 WORKDIR /app
 COPY bridge.py /app/

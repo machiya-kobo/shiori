@@ -5,6 +5,15 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.36.1 (2026-12-18)
+
+- Images show again with SearXNG 2026.10 and later, which moved its
+  image proxy from `/image_proxy` to `/image`: Shiori now takes pictures
+  from either address. The same change covers the apps, the web app and
+  the search page.
+- For hosts: the shiori-web and mac-bridge images' Python base re-pinned
+  to its current digest.
+
 ## 1.36.0 (2026-12-15)
 
 - All's web results come in a steadier order. The same page found by
