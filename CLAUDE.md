@@ -19,7 +19,7 @@ media.md, backgrounds.md, features.md). `CONTRIBUTING.md` says how to send a cha
 | `patches/` | The Safari extension: patches applied to upstream Hister's built extension (`vendor/hister`, a submodule), and the search page `patches/shiori/search.*` with `search-core.js`, the logic shared with Swift. |
 | `web/`, `scripts/` | The web app (`web/app/`, a PWA), the dev server, the build scripts and the Node tests. |
 | `linux/`, `haiku/`, `classic/` | Shiori for Linux (GJS Flatpak), Haiku (C++ on the Be API) and Classic Macintosh (C on Retro68), with `classic/bridge/` (mac-bridge, a LAN proxy). |
-| `tools/` | The Quickstart test, the sample data and the screenshot tool. |
+| `tools/` | The Quickstart and container tests, `check-services` (read-only: does an upgraded SearXNG or Nogon still answer as Shiori needs), the sample data and the screenshot tool. |
 
 ## Setup, build, test
 

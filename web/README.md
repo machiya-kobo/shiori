@@ -183,6 +183,16 @@ cosign verify ghcr.io/machiya-kobo/shiori-web:<version> \
 Build it yourself with `docker build -f docker/shiori-web/Dockerfile -t shiori-web .` from the repository root, and test
 it with `tools/container-test`.
 
+**After upgrading SearXNG or Nogon**, run `tools/check-services`: a service
+can be healthy and still break Shiori (SearXNG 2026.10 moved its image proxy,
+and every picture was a 404). It's read-only, one Python file with nothing to
+install, and exits 1 when something Shiori needs is missing:
+
+```bash
+tools/check-services --searxng https://searxng.example.com/ \
+  --nogon https://nogon.example.com/ --nogon-token-command 'pass show nogon-token'
+```
+
 ## Basic Search (no JavaScript)
 
 With JavaScript off, the search page's `<noscript>` refreshes to `/basic`,
