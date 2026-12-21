@@ -75,6 +75,38 @@
       "want": ["https://roadrunner.example/shop", "https://www.acme.example/", "https://news.example/traps"]
     },
     {
+      "name": "a name the search only starts, spelled out by two other sites: its first result leads",
+      "texts": ["galleria theaters"],
+      "results": [
+        { "url": "https://en.wiki.example/Galleria", "title": "Galleria Film House - Wiki", "score": 3.7 },
+        { "url": "https://www.tickets.example/galleria", "title": "Galleria Film House & Cafe - Tickets", "score": 3.0 },
+        { "url": "https://galleriafilmhouse.example/", "title": "Movie Theater for Indie Films", "score": 2.9 },
+        { "url": "https://galleriafilmhouse.example/now", "title": "Playing Now | Galleria Theaters", "score": 0.6 }
+      ],
+      "want": ["https://galleriafilmhouse.example/", "https://en.wiki.example/Galleria", "https://www.tickets.example/galleria", "https://galleriafilmhouse.example/now"]
+    },
+    {
+      "name": "spelled out by one other site, on two of its pages: not enough",
+      "texts": ["running shoes"],
+      "results": [
+        { "url": "https://www.reviews.example/shoes", "title": "The Best Shoes at Running Warehouse", "score": 3.0 },
+        { "url": "https://blog.reviews.example/sale", "title": "Running Warehouse Sale", "score": 2.0 },
+        { "url": "https://www.runningwarehouse.example/", "title": "Running Warehouse", "score": 1.0 }
+      ],
+      "want": ["https://www.reviews.example/shoes", "https://blog.reviews.example/sale", "https://www.runningwarehouse.example/"]
+    },
+    {
+      "name": "a site named outright beats one the search only starts",
+      "texts": ["galleria theaters"],
+      "results": [
+        { "url": "https://en.wiki.example/Galleria", "title": "Galleria Film House - Wiki", "score": 3.0 },
+        { "url": "https://www.tickets.example/galleria", "title": "Galleria Film House", "score": 2.0 },
+        { "url": "https://galleriafilmhouse.example/", "title": "Galleria Film House", "score": 1.0 },
+        { "url": "https://galleria.example/", "title": "Shops", "score": 0.5 }
+      ],
+      "want": ["https://galleria.example/", "https://en.wiki.example/Galleria", "https://www.tickets.example/galleria", "https://galleriafilmhouse.example/"]
+    },
+    {
       "name": "only the first ten are looked at",
       "texts": ["acme shoes"],
       "results": [

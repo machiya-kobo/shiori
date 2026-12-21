@@ -4044,12 +4044,16 @@
    * last when there are several, since the last is usually the thing
    * looked for ("shoes"); or words in a row run together ("home depot" →
    * homedepot, "joe's" → joes). Never a name a word only starts:
-   * "running shoes" isn't runningwarehouse.
+   * "running shoes" isn't runningwarehouse (but see calledByOthers).
    */
   function namesSite(words, name) {
     if (!name || name.length < 3) return false;
     const lead = words.length > 1 ? words.slice(0, -1) : words;
-    if (lead.some((w) => [...w].length >= 4 && w === name)) return true;
+    return lead.some((w) => [...w].length >= 4 && w === name) || runTogether(words, name);
+  }
+
+  /** Whether two or more of `words`, in a row, run together into `name`. */
+  function runTogether(words, name) {
     for (let i = 0; i < words.length; i++) {
       let joined = words[i];
       for (let j = i + 1; j < words.length && joined.length < name.length; j++) {
@@ -4061,12 +4065,32 @@
   }
 
   /**
+   * Whether a search's `words` start the site's `name` (a word of five or
+   * more letters, before the last when there are several) and the titles of
+   * two or more other sites in `results` spell all of it: for "galleria
+   * cinemas", galleriafilmhouse.example when others are titled "Galleria
+   * Film House". Nobody else's title says Running Warehouse for "running shoes".
+   */
+  function calledByOthers(words, name, results) {
+    const lead = words.length > 1 ? words.slice(0, -1) : words;
+    if (!lead.some((w) => [...w].length >= 5 && w !== name && name.startsWith(w))) return false;
+    const others = new Set();
+    for (const r of results) {
+      const site = r ? siteName(r.url) : '';
+      if (site && site !== name && runTogether(siteWords(r.title), name)) others.add(site);
+    }
+    return others.size >= 2;
+  }
+
+  /**
    * The best result (of the first `within`) from a site a text names,
    * moved to the top; the rest in order. `texts`: the search, and its
    * respelling when it has one ("galerria cinemas" names nothing; "galleria
    * cinemas" does). Of several, the one whose title and address hold the
    * most of the search's words, then the first: "acme roadrunner traps"
    * names acme and roadrunner, and "Acme Roadrunner Traps" beats "Acme Rentals".
+   * With none named, the first from a site whose name the text starts and
+   * other sites spell out (calledByOthers).
    */
   function namedSiteFirst(results, texts, within = 10) {
     const list = [...(results || [])];
@@ -4079,6 +4103,7 @@
       const hits = [...all].filter((w) => held.has(w)).length;
       if (hits > most) (at = i), (most = hits);
     });
+    if (at < 0) at = list.slice(0, within).findIndex((r) => r && words.some((w) => calledByOthers(w, siteName(r.url), list)));
     if (at > 0) list.unshift(...list.splice(at, 1));
     return list;
   }

@@ -52,11 +52,15 @@ public enum WebOrder {
     /// the last when there are several, since the last is usually the
     /// thing looked for ("shoes"); or words in a row run together ("home
     /// depot" → homedepot, "joe's" → joes). Never a name a word only
-    /// starts: "running shoes" isn't runningwarehouse.
+    /// starts: "running shoes" isn't runningwarehouse (but see `calledByOthers`).
     public static func namesSite(_ words: [String], _ name: String) -> Bool {
         guard name.count >= 3 else { return false }
         let lead = words.count > 1 ? Array(words.dropLast()) : words
-        if lead.contains(where: { $0.unicodeScalars.count >= 4 && $0 == name }) { return true }
+        return lead.contains { $0.unicodeScalars.count >= 4 && $0 == name } || runTogether(words, name)
+    }
+
+    /// Whether two or more of `words`, in a row, run together into `name`.
+    static func runTogether(_ words: [String], _ name: String) -> Bool {
         for i in words.indices {
             var joined = words[i]
             var j = i + 1
@@ -69,12 +73,30 @@ public enum WebOrder {
         return false
     }
 
+    /// Whether a search's `words` start the site's `name` (a word of five
+    /// or more letters, before the last when there are several) and the
+    /// titles of two or more other sites in `results` spell all of it: for
+    /// "galleria cinemas", galleriafilmhouse.example when others are titled
+    /// "Galleria Film House". Nobody else's title says Running Warehouse
+    /// for "running shoes".
+    static func calledByOthers(_ words: [String], _ name: String, in results: [WebResult]) -> Bool {
+        let lead = words.count > 1 ? Array(words.dropLast()) : words
+        guard lead.contains(where: { $0.unicodeScalars.count >= 5 && $0 != name && name.hasPrefix($0) }) else { return false }
+        var others: Set<String> = []
+        for result in results {
+            let site = siteName(result.url)
+            if !site.isEmpty, site != name, runTogether(siteWords(result.title), name) { others.insert(site) }
+        }
+        return others.count >= 2
+    }
+
     /// The best result (of the first `within`) from a site a text names,
     /// moved to the top; the rest in order. `texts`: the search, and its
     /// respelling when it has one. Of several, the one whose title and
     /// address hold the most of the search's words, then the first: "acme
     /// roadrunner traps" names acme and roadrunner, and "Acme Roadrunner
-    /// Traps" beats "Acme Rentals".
+    /// Traps" beats "Acme Rentals". With none named, the first from a site
+    /// whose name the text starts and other sites spell out (`calledByOthers`).
     public static func namedSiteFirst(_ results: [WebResult], texts: [String], within: Int = 10) -> [WebResult] {
         let words = texts.map(siteWords).filter { !$0.isEmpty }
         let all = Set(words.flatMap { $0 })
@@ -85,6 +107,12 @@ public enum WebOrder {
             let held = Set(siteWords("\(result.title) \(result.url)"))
             let hits = all.filter { held.contains($0) }.count
             if hits > most { (at, most) = (i, hits) }
+        }
+        if at < 0 {
+            at = results.prefix(within).firstIndex { result in
+                let name = siteName(result.url)
+                return words.contains { calledByOthers($0, name, in: results) }
+            } ?? -1
         }
         guard at > 0 else { return results }
         var list = results
