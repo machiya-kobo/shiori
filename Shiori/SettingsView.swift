@@ -222,7 +222,7 @@ struct SettingsView: View {
             } header: {
                 Text("Nogon")
             } footer: {
-                Text("Where Shiori and Safari search and save your pages.")
+                Text("Where Shiori and Safari search and save your pages. Changing to another server signs you out of this one.")
             }
             .listRowBackground(palette.surface)
 

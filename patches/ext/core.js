@@ -51,19 +51,42 @@
 const shioriHisterToken = (() => {
   const FRESH_MS = 60_000;
   const UNSET_MS = 5_000; // none (unset, or the app didn't answer): asked again soon
-  let cached = { at: 0, token: '', ttl: 0 };
+  let cached = { at: 0, token: '', server: '', ttl: 0 };
   const hasStorage = typeof chrome !== 'undefined' && !!chrome.storage && !!chrome.storage.local;
 
-  /** The token, checked ('' when the app has none). */
-  async function get({ fresh = false } = {}) {
-    if (!fresh && Date.now() - cached.at < cached.ttl) return cached.token;
-    let raw = '';
+  const originOf = (url) => {
     try {
-      raw = typeof shioriHost.histerToken === 'function' ? await shioriHost.histerToken() : '';
+      return new URL(url).origin;
+    } catch (_) {
+      return '';
+    }
+  };
+  /**
+   * Whether the token is the configured server's: the app says whose it is,
+   * and its server and this extension's can differ for a moment after a
+   * change. The token in memory is checked too, each time.
+   */
+  async function forThisServer({ token, server }) {
+    if (!token || !hasStorage || !server) return !!token;
+    try {
+      const base = (await chrome.storage.local.get(['histerURL'])).histerURL;
+      return originOf(String(base || '').trim()) === originOf(server);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** The token, checked ('' when the app has none, or one for another server). */
+  async function get({ fresh = false } = {}) {
+    if (!fresh && Date.now() - cached.at < cached.ttl && (!cached.token || (await forThisServer(cached)))) return cached.token;
+    let raw = {};
+    try {
+      raw = (typeof shioriHost.histerToken === 'function' && (await shioriHost.histerToken())) || {};
     } catch (_) {}
     const S = globalThis.ShioriSearch;
-    const token = S ? S.histerToken(raw) : '';
-    cached = { at: Date.now(), token, ttl: token ? FRESH_MS : UNSET_MS };
+    const answer = { token: S ? S.histerToken(raw.token || '') : '', server: raw.server || '' };
+    const token = (await forThisServer(answer)) ? answer.token : '';
+    cached = { at: Date.now(), token, server: answer.server, ttl: token ? FRESH_MS : UNSET_MS };
     return token;
   }
 

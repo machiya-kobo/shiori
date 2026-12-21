@@ -151,7 +151,7 @@ struct NogonSignInSection: View {
             do {
                 let signedIn = try await NogonAccount.signIn(
                     server: server, username: name, password: password, label: Self.deviceLabel)
-                problem = app.keepHisterSignIn(signedIn)
+                problem = app.keepHisterSignIn(signedIn, from: server)
                 if problem == nil {
                     // The fields leave with the password still in them (the
                     // save offer reads it then); `onDisappear` empties it.
@@ -189,7 +189,7 @@ struct NogonSignInSection: View {
             }
             do {
                 let signedIn = try await NogonAccount.finishBrowserSignIn(server: server, callback: callback)
-                problem = app.keepHisterSignIn(signedIn)
+                problem = app.keepHisterSignIn(signedIn, from: server)
                 if problem == nil { stillSignedIn = true }
             } catch {
                 problem = (error as? NogonAccount.SignInError ?? .unavailable).message

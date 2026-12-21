@@ -14,9 +14,12 @@ final class AppState {
     /// The Hister server; empty until set. Defaults to the build-time URL.
     var serverURL: String {
         didSet {
+            // Before anything reads the new address, the share sheet and
+            // Safari's extension included.
+            leaveServer(oldValue)
             UserDefaults.standard.set(serverURL, forKey: Keys.serverURL)
             SharedSettings.defaults?.set(serverURL, forKey: SharedSettings.Key.serverURL)
-            client = makeClient()
+            credentialsChanged()
             Task { await checkHisterSignIn() }
             rules = Rules(aliases: [:])
             rulesLoaded = false
@@ -320,6 +323,26 @@ final class AppState {
         NogonClient(serverURL: serverURL, token: histerToken, histerSession: histerAccount?.session)
     }
 
+    /// Another server never gets this device's sign-in or token
+    /// (`CredentialServer`): the session ends at the server it's for, then
+    /// both are forgotten here. `old`: the address before, for a version
+    /// that didn't record whose they are.
+    private func leaveServer(_ old: String) {
+        let shared = SharedSettings.defaults
+        let kept = shared?.string(forKey: SharedSettings.Key.credentialServer) ?? old
+        if CredentialServer.leaves(kept: kept, for: serverURL), histerAccount != nil || !histerToken.isEmpty {
+            if let account = histerAccount, let server = NogonClient(serverURL: kept)?.baseURL {
+                Task { await NogonAccount.signOut(server: server, sessionID: account.sessionID) }
+            }
+            NogonKeychain.signOut()
+            NogonKeychain.save("")
+            histerAccount = nil
+            histerToken = ""
+            forgetAccountCopies()
+        }
+        if CredentialServer.isServer(serverURL) { shared?.set(serverURL, forKey: SharedSettings.Key.credentialServer) }
+    }
+
     /// A new credential: a new client, and what came from the old one asked again.
     private func credentialsChanged() {
         client = makeClient()
@@ -409,7 +432,12 @@ final class AppState {
     }
 
     /// Keeps a sign-in. Nil when kept, else what to tell the person.
-    func keepHisterSignIn(_ signedIn: NogonAccount.SignedIn) -> String? {
+    /// `server`: the one it came from. Changed meanwhile, it isn't kept.
+    func keepHisterSignIn(_ signedIn: NogonAccount.SignedIn, from server: URL) -> String? {
+        guard client?.baseURL == server else {
+            Task { await NogonAccount.signOut(server: server, sessionID: signedIn.sessionID) }
+            return "The server changed while you were signing in. Sign in again."
+        }
         guard NogonKeychain.saveSignIn(session: signedIn.session, sessionID: signedIn.sessionID, username: signedIn.username) else {
             return "The Keychain didn't keep the sign-in. Try again."
         }
@@ -976,6 +1004,9 @@ final class AppState {
         shared?.set(searxngURL, forKey: SharedSettings.Key.searxngURL)
         shared?.set(theme.rawValue, forKey: SharedSettings.Key.theme)
         shared?.set(textSize.rawValue, forKey: SharedSettings.Key.textSize)
+        // A build with another server's address than the last one's, too.
+        leaveServer(serverURL)
+        client = makeClient()
         shared?.set(serverURL, forKey: SharedSettings.Key.serverURL)
         mediaAddresses = Dictionary(uniqueKeysWithValues: MediaService.allCases.map { ($0, defaults.string(forKey: Self.mediaAddressKey($0)) ?? "") })
         mediaOff = Set((defaults.stringArray(forKey: Self.mediaOffKey) ?? []).compactMap(MediaService.init(rawValue:)))

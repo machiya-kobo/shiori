@@ -44,9 +44,9 @@ const shioriHost = (() => {
     async histerToken() {
       try {
         const reply = await send({ type: 'hister' });
-        return reply && typeof reply.token === 'string' ? reply.token : '';
+        return reply && typeof reply.token === 'string' ? { token: reply.token, server: String(reply.server || '') } : { token: '', server: '' };
       } catch (_) {
-        return '';
+        return { token: '', server: '' };
       }
     },
   };

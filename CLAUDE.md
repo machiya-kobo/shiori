@@ -105,7 +105,8 @@ From a fresh clone (`git clone --recurse-submodules`; or `git submodule update -
   edits aliases only through Keep Collections Current (docs/ai.md). Only
   `@`-aliases are collections (`Rules.isCollectionKeyword` /
   `S.isCollectionKeyword`); an alias about the vault (`@notes`, `@pages`) is not.
-- **Credentials** (docs/signing-in.md). Hister's token (`X-Access-Token`)
+- **Credentials** (docs/signing-in.md). The apps' sign-in and token go only to the
+  server they were made for (`CredentialServer`): another one signs out. Hister's token (`X-Access-Token`)
   goes to the Hister server and nowhere else; never in a URL, a log, a
   settings file or the offline queue, and no request carrying one follows a
   redirect to another origin. The Machiya token (`mch_…` pasted, `mcd_…` from `POST /api/pair`)

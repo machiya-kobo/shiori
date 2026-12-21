@@ -60,10 +60,11 @@ function loadBackground({ network, storage = fakeStorage({ histerURL: BASE, ...R
       storage: { local: storage, onChanged: storage.onChanged },
       runtime: {
         getManifest: () => ({ version: '9.8.7' }),
-        sendNativeMessage: async (_app, message) => (message.type === 'hister' ? { token: ctx.histerFromApp } : {}),
+        sendNativeMessage: async (_app, message) => (message.type === 'hister' ? { token: ctx.histerFromApp, server: ctx.serverFromApp } : {}),
       },
     },
     histerFromApp: hister,
+    serverFromApp: BASE,
     fetch,
     Response,
     Headers,
@@ -239,6 +240,29 @@ test("every request to Hister goes without the browser's cookies, the rules' own
     assert.equal(c.init.headers['X-Access-Token'], 'ABCDEFGHJKLMNPQRSTUVWXYZ23', c.url);
     assert.equal(c.init.redirect, 'error', c.url);
   }
+});
+
+test("Hister's token goes only to the server the app says it is for, one in memory too", async () => {
+  const storage = fakeStorage({ histerURL: BASE, ...RULES }, { events: true });
+  const { ctx, calls } = loadBackground({ network: async () => new Response('{"skip":[]}'), storage, hister: 'ABCDEFGHJKLMNPQRSTUVWXYZ23' });
+  await settle();
+  const OTHER = 'https://other.example/';
+  const tokensAt = (base) => calls.filter((c) => c.url.startsWith(base)).map((c) => (c.init && c.init.headers && c.init.headers['X-Access-Token']) || '');
+  await ctx.fetch(BASE + 'api/rules');
+  assert.ok(tokensAt(BASE).includes('ABCDEFGHJKLMNPQRSTUVWXYZ23'), 'its own server gets it');
+  // The server changes while the token is still in memory.
+  await storage.set({ histerURL: OTHER });
+  await ctx.fetch(OTHER + 'api/rules');
+  await ctx.fetch(OTHER + 'api/add', addInit({ url: 'https://a.example/', html: '<p>x</p>' }));
+  await settle();
+  assert.ok(tokensAt(OTHER).length >= 2);
+  assert.deepEqual([...new Set(tokensAt(OTHER))], ['']);
+  // Signed in there: its own token.
+  ctx.histerFromApp = 'ZYXWVUTSRQPNMLKJHGFEDCBA45';
+  ctx.serverFromApp = 'https://other.example';
+  await new Promise((r) => setTimeout(r, 5));
+  calls.length = 0;
+  assert.equal(await vm.runInContext('shioriHisterToken.get({ fresh: true })', ctx), 'ZYXWVUTSRQPNMLKJHGFEDCBA45');
 });
 
 test("on a fresh install (no settings stored yet) Kura's address is the build's", async () => {

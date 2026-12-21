@@ -52,7 +52,11 @@ nonisolated final class SafariWebExtensionHandler: NSObject, NSExtensionRequestH
             // background checks it again). None: an empty reply.
             let token = NogonKeychain.token
             if !token.isEmpty {
-                reply = ["token": token]
+                // And whose it is: the extension sends it to that server alone.
+                let shared = SharedSettings.defaults
+                let server = shared?.string(forKey: SharedSettings.Key.credentialServer)
+                    ?? shared?.string(forKey: SharedSettings.Key.serverURL) ?? ""
+                reply = ["token": token, "server": server]
             }
         case "recent":
             if let query = message?["q"] as? String { SharedSettings.recordSearch(query) }

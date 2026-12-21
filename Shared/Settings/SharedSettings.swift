@@ -109,6 +109,8 @@ nonisolated enum SharedSettings {
         static let textSizeDevice = "textSizeDevice"
         /// The Hister server, for the share extension and shortcuts.
         static let serverURL = "serverURL"
+        /// The server the Nogon sign-in and token are for (`CredentialServer`): an address, never a credential.
+        static let credentialServer = "credentialServer"
         /// The server's topic labels, cached for the share sheet's picker.
         static let labels = "labels"
         /// The Safari extension's offline queue, as its background reports it:

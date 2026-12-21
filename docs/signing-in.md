@@ -120,6 +120,13 @@ forgets both. A browser signs out on the helper's `/machiya/sessions` page
 is separate: make a new one in Nogon (`nogon user update <you>
 --regen-token`, Hister 0.20's `hister update-user`) and every holder needs the new one.
 
+**Another server.** The apps' sign-in and token belong to the server they
+were made for (`CredentialServer`: scheme, host and port). Setting another
+ends the session at the first one and forgets both before anything is sent
+to the new address; an empty or half-typed address changes nothing. The app
+tells Safari's extension whose the token is, and the extension sends it
+there alone.
+
 **Testing.** Never against a live Nogon: a sign-in writes a session.
 NogonKit's `NogonUsersLiveTests` run against a throwaway Nogon with
 users (`HISTER_USERS_URL`, `HISTER_USERS_NAME`, `HISTER_USERS_PASSWORD`,
