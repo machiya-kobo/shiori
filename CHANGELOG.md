@@ -5,6 +5,35 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.36.2 (2026-12-21)
+
+Privacy fixes. Update every device you read notes on.
+
+- Summarize never sends a note to a cloud engine. In the apps, a note
+  opened from Library → Opened was taken for a web page, so with a cloud
+  engine set up it could go there when Apple Intelligence and a local
+  server didn't answer. Anything that may be a note now counts as one.
+- A note from another vault never goes to Nogon, nor does its address. The
+  Linux and Haiku apps saved one when asked to; a link that redirects to
+  one got past Save Links and the waiting pages; the Safari extension
+  could send its address with a label, a skip rule or a lookup, and a
+  note that was waiting after its vault was made private; Classic asked
+  Nogon for one when you followed a link to it.
+- The Safari extension never saves Shiori's own pages, where private notes
+  show, and sends Nogon no cookies.
+- Pictures from notes are no longer kept on disk by the apps, and what
+  was kept is removed.
+- Haiku's sign-in never follows a redirect with your password.
+- A site that others call by its full name comes first when your search
+  starts that name: "galleria theaters" finds Galleria Film House's own
+  site before the ticket sellers.
+- AI: Claude Sonnet 5.6 is the default Anthropic model. A device that
+  never chose a model moves to it; a model you chose stays.
+- For hosts: `tools/check-services` checks, read-only, that an upgraded
+  SearXNG or Nogon still answers the way Shiori needs.
+- For hosts: the shiori-web image's nginx base re-pinned to its current
+  digest.
+
 ## 1.36.1 (2026-12-18)
 
 - Images show again with SearXNG 2026.10 and later, which moved its
