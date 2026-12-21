@@ -26,7 +26,7 @@ public enum AIProvider: String, Sendable, CaseIterable, Codable {
     /// rather than trusting these strings.
     public var defaultModel: String {
         switch self {
-        case .anthropic: "claude-sonnet-5-5"
+        case .anthropic: "claude-sonnet-5-6"
         case .openAI: "gpt-6-luna"
         case .appleIntelligence, .local: ""
         }

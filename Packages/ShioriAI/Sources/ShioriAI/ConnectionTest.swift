@@ -11,7 +11,7 @@ extension OpenAICompatibleClient: AIModelListing {}
 
 /// Settings → AI → Test Connection: is the key good, is the chosen model
 /// one the provider offers, and does it answer? The model check is how a
-/// default newer than this code's reference material (Sonnet 5.5, GPT-6
+/// default newer than this code's reference material (Sonnet 5.6, GPT-6
 /// Luna) gets confirmed rather than trusted.
 public enum ConnectionTest {
     public enum Outcome: Sendable, Equatable {
@@ -84,7 +84,7 @@ public enum ConnectionTest {
         content: .none)
 
     /// The offered models that share the most name parts with the one
-    /// asked for ("claude-sonnet-5-5" → the other Sonnets first), up to 6.
+    /// asked for ("claude-sonnet-5-6" → the other Sonnets first), up to 6.
     static func nearest(to model: String, in offered: [String]) -> [String] {
         let wanted = Set(model.lowercased().split(whereSeparator: { $0 == "-" || $0 == "." }))
         func score(_ id: String) -> Int {

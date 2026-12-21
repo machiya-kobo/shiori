@@ -16,7 +16,7 @@ struct AISettingsTests {
         // The build's SHIORI_AI_NEVER_SUGGEST; none here.
         #expect(settings.neverSuggest == AISettings.defaultNeverSuggest)
         #expect(AISettings.defaultNeverSuggest.isEmpty)
-        #expect(settings.anthropicModel == "claude-sonnet-5-5")
+        #expect(settings.anthropicModel == "claude-sonnet-5-6")
         #expect(settings.openAIModel == "gpt-6-luna")
     }
 
@@ -33,6 +33,19 @@ struct AISettingsTests {
         settings.neverSuggest = []
         settings.save(to: defaults)
         #expect(AISettings(from: defaults) == settings)
+    }
+
+    @Test func theOldDefaultMovesOnceButAChosenModelStays() {
+        // Stored by an earlier version's save, never chosen.
+        defaults.set("claude-sonnet-5-5", forKey: AISettings.Key.anthropicModel)
+        var settings = AISettings(from: defaults)
+        #expect(settings.anthropicModel == AISettings.defaultAnthropicModel)
+        settings.save(to: defaults)
+        #expect(defaults.string(forKey: AISettings.Key.anthropicModel) == nil)
+        // Chosen now: it stays.
+        settings.anthropicModel = "claude-sonnet-5-5"
+        settings.save(to: defaults)
+        #expect(AISettings(from: defaults).anthropicModel == "claude-sonnet-5-5")
     }
 
     @Test func anEmptiedModelIsTheDefaultAgain() {

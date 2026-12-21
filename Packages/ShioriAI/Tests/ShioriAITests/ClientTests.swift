@@ -102,7 +102,7 @@ let labelSchema: JSONValue = [
         #expect(request.value(forHTTPHeaderField: "anthropic-version") == "2023-06-01")
         let body = try json(request.httpBody)
         #expect(body["model"] as? String == "claude-sonnet-5-5")
-        #expect(body["max_tokens"] as? Int == 300)
+        #expect(body["max_tokens"] as? Int == 300 + AnthropicClient.thinkingRoom)
         #expect(body["system"] as? String == "Pick a label.")
         #expect(body["temperature"] == nil)
         #expect(body["thinking"] == nil)
@@ -145,6 +145,16 @@ let labelSchema: JSONValue = [
         let thought = #"{"content":[{"type":"thinking","thinking":"…"}],"stop_reason":"max_tokens"}"#
         #expect(throws: AIError.cutShort("")) { try AnthropicClient.text(from: Data(thought.utf8)) }
         #expect(!AIReachability.mayFallThrough(AIError.cutShort("x")))
+    }
+
+    @Test func aStructuredAnswerIsTheLastTextBlock() throws {
+        let reply = """
+            {"content":[{"type":"text","text":"{\\"label\\":"},{"type":"thinking","thinking":""},\
+            {"type":"text","text":"{\\"label\\":\\"alpha\\"}"}],"stop_reason":"end_turn"}
+            """
+        #expect(try AnthropicClient.text(from: Data(reply.utf8), json: true) == #"{"label":"alpha"}"#)
+        let failed = #"{"content":[{"type":"text","text":"{\"label\":\"alpha\"}"}],"stop_reason":"schema_enforcement_failed"}"#
+        #expect(throws: AIError.badResponse) { try AnthropicClient.text(from: Data(failed.utf8), json: true) }
     }
 
     @Test func aRefusalIsDeclinedNotAnAnswer() {

@@ -13,6 +13,10 @@ private let log = Logger(subsystem: logSubsystem, category: "ai")
 public struct AnthropicClient: AIEngine {
     public static let defaultBaseURL = URL(string: "https://api.anthropic.com/v1/")!
     static let version = "2023-06-01"
+    /// Added to each request's cap: current models always think first, and
+    /// thinking counts against `max_tokens`, so a 350-token cap could end
+    /// before any answer. A cap only: what isn't used isn't billed.
+    static let thinkingRoom = 4_096
 
     public let apiKey: String
     public let model: String
@@ -36,7 +40,7 @@ public struct AnthropicClient: AIEngine {
             log.notice(
                 "Anthropic tokens: \(usage.input) in, \(usage.cacheRead) from cache, \(usage.cacheWrite) cached, \(usage.output) out")
         }
-        return try Self.text(from: data)
+        return try Self.text(from: data, json: request.schema != nil)
     }
 
     /// Every model the key can use, by ID (`GET /v1/models`, paged).
@@ -122,7 +126,7 @@ public struct AnthropicClient: AIEngine {
         urlRequest.httpBody = try AIHTTP.encode(
             Body(
                 model: model,
-                maxTokens: request.maxTokens,
+                maxTokens: request.maxTokens + Self.thinkingRoom,
                 system: request.cacheSystem ? .cached(request.system) : .text(request.system),
                 messages: [Body.Message(role: "user", content: request.user)],
                 outputConfig: request.schema.map { Body.OutputConfig(format: .init(schema: $0)) }))
@@ -136,8 +140,10 @@ public struct AnthropicClient: AIEngine {
 
     /// The reply's text. A refusal comes back as HTTP 200 with
     /// `stop_reason: "refusal"`, so it's checked before the content; one
-    /// that hit `max_tokens` is `cutShort`, with what came.
-    static func text(from data: Data) throws -> String {
+    /// that hit `max_tokens` is `cutShort`, with what came. A structured
+    /// answer (`json`) is the last text block, since an earlier one can hold
+    /// unfinished JSON, and `schema_enforcement_failed` is no answer.
+    static func text(from data: Data, json: Bool = false) throws -> String {
         struct Envelope: Decodable {
             struct Block: Decodable {
                 let type: String
@@ -156,7 +162,9 @@ public struct AnthropicClient: AIEngine {
         }
         guard let envelope = DecodeLog.decode(Envelope.self, from: data, what: "Anthropic reply") else { throw AIError.badResponse }
         if envelope.stopReason == "refusal" { throw AIError.declined(envelope.stopDetails?.explanation) }
-        let text = envelope.content.filter { $0.type == "text" }.compactMap(\.text).joined()
+        if envelope.stopReason == "schema_enforcement_failed" { throw AIError.badResponse }
+        let texts = envelope.content.filter { $0.type == "text" }.compactMap(\.text)
+        let text = json ? texts.last ?? "" : texts.joined()
         if envelope.stopReason == "max_tokens" { throw AIError.cutShort(AIHTTP.stripFence(text)) }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AIError.emptyContent }
         return AIHTTP.stripFence(text)

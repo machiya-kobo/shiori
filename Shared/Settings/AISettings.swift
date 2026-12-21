@@ -60,7 +60,10 @@ nonisolated struct AISettings: Equatable {
     /// `AIProvider.defaultModel` (this file compiles into targets that
     /// don't link the package); Test Connection checks them against the
     /// provider's own list.
-    static let defaultAnthropicModel = "claude-sonnet-5-5"
+    static let defaultAnthropicModel = "claude-sonnet-5-6"
+    /// The default through 1.36.1, when every save stored the model even if
+    /// nobody chose it: stored without `Key.modelsChosen`, it means the default.
+    static let oldDefaultAnthropicModel = "claude-sonnet-5-5"
     static let defaultOpenAIModel = "gpt-6-luna"
 
     enum Key {
@@ -72,12 +75,14 @@ nonisolated struct AISettings: Equatable {
         static let cloud = "aiCloud"
         static let anthropicModel = "aiAnthropicModel"
         static let openAIModel = "aiOpenAIModel"
+        /// Set by a save that stores only a model that was chosen.
+        static let modelsChosen = "aiModelsChosen"
         static let autoLabel = "aiAutoLabel"
         static let applyAppleLabels = "aiApplyAppleLabels"
         static let neverSuggest = "aiNeverSuggest"
         static let autoCollections = "aiAutoCollections"
         static let all = [
-            enabled, appleIntelligence, localEnabled, localURL, localModel, cloud, anthropicModel, openAIModel, autoLabel,
+            enabled, appleIntelligence, localEnabled, localURL, localModel, cloud, anthropicModel, openAIModel, modelsChosen, autoLabel,
             applyAppleLabels, neverSuggest, autoCollections,
         ]
     }
@@ -104,6 +109,9 @@ nonisolated struct AISettings: Equatable {
         flag(Key.applyAppleLabels, &applyAppleLabels)
         if let stored = defaults.stringArray(forKey: Key.neverSuggest) { neverSuggest = stored }
         flag(Key.autoCollections, &autoCollections)
+        if !defaults.bool(forKey: Key.modelsChosen), anthropicModel == Self.oldDefaultAnthropicModel {
+            anthropicModel = Self.defaultAnthropicModel
+        }
         // An emptied model field means the default again.
         if anthropicModel.trimmingCharacters(in: .whitespaces).isEmpty { anthropicModel = Self.defaultAnthropicModel }
         if openAIModel.trimmingCharacters(in: .whitespaces).isEmpty { openAIModel = Self.defaultOpenAIModel }
@@ -117,8 +125,13 @@ nonisolated struct AISettings: Equatable {
         defaults.set(localURL, forKey: Key.localURL)
         defaults.set(localModel, forKey: Key.localModel)
         defaults.set(cloud.rawValue, forKey: Key.cloud)
-        defaults.set(anthropicModel, forKey: Key.anthropicModel)
-        defaults.set(openAIModel, forKey: Key.openAIModel)
+        // The default isn't stored, so a later version's default takes its place.
+        func model(_ value: String, default standard: String, _ key: String) {
+            if value == standard { defaults.removeObject(forKey: key) } else { defaults.set(value, forKey: key) }
+        }
+        model(anthropicModel, default: Self.defaultAnthropicModel, Key.anthropicModel)
+        model(openAIModel, default: Self.defaultOpenAIModel, Key.openAIModel)
+        defaults.set(true, forKey: Key.modelsChosen)
         defaults.set(autoLabel, forKey: Key.autoLabel)
         defaults.set(applyAppleLabels, forKey: Key.applyAppleLabels)
         defaults.set(neverSuggest, forKey: Key.neverSuggest)

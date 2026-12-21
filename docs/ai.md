@@ -33,8 +33,8 @@ turn AI on (they're not in `SharedSettings.apply`'s whitelist).
   retried from its title, site and address alone.
 - **A local server** (any OpenAI-compatible server: Ollama, LM Studio).
 - **One cloud engine**: Anthropic (Messages API) or OpenAI (chat
-  completions), raw HTTPS, no SDK. Default models: Claude Sonnet 5.5
-  (`claude-sonnet-5-5`) and GPT-6 Luna (`gpt-6-luna`). Test Anthropic and
+  completions), raw HTTPS, no SDK. Default models: Claude Sonnet 5.6
+  (`claude-sonnet-5-6`) and GPT-6 Luna (`gpt-6-luna`). Test Anthropic and
   Test OpenAI each try that provider's saved key and model, whichever is in
   use, and say what's wrong in plain words. They list the provider's models
   and offer the closest when the chosen one isn't there.

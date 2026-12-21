@@ -44,7 +44,7 @@ private let log = Logger(subsystem: ShioriID.app, category: "ai")
     @ObservationIgnored var aliasWaiters: [CheckedContinuation<Void, Never>] = []
 
     /// Pages per run, and cloud requests per day (a cost cap: a cent or so
-    /// each on Sonnet 5.5).
+    /// each on Sonnet 5.6).
     static let perRun = 25
     static let dailyCloudLimit = 200
 

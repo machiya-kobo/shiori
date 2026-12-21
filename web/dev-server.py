@@ -156,7 +156,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def ai_stub(self):
         path = self.path.split("?", 1)[0]
         if path == "/shiori/ai/status" and self.command == "GET":
-            return self.reply_json(200, {"enabled": True, "answer": True, "engine": "anthropic", "model": "claude-sonnet-5-5", "remaining": 99})
+            return self.reply_json(200, {"enabled": True, "answer": True, "engine": "anthropic", "model": "claude-sonnet-5-6", "remaining": 99})
         if path == "/shiori/ai/answer" and self.command == "POST":
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             q = body.get("q") or ""
@@ -172,7 +172,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     {"n": 3, "title": "Example three", "url": "https://example.net/three"},
                     {"n": 4, "title": "Not cited", "url": "https://example.edu/four"},
                 ],
-                "engine": "anthropic", "model": "claude-sonnet-5-5", "cached": not body.get("refresh"),
+                "engine": "anthropic", "model": "claude-sonnet-5-6", "cached": not body.get("refresh"),
             })
         if path != "/shiori/ai/summarize" or self.command != "POST":
             return self.reply_json(404, {"error": "not_found", "message": "No such endpoint."})
@@ -184,7 +184,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         time.sleep(1.5)
         return self.reply_json(200, {
             "summary": f"A stub summary of {url}.\n• The first point.\n• The second point.\n• The third point.",
-            "engine": "anthropic", "model": "claude-sonnet-5-5", "partial": False,
+            "engine": "anthropic", "model": "claude-sonnet-5-6", "partial": False,
             "cached": not body.get("refresh"), "updated": 0,
         })
 
