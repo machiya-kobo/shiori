@@ -37,6 +37,18 @@
     } catch (_) {}
     if (base && !base.endsWith('/')) base += '/';
     if (!base || !/^https?:\/\//i.test(base) || !url.startsWith(base)) return originalFetch(input, init);
+    // Another vault's note is never labeled from here, shared or not: its
+    // address would go to Nogon, and whether it's still shared would need
+    // Kura asked first.
+    if (init && typeof init.body === 'string') {
+      const S = globalThis.ShioriSearch;
+      let page = '';
+      try {
+        page = JSON.parse(init.body).url || '';
+      } catch (_) {}
+      if (page && (!S || S.noteVault(page) !== null || S.isPrivateNote(page))) throw new Error('A note from another vault stays in Kura.');
+    }
+    init = { ...(init || {}), credentials: 'omit' };
     const headers = plainHeaders((init && init.headers) || (input && typeof input === 'object' && input.headers));
     if (!Object.keys(headers).some((k) => k.toLowerCase() === 'x-access-token')) {
       const token = await histerToken();

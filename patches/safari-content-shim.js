@@ -14,6 +14,11 @@
 // last '>' before the cap so no tag is split; Hister's parser closes
 // whatever is left open.
 
+// Shiori's own hosted pages (the search page and the web app) are never
+// captured, a manual save included: their notes can be a private vault's,
+// and only the page's own address would be checked. Each says so in a
+// <meta name="shiori-page">; answered as a skip rule would answer.
+
 (function installPageSizeCap() {
   if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) return;
 
@@ -39,6 +44,12 @@
 
   chrome.runtime.sendMessage = function cappedSendMessage(message, ...rest) {
     if (message && message.pageData) {
+      if (typeof document !== 'undefined' && document.querySelector('meta[name="shiori-page"]')) {
+        const answer = { status: 'ok', status_code: 406 };
+        const callback = rest.find((r) => typeof r === 'function');
+        if (callback) return void callback(answer);
+        return Promise.resolve(answer);
+      }
       let d = message.pageData;
       if (typeof d.html === 'string' && d.html && 'text' in d) {
         const { text: _, ...withoutText } = d;

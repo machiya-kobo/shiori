@@ -68,6 +68,7 @@ function loadBackground({ network, storage = fakeStorage({ histerURL: BASE, ...R
     Response,
     Headers,
     URL,
+    URLSearchParams,
     TypeError,
     JSON,
     setTimeout,
@@ -159,6 +160,74 @@ test('a vault made private between two captures is refused at once, never from a
   const r = await ctx.fetch(BASE + 'api/add', addInit({ url: KURA + 'v/work/n/plan', html: '<p>x</p>' }));
   assert.equal(r.status, 406);
   assert.equal(calls.filter((c) => c.url === BASE + 'api/add').length, 1);
+});
+
+test("no request names a private vault's note to Hister: labels, PDFs, rules, deletes, opened results, the badge's lookup", async () => {
+  const NOTE = 'https://kura.example/v/work/n/plan';
+  const escaped = NOTE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rules = (skip) => ({ method: 'POST', headers: {}, body: new URLSearchParams({ skip, priority: '', versioning: '' }).toString() });
+  const { ctx, calls } = loadBackground({ network: async () => new Response('{}', { status: 200 }) });
+  const toHister = () => calls.filter((c) => c.url.startsWith(BASE) && !(c.url === BASE + 'api/rules' && (c.init.method || 'GET') === 'GET'));
+  for (const [path, init] of [
+    ['api/label', addInit({ url: NOTE, label: 'x' })],
+    ['api/add_pdf', addInit({ document: { url: NOTE, title: 'Plan' }, pdf: 'eA==' })],
+    ['api/history', addInit({ url: NOTE, title: 'Plan', query: 'q' })],
+    ['api/delete', addInit({ query: `url:"${NOTE}"` })],
+    ['api/rules', rules(`https://a\\.example/ ^${escaped}$`)],
+  ]) {
+    const r = await ctx.fetch(BASE + path, init);
+    assert.equal(r.status, 406, path);
+    assert.equal(r.headers.get('X-Shiori-Refused'), 'work-note', path);
+  }
+  assert.equal((await ctx.fetch(`${BASE}api/document?url=${encodeURIComponent(NOTE)}`, { method: 'HEAD' })).status, 404);
+  assert.deepEqual(toHister(), []);
+  // Everything else still goes, a rule for a whole site and one beside an older rule for the vault too.
+  for (const [path, init] of [
+    ['api/label', addInit({ url: 'https://a.example/', label: 'x' })],
+    ['api/delete', addInit({ query: 'url:"https://a.example/"' })],
+    ['api/rules', rules(`^${escaped}$ ^https?://a\\.example/`)],
+    ['api/rules', rules('^https://a\\.example/x$')],
+    ['api/document?url=https%3A%2F%2Fa.example%2F', { method: 'HEAD' }],
+  ]) assert.equal((await ctx.fetch(BASE + path, init)).status, 200, path);
+  assert.equal(toHister().length, 5);
+});
+
+test('a note queued while its vault was shared is asked about again, and dropped once it is private', async () => {
+  const KURA = 'https://kura.example/';
+  let up = false;
+  let shared = true;
+  const network = async (url) => {
+    if (url === KURA + 'api/vaults') return new Response(JSON.stringify({ vaults: [{ name: 'personal', default: true, private: false }, { name: 'work', default: false, private: !shared }] }));
+    if (!up) throw new TypeError('Load failed');
+    return new Response('{"skip":[]}', { status: 200 });
+  };
+  const { ctx, calls, storage } = loadBackground({ network, storage: fakeStorage({ histerURL: BASE, ...RULES, shioriSettings: { niwaURL: KURA } }) });
+  await settle();
+  await ctx.fetch(BASE + 'api/add', addInit({ url: KURA + 'v/work/n/plan', html: '<p>secret</p>' }));
+  await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://a.example/', html: '<p>a</p>' }));
+  assert.equal(queued(storage).length, 2);
+  shared = false;
+  up = true;
+  calls.length = 0;
+  await ctx.fetch(BASE + 'api/rules');
+  await settle();
+  assert.deepEqual(calls.filter((c) => c.url === BASE + 'api/add').map((c) => JSON.parse(c.init.body).url), ['https://a.example/']);
+  assert.deepEqual(queued(storage), []);
+  assert.equal(JSON.stringify(storage.data).includes('secret'), false, 'its text is gone from this device');
+});
+
+test("every request to Hister goes without the browser's cookies, the rules' own fetch with the token", async () => {
+  const { ctx, calls } = loadBackground({ network: async () => new Response('{"skip":[]}'), hister: 'ABCDEFGHJKLMNPQRSTUVWXYZ23' });
+  await settle();
+  await ctx.fetch(BASE + 'api/add', { ...addInit({ url: 'https://a.example/', html: '<p>x</p>' }), credentials: 'include' });
+  await ctx.fetch(BASE + 'api/label', { ...addInit({ url: 'https://a.example/', label: 'x' }), credentials: 'include' });
+  const sent = calls.filter((c) => c.url.startsWith(BASE));
+  assert.ok(sent.length >= 3);
+  for (const c of sent) {
+    assert.equal(c.init.credentials, 'omit', c.url);
+    assert.equal(c.init.headers['X-Access-Token'], 'ABCDEFGHJKLMNPQRSTUVWXYZ23', c.url);
+    assert.equal(c.init.redirect, 'error', c.url);
+  }
 });
 
 test("on a fresh install (no settings stored yet) Kura's address is the build's", async () => {
@@ -353,6 +422,20 @@ function loadContent() {
   vm.runInContext(contentShim, ctx);
   return { ctx, sent };
 }
+
+test("Shiori's own hosted pages are never captured, by hand either: they show private notes", async () => {
+  const { ctx, sent } = loadContent();
+  ctx.document = { querySelector: (s) => (s === 'meta[name="shiori-page"]' ? {} : null) };
+  for (const action of [undefined, 'reindex']) {
+    let answer;
+    ctx.chrome.runtime.sendMessage({ pageData: { url: 'https://search.example/?q=plan', html: '<p>secret</p>' }, action }, (r) => (answer = r));
+    assert.equal(answer.status_code, 406);
+  }
+  assert.deepEqual(sent, []);
+  ctx.chrome.runtime.sendMessage({ resultData: { url: 'https://a.example/' } });
+  assert.equal(sent.length, 1, 'other messages go');
+  for (const page of ['patches/shiori/search.html', 'web/app/index.html']) assert.match(read('../' + page), /<meta name="shiori-page"/, page);
+});
 
 test('page data under the caps, with no HTML, is sent unchanged', () => {
   const { ctx, sent } = loadContent();

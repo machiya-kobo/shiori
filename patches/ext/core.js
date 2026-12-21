@@ -7,14 +7,16 @@
 //    script, which dies with the tab. We wrap fetch for the Hister API: see
 //    installCaptureQueue below.
 
-// Only requests to the configured Hister server's api/add and api/rules are
-// touched; everything else (favicons, PDFs, other API calls) passes through.
+// Only requests to the configured Hister server are touched, api/add and
+// api/rules most; everything else (favicons, pages) passes through.
 //
 // - Every POST api/add gets metadata.client = "shiori" and
 //   metadata.client_version = the manifest version.
 //
-// - POST api/add for a private vault's note (/v/<vault>/n/… that Kura
-//   doesn't mark shared) is answered 406 here and never sent or queued.
+// - Any request naming a private vault's note (/v/<vault>/n/… that Kura
+//   doesn't mark shared) is answered here (406, or 404 for a lookup) and
+//   never sent or queued; one already queued is asked about again first.
+// - Every request goes without the browser's cookies.
 // - POST api/add that fails at the network level is queued in
 //   storage.local, stamped with the visit time (`added`, unix seconds), and
 //   replayed later unchanged. An automatic capture then answers with a
@@ -256,7 +258,10 @@ const shioriHisterToken = (() => {
         const item = (await storage.get([head.key]))[head.key];
         let done = true;
         const expired = Date.now() - (head.queuedAt ?? Date.now()) > MAX_AGE_MS;
-        if (item && !expired) {
+        // Asked again: its vault may have been made private while it waited.
+        // Unanswered, every other vault is private, and the copy goes too
+        // (it's a note's text on this device).
+        if (item && !expired && !(await staysInKura(head.pageURL))) {
           // Hister's token (from the app), read at replay and never stored
           // with the queued item. Unset while the server has no users; with
           // users, a replay without it is refused and the capture kept.
@@ -269,7 +274,7 @@ const shioriHisterToken = (() => {
               method: 'POST',
               headers,
               body: item.body,
-              credentials: 'include',
+              credentials: 'omit',
               // The token never follows a redirect to another host.
               ...(histerToken ? { redirect: 'error' } : {}),
             });
@@ -400,6 +405,23 @@ const shioriHisterToken = (() => {
     const url = requestURL(input);
     const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     const endpoint = url ? await histerEndpoint(url) : '';
+    // A private vault's note never reaches Hister, not even its address,
+    // whatever names it: the automatic capture, the shortcut, the menu, a
+    // label, a skip rule, a delete, the already-indexed badge's lookup.
+    // Refused here as a skip rule would refuse it, and never queued.
+    if (endpoint) {
+      for (const page of pagesNamed(endpoint, method, url, init && init.body)) {
+        if (!(await staysInKura(page))) continue;
+        // A lookup: not there, which is so.
+        if (method === 'GET' || method === 'HEAD') return new Response(null, { status: 404, headers: { 'X-Shiori-Refused': 'work-note' } });
+        return new Response('{}', {
+          status: 406,
+          headers: { 'Content-Type': 'application/json', 'X-Shiori-Refused': 'work-note' },
+        });
+      }
+      // The token alone signs in: never the browser's own Hister session.
+      init = { ...(init || {}), credentials: 'omit' };
+    }
     // Hister's token goes on every request to Hister that lacks one (upstream
     // has none: it reads storage, where the token no longer is). A request
     // carrying it never follows a redirect: fetch would keep the header for
@@ -444,19 +466,6 @@ const shioriHisterToken = (() => {
 
     if (endpoint === 'api/add' && method === 'POST' && init && typeof init.body === 'string') {
       const prepared = prepAdd(init.body);
-      // A private vault's note never reaches Hister, whatever sent it (the
-      // automatic capture, the shortcut, the menu): refused here as a skip
-      // rule would refuse it, and never queued. Kura is asked afresh which
-      // vaults are shared, every time; unanswered, every other vault is
-      // private. Without search-core, every other vault's note is refused.
-      const S = globalThis.ShioriSearch;
-      const refused = prepared.pageURL && (S ? await S.isPrivateNoteNow(prepared.pageURL, readVaults) : /\/v\/[^/]+\//.test(prepared.pageURL));
-      if (refused) {
-        return new Response('{}', {
-          status: 406,
-          headers: { 'Content-Type': 'application/json', 'X-Shiori-Refused': 'work-note' },
-        });
-      }
       init = { ...init, body: prepared.body };
       const headers = plainHeaders(init.headers);
       let r;
@@ -487,6 +496,41 @@ const shioriHisterToken = (() => {
     return originalFetch(input, init);
   };
 
+  /**
+   * Whether a page's address must not go to Hister: a private vault's note.
+   * Kura is asked afresh which vaults are shared, every time; unanswered,
+   * every other vault is private. Without search-core, every other vault's
+   * note is refused.
+   */
+  async function staysInKura(pageURL) {
+    if (!pageURL) return false;
+    const S = globalThis.ShioriSearch;
+    return S ? S.isPrivateNoteNow(pageURL, readVaults) : /\/v\/[^/]+\//.test(pageURL);
+  }
+
+  /** The web addresses a request to Hister names: its `url` parameter, its body's page, a delete's `url:` terms, the rule being added. */
+  function pagesNamed(endpoint, method, url, body) {
+    const named = [];
+    try {
+      named.push(new URL(url).searchParams.get('url'));
+    } catch (_) {}
+    if (method === 'POST' && typeof body === 'string' && body) {
+      if (endpoint === 'api/rules') {
+        // Every rule goes each time; the new one is last (upstream's
+        // saveSkipRule), the page's address as a pattern: ^https://a\.example/x$.
+        const last = (new URLSearchParams(body).get('skip') || '').trim().split(/\s+/).pop();
+        named.push(last.replace(/^(\(\?i\))?\^?/, '').replace(/\$$/, '').replace(/\\(.)/g, '$1'));
+      } else {
+        try {
+          const doc = JSON.parse(body);
+          named.push(doc.url, doc.document && doc.document.url);
+          for (const m of String(doc.query || '').matchAll(/url:(?:"((?:[^"\\]|\\.)*)"|(\S+))/g)) named.push((m[1] ?? m[2]).replace(/\\(.)/g, '$1'));
+        } catch (_) {}
+      }
+    }
+    return named.filter((u) => typeof u === 'string' && /^https?:/i.test(u));
+  }
+
   // Kura's vaults (/api/vaults), for which are shared: read afresh each
   // time another vault's note is about to be sent (a vault made private
   // again counts at once), from the Kura address in the settings or, before
@@ -514,7 +558,12 @@ const shioriHisterToken = (() => {
   /** The server's skip rules, remembered for the queue; whether it answered. */
   async function fetchRules(base) {
     try {
-      const r = await originalFetch(base + 'api/rules', { headers: {}, credentials: 'include' });
+      const token = await shioriHisterToken.get();
+      const r = await originalFetch(base + 'api/rules', {
+        headers: token ? { 'X-Access-Token': token } : {},
+        credentials: 'omit',
+        ...(token ? { redirect: 'error' } : {}),
+      });
       if (r.ok) await storage.set({ [RULES_KEY]: await r.text() });
       return r.ok;
     } catch (_) {

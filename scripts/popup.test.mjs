@@ -57,6 +57,27 @@ async function popupFor(url, frontends) {
   };
 }
 
+test("the popup never labels another vault's note, and sends no cookies", async () => {
+  const sent = [];
+  const sandbox = {
+    URL, URLSearchParams, Promise, setTimeout, clearTimeout, Headers,
+    chrome: { storage: { local: { get: async () => ({ histerURL: 'https://hister.example/' }) } }, runtime: { sendMessage: (_m, done) => done({ ok: true, token: 'tok' }) } },
+    document: { documentElement: { dataset: {} }, querySelector: () => null, addEventListener() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    fetch: async (url, init) => (sent.push({ url, init }), new Response('{}')),
+  };
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(read('../patches/shiori/search-core.js'), sandbox);
+  vm.runInContext(read('../patches/shiori-popup.js'), sandbox);
+  const label = (url) => sandbox.fetch('https://hister.example/api/label', { method: 'POST', body: JSON.stringify({ url, label: 'x' }) });
+  await assert.rejects(label('https://kura.example/v/work/n/plan'), /stays in Kura/);
+  assert.deepEqual(sent, []);
+  await label('https://a.example/');
+  assert.equal(sent[0].init.credentials, 'omit');
+  assert.equal(sent[0].init.headers['X-Access-Token'], 'tok');
+});
+
 const FRONTENDS = 'redlib=https://redlib.example.ts.net/,invidious=https://invidious.example.ts.net/';
 
 test('Open Elsewhere offers the archives and the front ends for the page in the tab', async () => {

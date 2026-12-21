@@ -890,6 +890,8 @@
         const other = S.noteVault(url);
         const note = other || (card && card.classList.contains('vault-card'));
         const path = note ? S.notePath(url, other ? [] : await konbiniCards()) : '';
+        // Another vault's note is only ever asked of Kura.
+        if (other && !(kuraBase && path && !notesFromHister)) throw new Error('A note from another vault stays in Kura.');
         const p = note && kuraBase && path && !notesFromHister
           ? { title: card?.querySelector('.title')?.textContent || url, content: ((await fetchJSON(`${kuraBase}api/note?${new URLSearchParams({ path, ...(other ? { vault: other } : {}) })}`, { timeout: 10000, room: true })) || {}).html }
           : await fetchJSON(`${histerBase}api/preview?url=${encodeURIComponent(url)}`, { timeout: 10000, headers: histerAuth() });
