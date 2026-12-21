@@ -115,8 +115,10 @@ class BridgeTest(unittest.TestCase):
             "BRIDGE_MAX_BYTES": "4096",
             "BRIDGE_PAGED_MAX_BYTES": "65536",
             "BRIDGE_PART_BYTES": "2048",
-            "BRIDGE_TIMEOUT": "2",
         }
+        # Room for a loaded machine: only the slow upstream's own test wants a short limit.
+        self.addCleanup(setattr, bridge, "CHECK_TIMEOUT", bridge.CHECK_TIMEOUT)
+        bridge.CHECK_TIMEOUT = 20
         self.log = io.StringIO()
         self.start()
 
@@ -428,6 +430,7 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual((status, body), (404, b'{"error": "no such note"}'))
 
     def test_a_slow_upstream_is_504(self):
+        self.start(BRIDGE_TIMEOUT="2")
         self.answer = lambda p: (200, [], b"{}", False, 2.5)
         status, *_ = self.get("kura", "/api/recent")
         self.assertEqual(status, 504)
