@@ -5,6 +5,17 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.36.3 (2026-12-21)
+
+- Changing the Nogon server in the apps signs you out of the old one. Your
+  sign-in and token never go to another server, from Safari's extension
+  either.
+- The front page of a private vault (`/v/work`, with no slash after it)
+  counts as that vault's, so it's never saved to Nogon.
+- More of Kura's pages count as notes, which never go to a cloud engine:
+  any page at the Kura and Konbini addresses you set, and tag, folder and
+  recent pages on any site. A forum's topics can still be summarized.
+
 ## 1.36.2 (2026-12-21)
 
 Privacy fixes. Update every device you read notes on.
