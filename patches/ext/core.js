@@ -505,7 +505,7 @@ const shioriHisterToken = (() => {
   async function staysInKura(pageURL) {
     if (!pageURL) return false;
     const S = globalThis.ShioriSearch;
-    return S ? S.isPrivateNoteNow(pageURL, readVaults) : /\/v\/[^/]+\//.test(pageURL);
+    return S ? S.isPrivateNoteNow(pageURL, readVaults) : /\/v\/[^/?#]+(?:[/?#]|$)/.test(pageURL);
   }
 
   /** The web addresses a request to Hister names: its `url` parameter, its body's page, a delete's `url:` terms, the rule being added. */

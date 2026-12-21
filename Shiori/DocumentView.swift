@@ -368,7 +368,7 @@ struct DocumentView: View {
     /// Whether an engine may summarize this: code only on the device. From
     /// settings alone: no engine is built, no key read, as the view draws.
     private func canSummarize(note: AppState.NoteLinks?) -> Bool {
-        app.ai.hasEngine(for: code ? .code : note != nil || app.isNotePage(document.url) || Notes.mayBeNote(document.url) ? .note : .page)
+        app.ai.hasEngine(for: code ? .code : note != nil || app.mayBeNote(document.url) ? .note : .page)
     }
 
     private func load() async {
@@ -499,7 +499,7 @@ struct DocumentView: View {
         guard let preview else { return }
         // By its address too: a note never goes to a cloud engine, even
         // when the list it was opened from didn't say it's one.
-        summarizer().summarize(document: document, preview: preview, isNote: note || app.isNotePage(document.url), fresh: fresh)
+        summarizer().summarize(document: document, preview: preview, isNote: note || app.mayBeNote(document.url), fresh: fresh)
     }
 
     /// Another of the server's views of the page. The page on screen stays

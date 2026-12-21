@@ -122,6 +122,17 @@ test("a work vault's note is never sent or queued, however it's captured", async
   }
 });
 
+test("a vault's home page has no slash after it, and is refused too, search-core loaded or not", async () => {
+  for (const source of [backgroundShim, read('../patches/safari-shims.js') + read('../patches/ext/host-native.js') + read('../patches/ext/core.js')]) {
+    const { ctx, calls } = loadBackground({ network: async () => new Response('{}', { status: 201 }), source });
+    for (const url of ['https://kura.example/v/work', 'https://kura.example/v/work?x=1', 'https://kura.example/v/work#top', 'https://kura.example/v/work/n/plan']) {
+      assert.equal((await ctx.fetch(BASE + 'api/add', addInit({ url, html: '<p>x</p>' }))).status, 406, url);
+    }
+    assert.equal(calls.some((c) => c.url === BASE + 'api/add'), false);
+    assert.equal((await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://a.example/view/work', html: '<p>x</p>' }))).status, 201);
+  }
+});
+
 test('a shared vault\'s note is captured once Kura says so; a private one, or Kura out of reach, is refused', async () => {
   const KURA = 'https://kura.example/';
   const vaults = { vaults: [

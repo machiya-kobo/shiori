@@ -234,7 +234,8 @@ struct KuraLiveTests {
     @Test func workNotesAreKnownByTheirAddress() {
         #expect(Notes.otherVault(of: "https://kura.example/v/work/n/Literature%20Notes/Weekly") == "work")
         #expect(Notes.otherVault(of: "https://kura.example/n/Projects/Example") == nil)
-        #expect(Notes.otherVault(of: "https://example.com/v/x") == nil)
+        #expect(Notes.otherVault(of: "https://example.com/v/x") == "x")
+        #expect(Notes.otherVault(of: "https://example.com/v/") == nil)
         // A private vault's folder and tag pages list its titles: that vault's too.
         for page in ["https://kura.example/v/client/", "https://kura.example/v/client/f/Clients", "https://kura.example/v/client/t/billing"] {
             #expect(Notes.otherVault(of: page) == "client", "\(page)")
@@ -291,17 +292,6 @@ struct KuraLiveTests {
         // An address that can't be parsed could be anything: private.
         #expect(Notes.isPrivateNote("https://[kura/v/work/n/X"))
         #expect(!Notes.isPrivateNote("https://kura.example/x/../n/X"))
-    }
-
-    // The same cases as search-core.test.mjs's mayBeNote.
-    @Test func whatMayBeANote() {
-        for url in ["https://notes.example/n/Plan", "https://notes.example/v/work/n/Plan", "https://notes.example/v/work/tags/x",
-                    "https://kura.example/", "https://konbini.example/p/card", "https://notes.example/%6E/Plan", "https://[bad/x"] {
-            #expect(Notes.mayBeNote(url), "\(url)")
-        }
-        for url in ["https://news.example/2026/story", "https://news.example/news/n/x", "https://news.example/v/", "https://example.com/"] {
-            #expect(!Notes.mayBeNote(url), "\(url)")
-        }
     }
 
     @Test func aVaultIsPrivateUntilKuraMarksItShared() {

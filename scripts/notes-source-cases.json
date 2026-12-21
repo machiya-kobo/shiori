@@ -170,6 +170,34 @@
     {
       "url": "https://kura.example/n/%252e%252e/v/w/n/x",
       "keep": true
+    },
+    {
+      "url": "https://kura.example/v/work",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example/v/work?q=x",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example/v/work#top",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example//v/work",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example/%76/work",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example/v/",
+      "keep": true
+    },
+    {
+      "url": "https://kura.example/v",
+      "keep": true
     }
   ],
   "documents": {
@@ -245,5 +273,163 @@
         }
       ]
     }
-  }
+  },
+  "mayBe": [
+    {
+      "url": "https://notes.example/n/Plan",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/%6E/Plan",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/v/work/n/Plan",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/v/work/tags/x",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/v/work",
+      "note": true
+    },
+    {
+      "url": "https://kura.example/",
+      "note": true
+    },
+    {
+      "url": "https://konbini.example/p/card",
+      "note": true
+    },
+    {
+      "url": "https://kura/",
+      "note": true
+    },
+    {
+      "url": "https://kura:8443/",
+      "note": true
+    },
+    {
+      "url": "https://niwa/n",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/t/recipes",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/t/topic/docker",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/t/",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/f/Projects/Lantern",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/recent",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/recent/",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/api/note?path=Plan.md",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/api/search?q=plan",
+      "note": true
+    },
+    {
+      "url": "https://[bad/x",
+      "note": true
+    },
+    {
+      "url": "https://notes.example/",
+      "note": true,
+      "rooms": [
+        "https://notes.example/"
+      ]
+    },
+    {
+      "url": "https://notes.example/search?q=plan",
+      "note": true,
+      "rooms": [
+        "https://notes.example"
+      ]
+    },
+    {
+      "url": "https://notes.example/t/year/2026",
+      "note": true,
+      "rooms": [
+        "https://notes.example/"
+      ]
+    },
+    {
+      "url": "https://house.example/kura/x",
+      "note": true,
+      "rooms": [
+        "https://house.example/kura/"
+      ]
+    },
+    {
+      "url": "https://house.example/blog/x",
+      "note": false,
+      "rooms": [
+        "https://house.example/kura/"
+      ]
+    },
+    {
+      "url": "https://news.example/2026/story",
+      "note": false,
+      "rooms": [
+        "https://notes.example/",
+        "",
+        "not an address"
+      ]
+    },
+    {
+      "url": "https://forum.example/t/paper-lanterns/1234",
+      "note": false
+    },
+    {
+      "url": "https://forum.example/t/paper-lanterns/1234/5",
+      "note": false
+    },
+    {
+      "url": "https://forum.example/t/1234",
+      "note": false
+    },
+    {
+      "url": "https://news.example/news/n/x",
+      "note": false
+    },
+    {
+      "url": "https://news.example/recent/story",
+      "note": false
+    },
+    {
+      "url": "https://news.example/api/docs",
+      "note": false
+    },
+    {
+      "url": "https://kurashop.example/",
+      "note": false
+    },
+    {
+      "url": "https://news.example/v/",
+      "note": false
+    },
+    {
+      "url": "https://example.com/",
+      "note": false
+    }
+  ]
 }

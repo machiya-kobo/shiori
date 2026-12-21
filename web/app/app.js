@@ -2647,7 +2647,7 @@ function answerCard(q) {
 }
 const summaries = new Map();
 // Never code: the server's AI isn't on the device (code stays on the device).
-const canSummarize = (doc, n) => aiOn && !n && !S.isCodeDoc(doc) && S.summarizable(doc.url, doc.label);
+const canSummarize = (doc, n) => aiOn && !n && !S.isCodeDoc(doc) && S.summarizable(doc.url, doc.label, [settings.niwaURL, settings.konbiniURL]);
 
 function summaryCard(doc, state) {
   const card = h('section', { class: 'summary', 'aria-live': 'polite' });

@@ -229,10 +229,8 @@ std::string NoteVault(const std::string& url)
 	std::string path = KuraPath(url, &ok);
 	if (!ok || path.compare(0, 3, "/v/") != 0)
 		return "";
-	size_t slash = path.find('/', 3);
-	if (slash == std::string::npos || slash == 3)
-		return "";
-	return path.substr(3, slash - 3);
+	// /v/<name> itself too, the vault's home page: up to a slash or the end.
+	return path.substr(3, path.find('/', 3) - 3);
 }
 
 bool HisterNoteShown(const std::string& url)

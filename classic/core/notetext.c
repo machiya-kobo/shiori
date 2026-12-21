@@ -724,7 +724,9 @@ int shiori_note_vault(const char *url, char *out, long cap)
 		return 0;
 	name = path + 3;
 	slash = strchr(name, '/');
-	if (slash == NULL || slash == name)
+	if (slash == NULL)
+		slash = name + strlen(name);         /* /v/<name> itself, the vault's home page */
+	if (slash == name)
 		return 0;
 	if (slash - name < cap) {
 		memcpy(out, name, (size_t) (slash - name));

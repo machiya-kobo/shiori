@@ -772,6 +772,12 @@ final class AppState {
         return noteHost && Notes.path(of: url, cards: konbiniCards) != nil
     }
 
+    /// What may be a note, for a cloud engine: any page of the rooms set up
+    /// here, and what looks like one anywhere (`Notes.mayBeNote`).
+    func mayBeNote(_ url: String) -> Bool {
+        isNotePage(url) || Notes.mayBeNote(url, rooms: [noteSources.niwaURL, noteSources.konbiniURL])
+    }
+
     /// A work vault's note: never sent to Hister, never
     /// given to a model, never cached, exported or put in a feed.
     func isWorkNote(_ url: String) -> Bool { Notes.isPrivateNote(url) }

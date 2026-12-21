@@ -38,6 +38,15 @@ struct NotesSourceTests {
             #expect(Notes.histerNoteShown(url) == c["keep"] as? Bool, "\(url)")
         }
     }
+
+    @Test func whatMayBeANote() throws {
+        let cases = try #require(try Self.cases()["mayBe"] as? [[String: Any]])
+        #expect(cases.count > 20)
+        for c in cases {
+            let url = try #require(c["url"] as? String)
+            #expect(Notes.mayBeNote(url, rooms: c["rooms"] as? [String] ?? []) == c["note"] as? Bool, "\(url)")
+        }
+    }
 }
 
 @Suite(.serialized)

@@ -67,8 +67,8 @@ public enum Notes {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         // "", "v", vault, …: any page under /v/<name>/, a note (/n/…) and a
         // folder or tag page too, which lists the vault's titles
-        // (over-inclusive, so safe).
-        guard parts.count >= 4, parts[1] == "v", !parts[2].isEmpty else { return nil }
+        // (over-inclusive, so safe); and /v/<name> itself, its home page.
+        guard parts.count >= 3, parts[1] == "v", !parts[2].isEmpty else { return nil }
         return String(parts[2])
     }
 
@@ -206,14 +206,34 @@ public enum Notes {
 
     /// Whether an address could be a note's, for what a note must never
     /// reach (a cloud engine): a list may not say what a page is, and Kura
-    /// can be on any host. A note's path on any site (`/n/…`, `/v/<vault>/…`),
-    /// a room's host, or an address that can't be read: over-inclusive, so
-    /// safe. search-core's `mayBeNote` is the twin.
-    public static func mayBeNote(_ url: String) -> Bool {
-        guard let path = kuraPath(of: url) else { return true }
+    /// can be on any host. Any page of `rooms` (the Kura and Konbini
+    /// addresses set up); a host named for a room; on any other site one of
+    /// Kura's paths (a note, a vault, a tag, a folder, what's recent, its
+    /// API); an address that can't be read. Over-inclusive, so safe, but for
+    /// a forum's topics (/t/<name>/<number>), which only a room's address
+    /// makes notes. search-core's `mayBeNote` is the twin, on
+    /// scripts/notes-source-cases.json.
+    public static func mayBeNote(_ url: String, rooms: [String] = []) -> Bool {
+        guard let path = kuraPath(of: url), otherVault(of: url) == nil else { return true }
         let host = URLComponents(string: url)?.host?.lowercased() ?? ""
-        return path.hasPrefix("/n/") || otherVault(of: url) != nil
-            || ["kura.", "konbini.", "niwa."].contains { host.hasPrefix($0) }
+        if ["kura", "konbini", "niwa"].contains(host.prefix { $0 != "." }) { return true }
+        for room in rooms {
+            guard let base = URLComponents(string: room), let baseHost = base.host?.lowercased(), !baseHost.isEmpty else { continue }
+            if host == baseHost, path.hasPrefix(base.path.isEmpty ? "/" : base.path) { return true }
+        }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).dropFirst().map(String.init)
+        let rest = parts.dropFirst().filter { !$0.isEmpty }
+        func isNumber(_ text: String) -> Bool { !text.isEmpty && text.utf8.allSatisfy { (0x30...0x39).contains($0) } }
+        switch parts.first {
+        case "n": return parts.count > 1
+        case "f": return true
+        case "t":
+            let isTopic = rest.count <= 3 && rest.last.map(isNumber) == true && (rest.count < 3 || isNumber(rest[1]))
+            return !isTopic
+        case "recent": return rest.isEmpty
+        case "api": return rest.count == 1 && ["note", "notes", "recent", "search", "tags", "folders", "links"].contains(rest[0])
+        default: return false
+        }
     }
 
     /// The vault path ("Projects/Example.md") of a note at this URL.

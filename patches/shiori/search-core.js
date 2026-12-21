@@ -778,8 +778,9 @@
   function noteVault(url) {
     const path = kuraPath(url);
     // Any page under /v/<name>/: a note (/n/…), and a folder or tag page
-    // too, which lists the vault's titles (over-inclusive, so safe).
-    const m = path && path.match(/^\/v\/([^/]+)\//);
+    // too, which lists the vault's titles (over-inclusive, so safe); and
+    // /v/<name> itself, the vault's home page.
+    const m = path && path.match(/^\/v\/([^/]+)(?:\/|$)/);
     return m ? m[1] : null;
   }
   /**
@@ -3434,19 +3435,31 @@
   /**
    * Whether an address could be a note's, for what a note must never reach
    * (a cloud engine): a list may not say what a page is, and Kura can be on
-   * any host. A note's path on any site (`/n/…`, `/v/<vault>/…`), a room's
-   * host, or an address that can't be read: over-inclusive, so safe.
-   * NogonKit's Notes.mayBeNote is the twin.
+   * any host. Any page of `rooms` (the Kura and Konbini addresses set up);
+   * a host named for a room; on any other site one of Kura's paths (a note,
+   * a vault, a tag, a folder, what's recent, its API); an address that can't
+   * be read. Over-inclusive, so safe, but for a forum's topics
+   * (/t/<name>/<number>), which only a room's address makes notes.
+   * NogonKit's Notes.mayBeNote is the twin, on scripts/notes-source-cases.json.
    */
-  function mayBeNote(url) {
+  function mayBeNote(url, rooms = []) {
     const path = kuraPath(url);
-    if (path === null) return true;
-    return path.startsWith('/n/') || noteVault(url) !== null || /^(kura|konbini|niwa)\./i.test(new URL(url).hostname);
+    if (path === null || noteVault(url) !== null) return true;
+    const u = new URL(url);
+    if (/^(kura|konbini|niwa)(\.|$)/i.test(u.hostname)) return true;
+    for (const room of rooms) {
+      try {
+        const base = new URL(room);
+        if (u.hostname === base.hostname && path.startsWith(base.pathname)) return true;
+      } catch (_) {}
+    }
+    if (/^\/t\/(?:[^/]+\/)?[0-9]+(?:\/[0-9]+)?\/?$/.test(path)) return false;
+    return /^\/(?:n\/|[ft](?:\/|$)|recent\/?$|api\/(?:note|notes|recent|search|tags|folders|links)\/?$)/.test(path);
   }
 
   /** A web page may be summarized; a note never (the server refuses them too), nor what may be one. */
-  function summarizable(url, label) {
-    return label !== 'vault' && /^https?:/i.test(String(url)) && !mayBeNote(url);
+  function summarizable(url, label, rooms = []) {
+    return label !== 'vault' && /^https?:/i.test(String(url)) && !mayBeNote(url, rooms);
   }
 
   const AI_PROVIDERS = { anthropic: 'Anthropic', openai: 'OpenAI', local: 'Local Server', apple: 'Apple Intelligence' };

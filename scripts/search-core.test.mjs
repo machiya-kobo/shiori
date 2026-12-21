@@ -890,21 +890,19 @@ test("decoded once, dots and backslashes as a browser reads them; anything Kura 
   assert.equal(S.isPrivateNote('https://kura.example/x/../n/X'), false);
 });
 
-// The same cases as KuraTests.swift's whatMayBeANote.
+// notes-source-cases.json, as NotesSourceTests.swift's whatMayBeANote.
 test('what may be a note, for what a note must never reach', () => {
-  for (const url of ['https://notes.example/n/Plan', 'https://notes.example/v/work/n/Plan', 'https://notes.example/v/work/tags/x',
-    'https://kura.example/', 'https://konbini.example/p/card', 'https://notes.example/%6E/Plan', 'not a url at all: [', '']) {
-    assert.equal(S.mayBeNote(url), true, url);
-  }
-  for (const url of ['https://news.example/2026/story', 'https://news.example/news/n/x', 'https://news.example/v/', 'https://example.com/']) {
-    assert.equal(S.mayBeNote(url), false, url);
-  }
+  assert.ok(notesCases.mayBe.length > 20);
+  for (const c of notesCases.mayBe) assert.equal(S.mayBeNote(c.url, c.rooms), c.note, `${c.url} ${c.rooms || ''}`);
+  for (const url of ['not a url at all: [', '']) assert.equal(S.mayBeNote(url), true, url);
+  assert.equal(S.summarizable('https://notes.example/search?q=x', '', ['https://notes.example/']), false);
 });
 
 test('work vaults: known by the address alone', () => {
   assert.equal(S.noteVault('https://kura.example/v/work/n/Literature%20Notes/Weekly'), 'work');
   assert.equal(S.noteVault('https://kura.example/n/Projects/Example'), null);
-  assert.equal(S.noteVault('https://example.com/v/x'), null);
+  assert.equal(S.noteVault('https://example.com/v/x'), 'x', "a vault's home page, no slash after it");
+  assert.equal(S.noteVault('https://example.com/v/'), null);
   S.useVaults([]);
   assert.equal(S.isPrivateNote('https://kura.example/v/client/n/X'), true);
   // A private vault's folder and tag pages list its titles: that vault's too.
