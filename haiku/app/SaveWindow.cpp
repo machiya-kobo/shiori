@@ -13,10 +13,13 @@
 
 #include "../core/Outbox.h"
 #include "../core/Query.h"
+#include "../core/Results.h"
 #include "Http.h"
 #include "Shiori.h"
 
 using namespace shiori;
+
+static const char* kStaysInKura = "A note from another vault stays in Kura.";
 
 BString ClipboardURL()
 {
@@ -28,7 +31,8 @@ BString ClipboardURL()
 		if (clip != nullptr
 			&& clip->FindData("text/plain", B_MIME_TYPE, (const void**)&data, &size) == B_OK) {
 			std::string text = Trim(std::string(data, size));
-			if (IsWebURL(text) && text.find_first_of(" \n\t") == std::string::npos)
+			// Never another vault's note (Copy Link on one, then Save to Nogon).
+			if (IsWebURL(text) && text.find_first_of(" \n\t") == std::string::npos && HisterNoteShown(text))
 				url = text.c_str();
 		}
 		be_clipboard->Unlock();
@@ -99,7 +103,7 @@ void SaveWindow::TakeURL(const char* url)
 		return;
 	}
 	fURL->SetText(text.c_str());
-	fStatus->SetText("");
+	fStatus->SetText(HisterNoteShown(text) ? "" : kStaysInKura);
 }
 
 void SaveWindow::Save()
@@ -107,6 +111,11 @@ void SaveWindow::Save()
 	std::string url = Trim(fURL->Text());
 	if (!IsWebURL(url)) {
 		fStatus->SetText("Only http and https addresses can be saved.");
+		return;
+	}
+	// Another vault's note never goes to Nogon, nor an address that can't be read.
+	if (!HisterNoteShown(url)) {
+		fStatus->SetText(kStaysInKura);
 		return;
 	}
 	Config config = CurrentConfig();

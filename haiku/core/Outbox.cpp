@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "Json.h"
+#include "Results.h"
 
 namespace shiori {
 
@@ -168,6 +169,13 @@ DrainResult Outbox::Drain(const std::function<int(const QueuedPage&)>& send, int
 			continue;
 		}
 		if (page.added != 0 && now - page.added > kOutboxMaxAge) {
+			Remove(name);
+			result.dropped++;
+			continue;
+		}
+		// Another vault's note, queued by an earlier version: never sent to
+		// Nogon, nor kept.
+		if (!HisterNoteShown(page.url)) {
 			Remove(name);
 			result.dropped++;
 			continue;

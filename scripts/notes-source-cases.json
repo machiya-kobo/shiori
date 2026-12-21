@@ -112,6 +112,18 @@
       "keep": false
     },
     {
+      "url": "https://kura.example/a/..//v/work/n/x",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example/.//v/work/n/x",
+      "keep": false
+    },
+    {
+      "url": "https://kura.example/a%2F..%2F%2Fv/work/n/x",
+      "keep": false
+    },
+    {
       "url": "https://kura.example/v/work/",
       "keep": false
     },

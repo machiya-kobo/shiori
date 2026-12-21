@@ -662,7 +662,8 @@ static Boolean Start(Reader *r, const char *path, const char *vault, const char 
 	if (r->fromKura)
 		ok = shiori_kura_note_target(path, vault, target, cap);
 	else
-		ok = shiori_hister_preview_target(url, target, cap);
+		/* another vault's note: its address never goes to Nogon */
+		ok = (r->kind != LROW_NOTE || shiori_hister_note_shown(url)) && shiori_hister_preview_target(url, target, cap);
 	/* through mac-bridge, a part at a time: a big page fits */
 	if (ok && !gConfig.direct)
 		ok = shiori_part_target(target, cap, r->part);
@@ -950,6 +951,16 @@ void ReaderClick(WindowPtr w, EventRecord *e)
 			if (r->kind == LROW_NOTE && shiori_note_link(r->link, r->url, path, (long) sizeof(path), vault,
 					(long) sizeof(vault))) {
 				ListRow row;
+				/* another vault's note: with notes from Nogon it stays in Kura; read straight from Kura it would
+				   cross the LAN in clear, and only Kura knows whether it's private (the bridge asks its own list) */
+				if (!r->fromKura ? !shiori_hister_note_shown(r->link) : gConfig.direct && vault[0] && strcmp(vault, r->vault) != 0) {
+					SetStatus(r, "A note from another vault stays in Kura.");
+					return;
+				}
+				if (strlen(path) >= sizeof(row.path) || (!r->fromKura && strlen(r->link) >= sizeof(row.url))) {
+					SetStatus(r, "This note's address is too long to open here.");
+					return;
+				}
 				memset(&row, 0, sizeof(row));
 				row.kind = LROW_NOTE;
 				{

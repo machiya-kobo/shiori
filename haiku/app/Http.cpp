@@ -93,8 +93,9 @@ HttpReply HttpRequestJSON(const shiori::Config& config, const char* method,
 		for (const auto& header : carried)
 			fields.AddField(header.first, header.second);
 		request.SetFields(fields);
-		// A credential never follows a redirect (it could carry it to another host).
-		request.SetMaxRedirections(carried.empty() ? 3 : 0);
+		// A credential never follows a redirect (it could carry it to another
+		// host), nor does a body: the sign-in's holds the password.
+		request.SetMaxRedirections(carried.empty() && body.empty() ? 3 : 0);
 		request.SetTimeout(15 * 1000000LL);
 		request.SetStopOnError(false);
 		if (!body.empty()) {

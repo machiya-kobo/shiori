@@ -396,6 +396,13 @@ static void TestOutbox()
 	bool called = false;
 	r = box.Drain([&called](const QueuedPage&) { called = true; return 201; }, 1000 + kOutboxMaxAge + 1);
 	CheckTrue("too old: dropped unsent", !called && r.dropped == 1 && box.Count() == 0);
+	// Another vault's note is dropped unsent, whatever queued it.
+	QueuedPage note;
+	note.url = "https://kura.example/v/work/n/Secret%20plan";
+	box.Enqueue(note, 4000);
+	called = false;
+	r = box.Drain([&called](const QueuedPage&) { called = true; return 201; }, 4001);
+	CheckTrue("another vault's note: dropped unsent", !called && r.dropped == 1 && box.Count() == 0);
 	// An unreadable file is dropped.
 	FILE* junk = fopen((path + "/000000000001-x.json").c_str(), "w");
 	if (junk != nullptr) {

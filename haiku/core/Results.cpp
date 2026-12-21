@@ -218,7 +218,9 @@ std::string KuraPath(const std::string& url, bool* ok)
 	for (const auto& seg : out)
 		path += "/" + seg;
 	*ok = true;
-	return path.empty() ? "/" : path;
+	// The slashes in front fold last: /a/..//v/… resolves to //v/….
+	size_t first = path.find_first_not_of('/');
+	return first == std::string::npos ? "/" : "/" + path.substr(first);
 }
 
 std::string NoteVault(const std::string& url)

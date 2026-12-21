@@ -78,12 +78,12 @@ static pascal OSErr Read(const AppleEvent *e, AppleEvent *reply, long refcon)
 		row.kind = LROW_NOTE;
 		if (!TextParam(e, 'path', row.path, (long) sizeof(row.path)) || row.path[0] == '\0')
 			return errAEParamMissed;
-		shiori_url_vault(row.url, vault, (long) sizeof(vault));
-		if (vault[0] != '\0')
-			return errAEEventNotHandled;    /* another vault: never through an Apple event */
 	} else {
 		row.kind = LROW_PAGE;
 	}
+	/* another vault's note, whatever it says it is: never through an Apple event */
+	if (shiori_note_vault(row.url, vault, (long) sizeof(vault)) || (row.kind == LROW_NOTE && !shiori_hister_note_shown(row.url)))
+		return errAEEventNotHandled;
 	if (gRead != NULL)
 		gRead(&row);
 	return noErr;

@@ -704,7 +704,14 @@ int shiori_kura_path(const char *url, char *out, long cap)
 	if (one[n])
 		return 0;
 	decoded[k] = '\0';
-	return resolve_dots(decoded, decoded + k, 0, out, cap);
+	if (!resolve_dots(decoded, decoded + k, 0, out, cap))
+		return 0;
+	/* the slashes in front fold last: /a/..//v/... resolves to //v/... */
+	for (n = 0; out[n] == '/'; n++)
+		;
+	if (n > 1)
+		memmove(out + 1, out + n, strlen(out + n) + 1);
+	return 1;
 }
 
 int shiori_note_vault(const char *url, char *out, long cap)
