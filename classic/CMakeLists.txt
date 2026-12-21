@@ -75,11 +75,16 @@ list(APPEND SHIORI_SOURCES app/net.c)
 # fetch, MacTCP, preferences, drawing and theme code; -gc-sections keeps only
 # what it calls (its _start names the header, so the header stays). A DA must
 # stay under 32 KB.
-add_executable(ShioriDA da/ShioriDA.c da/sendread.c
+add_executable(ShioriDA da/ShioriDA.c da/sendread.c da/small.c
     core/json.c core/http.c core/query.c core/results.c core/config.c core/roman.c core/notetext.c
     app/fetch.c app/net.c app/prefs.c app/draw.c app/theme.c)
 set_target_properties(ShioriDA PROPERTIES OUTPUT_NAME ShioriDA.flt LINK_FLAGS "-Wl,--mac-flat -Wl,-gc-sections -Wl,--undefined=da_header")
-target_compile_options(ShioriDA PRIVATE -m68000 -Os -Wall -Wno-unused-parameter -ffunction-sections -fdata-sections)
+target_compile_options(ShioriDA PRIVATE -m68000 -Os -Wall -Wno-unused-parameter -ffunction-sections -fdata-sections
+    # each of these made it smaller (2026-12-21, 500 bytes in all)
+    -fno-reorder-blocks -fno-align-functions -fno-tree-loop-optimize -fno-move-loop-invariants -fno-cse-follow-jumps
+    -fno-tree-ch -fno-tree-switch-conversion -fno-tree-tail-merge -fira-region=all)
+# da/small.c stands in for the C library's string functions, which are larger.
+set_source_files_properties(da/small.c PROPERTIES COMPILE_OPTIONS "-fno-builtin")
 foreach(v SHIORI_DEFAULT_HISTER SHIORI_DEFAULT_KURA SHIORI_DEFAULT_TOKEN)
     if(${v})
         target_compile_definitions(ShioriDA PRIVATE ${v}="${${v}}")

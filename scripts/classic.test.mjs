@@ -3,7 +3,9 @@
 // Run: node --test scripts/*.test.mjs
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,4 +32,16 @@ test('the classic core builds as C89 and passes its tests', { skip: cc ? false :
   spawnSync('make', ['-C', 'classic/tests', 'clean'], { cwd: root });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /\d+ passed, 0 failed/);
+});
+
+test("the desk accessory's own string functions answer as the C library's", { skip: cc ? false : 'no C compiler here' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shiori-da-'));
+  try {
+    const built = spawnSync(cc, ['-fno-builtin', '-D_FORTIFY_SOURCE=0', '-w', '-o', join(dir, 'small'), 'classic/tests/test_small.c'], { cwd: root, encoding: 'utf8' });
+    assert.equal(built.status, 0, built.stderr);
+    const r = spawnSync(join(dir, 'small'), [], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

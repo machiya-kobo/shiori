@@ -258,7 +258,7 @@ class Hister(Base):
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length) or b"{}")
         shown = dict(body)
-        for secret in ("password", "hister"):
+        for secret in ("password", "nogon"):
             if secret in shown:
                 shown[secret] = mask(str(shown[secret]))
         log("hister POST", self.path, self.creds(), "cookie=" + mask(self.headers.get("Cookie", "")),
@@ -267,7 +267,7 @@ class Hister(Base):
         if self.path == "/machiya/api/app-session":
             if self.headers.get("Cookie") or self.headers.get("X-Access-Token"):
                 log("LEAK the trade carried a credential of its own")
-            if not SIGNED_IN["session"] or body.get("hister") != SESSION:
+            if not SIGNED_IN["session"] or body.get("nogon") != SESSION:
                 return self.reply(401, {"error": "sign in"})
             SIGNED_IN["sid"] = True
             return self.reply(200, {"sid": SID, "username": "alex"})
@@ -281,6 +281,12 @@ class Hister(Base):
         if self.path == "/api/login":
             if self.headers.get("X-Access-Token") or self.headers.get("Cookie"):
                 log("LEAK the login carried a credential")
+            if body.get("username") == "moved":  # a login sent on to another host: never followed
+                self.send_response(307)
+                self.send_header("Location", "http://127.0.0.1:%d/api/login" % KURA_PORT)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if body.get("username") != "alex" or body.get("password") != "fake-password":
                 return self.reply(401, {"error": "invalid credentials"})
             SIGNED_IN["session"] = True
@@ -307,6 +313,11 @@ class Hister(Base):
 
 
 class Kura(Base):
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        log("LEAK a request's body followed a redirect to Kura", self.path)
+        self.reply(404, {"error": "not found"})
+
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
         params = urllib.parse.parse_qs(url.query)

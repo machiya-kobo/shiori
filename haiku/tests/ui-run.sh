@@ -59,7 +59,7 @@ msg Sqgo of Window Shiori
 shot 03-search-all 2
 grep -q 'hister GET /search' "$LOG" && ok "Hister searched" || bad "Hister not searched"
 grep -q 'kura GET /api/search' "$LOG" && ok "Kura searched" || bad "Kura not searched"
-grep -q 'query={"text":"(haiku|haiku\*) -label:vault -metadata.source:vault -type:local -metadata.source:code"' "$LOG" \
+grep -q 'query={"text":"(haiku|haiku\*) -label:vault -metadata.source:vault -type:local -type:remote -metadata.source:code"' "$LOG" \
 	&& ok "Hister got search-core's query" || bad "Hister's query differs"
 
 # 3. The other pills.
@@ -88,27 +88,33 @@ hey WebPositive quit >/dev/null 2>&1
 echo -n "https://www.haiku-os.org/blog/" | clipboard -i 2>/dev/null || true
 msg Ssav
 sleep 1
-settext "Save to Hister" title "Haiku blog"
-settext "Save to Hister" label "haiku"
+settext "Save to Nogon" title "Haiku blog"
+settext "Save to Nogon" label "haiku"
 shot 08-save-filled 0.5
-msg Sdsv of Window "Save to Hister"
+msg Sdsv of Window "Save to Nogon"
 shot 09-saved 1.5
 grep 'hister POST /api/add' "$LOG" | grep "'origin': 'nogon://'" | grep -q '"url": "https://www.haiku-os.org/blog/"' \
 	&& ok "saved with Origin: nogon://" || bad "save not seen"
 grep -q '"via": "haiku", "ignore_skip_rules": true' "$LOG" && ok "newPage metadata" || bad "newPage metadata"
-cleartext "Save to Hister" url
-settext "Save to Hister" url "https://example.com/secret-token-page"
-msg Sdsv of Window "Save to Hister"
+cleartext "Save to Nogon" url
+settext "Save to Nogon" url "https://example.com/secret-token-page"
+msg Sdsv of Window "Save to Nogon"
 shot 10-save-refused 1.5
-send quit of Window "Save to Hister"
+# Another vault's note is never sent.
+cleartext "Save to Nogon" url
+settext "Save to Nogon" url "http://127.0.0.1:8402/v/work/n/Secret%20plan"
+msg Sdsv of Window "Save to Nogon"
+shot 10a-save-private-note 1.5
+grep 'hister POST /api/add' "$LOG" | grep -q 'Secret' && bad "a private note was sent to Nogon" || ok "a private note is refused"
+send quit of Window "Save to Nogon"
 # A second launch hands its arguments to the running app (B_SINGLE_LAUNCH): `Shiori --save <url> [label]`.
 "$APP" --save "https://www.haiku-os.org/news/" news >/dev/null 2>&1
 sleep 1
 shot 10b-save-from-terminal 0.5
-msg Sdsv of Window "Save to Hister"
+msg Sdsv of Window "Save to Nogon"
 sleep 1.5
 grep -q '"url": "https://www.haiku-os.org/news/", "title": "", "label": "news"' "$LOG" && ok "Shiori --save sent it" || bad "Shiori --save"
-send quit of Window "Save to Hister"
+send quit of Window "Save to Nogon"
 
 # 6. The credential rules, end to end.
 grep -q LEAK "$LOG" && bad "a credential went where it mustn't: $(grep LEAK "$LOG" | head -1)" || ok "no credential leaked"
@@ -160,15 +166,24 @@ sleep 2
 shot 14-settings-offers-sign-in 0.5
 msg Ssin of Window "Shiori settings"
 sleep 1
-settext "Sign in to Hister" name "alex"
-settext "Sign in to Hister" password "wrong-password"
-msg Sdsi of Window "Sign in to Hister"
+# A server that sends the login on to another host: the password stays.
+settext "Sign in to Nogon" name "moved"
+settext "Sign in to Nogon" password "moved-password"
+msg Sdsi of Window "Sign in to Nogon"
+sleep 2
+grep -q '"username": "moved"' "$LOG" && ok "a redirected login was sent" || bad "the redirected login wasn't sent"
+grep -q 'followed a redirect' "$LOG" && bad "the password followed a redirect" || ok "the password follows no redirect"
+cleartext "Sign in to Nogon" name
+cleartext "Sign in to Nogon" password
+settext "Sign in to Nogon" name "alex"
+settext "Sign in to Nogon" password "wrong-password"
+msg Sdsi of Window "Sign in to Nogon"
 shot 15-sign-in-refused 1.5
 grep -q 'hister POST /api/login' "$LOG" && ok "login sent" || bad "login not sent"
-cleartext "Sign in to Hister" name
-settext "Sign in to Hister" name "alex"
-settext "Sign in to Hister" password "fake-password"
-msg Sdsi of Window "Sign in to Hister"
+cleartext "Sign in to Nogon" name
+settext "Sign in to Nogon" name "alex"
+settext "Sign in to Nogon" password "fake-password"
+msg Sdsi of Window "Sign in to Nogon"
 sleep 2
 shot 16-signed-in 0.5
 SIGNIN=$HOME/config/settings/Shiori/sign-in.json
@@ -207,14 +222,14 @@ kill "$(cat "$WORK/fake.pid")" >/dev/null 2>&1
 sleep 1
 "$APP" --save "https://www.haiku-os.org/community/" queued >/dev/null 2>&1
 sleep 1
-msg Sdsv of Window "Save to Hister"
+msg Sdsv of Window "Save to Nogon"
 shot 19-kept-for-later 2
 n=$(ls "$OUTBOX"/*.json 2>/dev/null | wc -l)
 [ "$n" -eq 1 ] && ok "kept in the outbox" || bad "outbox holds $n"
 mode=$(stat -c %a "$(ls "$OUTBOX"/*.json | head -1)" 2>/dev/null)
 [ "$mode" = 600 ] && ok "outbox entry mode 600" || bad "outbox entry mode is '$mode'"
 grep -q -i 'token\|mhs_\|hister=' "$OUTBOX"/*.json && bad "a credential was stored in the outbox" || ok "no credential in the outbox"
-send quit of Window "Save to Hister"
+send quit of Window "Save to Nogon"
 python3 fake-services.py >> "$LOG" 2>&1 &
 echo $! > "$WORK/fake.pid"
 sleep 1

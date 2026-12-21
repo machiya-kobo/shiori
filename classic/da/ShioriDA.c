@@ -323,14 +323,12 @@ static void AddRow(void *ctx, const ShioriRow *r)
 {
 	DA *d = (DA *) ctx;
 	DARow *row;
-	char vault[48];
 
 	if (d->count >= ROWS || r->urlRaw != NULL)
 		return;                         /* an address past 255 bytes: the app's list has it */
 	if (r->kind == ROW_NOTE) {
 		/* the default vault only: the address decides (Kura names the default too) */
-		shiori_url_vault(r->url, vault, (long) sizeof(vault));
-		if (vault[0] != '\0' || r->path[0] == '\0')
+		if (!shiori_hister_note_shown(r->url) || r->path[0] == '\0')
 			return;
 	} else if (r->kind != ROW_PAGE) {
 		return;

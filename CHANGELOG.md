@@ -24,6 +24,8 @@ Privacy fixes. Update every device you read notes on.
 - Pictures from notes are no longer kept on disk by the apps, and what
   was kept is removed.
 - Haiku's sign-in never follows a redirect with your password.
+- Classic's desk accessory, Shiori Search, fits a desk accessory's 32 KB
+  again.
 - A site that others call by its full name comes first when your search
   starts that name: "galleria theaters" finds Galleria Film House's own
   site before the ticket sellers.
