@@ -121,8 +121,16 @@ enum Nogon {
         request.setValue("nogon://", forHTTPHeaderField: "Origin")
         if !token.isEmpty { request.setValue(token, forHTTPHeaderField: "X-Access-Token") }
         request.timeoutInterval = 30
-        let (data, _) = try await URLSession.shared.data(for: request)
+        // The token never follows a redirect.
+        let (data, _) = try await URLSession.shared.data(for: request, delegate: NoRedirect())
         return try JSONSerialization.jsonObject(with: data)
+    }
+
+    private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest
+        ) async -> URLRequest? { nil }
     }
 
     /// Collections → their labels, from the aliases' `label:(a|b)` values.

@@ -274,6 +274,9 @@ struct KuraLiveTests {
             "https://kura.example/x/%2e%2e/v/work/n/X",
             "https://kura.example/x%2F..%2Fv/work/n/X",
             "https://kura.example/./v/work/n/X",
+            "https://kura.example/a/..//v/work/n/X",
+            "https://kura.example/.//v/work/n/X",
+            "https://kura.example/a%2F..%2F%2Fv/work/n/X",
             "https://kura.example/v\\work\\n\\X",
         ]
         for url in ways {
@@ -288,6 +291,17 @@ struct KuraLiveTests {
         // An address that can't be parsed could be anything: private.
         #expect(Notes.isPrivateNote("https://[kura/v/work/n/X"))
         #expect(!Notes.isPrivateNote("https://kura.example/x/../n/X"))
+    }
+
+    // The same cases as search-core.test.mjs's mayBeNote.
+    @Test func whatMayBeANote() {
+        for url in ["https://notes.example/n/Plan", "https://notes.example/v/work/n/Plan", "https://notes.example/v/work/tags/x",
+                    "https://kura.example/", "https://konbini.example/p/card", "https://notes.example/%6E/Plan", "https://[bad/x"] {
+            #expect(Notes.mayBeNote(url), "\(url)")
+        }
+        for url in ["https://news.example/2026/story", "https://news.example/news/n/x", "https://news.example/v/", "https://example.com/"] {
+            #expect(!Notes.mayBeNote(url), "\(url)")
+        }
     }
 
     @Test func aVaultIsPrivateUntilKuraMarksItShared() {

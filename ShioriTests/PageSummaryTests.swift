@@ -133,6 +133,21 @@ struct PageSummaryTests {
         #expect(store.writes == 0)
     }
 
+    @Test func aNoteNobodySaidIsOneNeverReachesACloudEngine() async throws {
+        // As Library → Opened gave them: no label, and `isNote` false.
+        for url in ["https://notes.example/n/Diary", "https://kura.example/v/team/n/Plan"] {
+            let cloud = RecordingEngine(.anthropic)
+            let store = Store()
+            let summary = model([cloud], store: store, isPrivate: false, asked: { _ in })
+            let note = page(url, label: "")
+            summary.reset(for: note.url)
+            summary.summarize(document: note, preview: preview, isNote: false)
+            await summary.task?.value
+            #expect(cloud.calls == 0, "\(url)")
+            guard case .failed = summary.state else { Issue.record("not failed: \(summary.state)"); return }
+        }
+    }
+
     @Test func aNoteThatIsPrivateNowNeverReachesAnEngine() async throws {
         let apple = RecordingEngine(), local = RecordingEngine(.local), cloud = RecordingEngine(.anthropic)
         let store = Store()

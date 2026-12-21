@@ -12,6 +12,15 @@ struct ShioriApp: App {
     /// Label New Pages was scheduled when the app left (iOS stops it).
     @State private var labellerWasOn = false
 
+    init() {
+        // An enlarged picture (`AsyncImage`) loads through the shared
+        // session, whose cache is on disk by default: a private vault's
+        // picture must never be kept. Memory only, and what an earlier
+        // version kept goes.
+        URLCache.shared.removeAllCachedResponses()
+        URLCache.shared = URLCache(memoryCapacity: 16 * 1024 * 1024, diskCapacity: 0)
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

@@ -76,6 +76,24 @@ struct LinkSaverTests {
         #expect(adds().isEmpty)
     }
 
+    @Test func aLinkToAnotherVaultsNoteIsNeverSentLookedUpOrQueued() async {
+        hister()
+        let toNote: @Sendable (URL) async throws -> PageFetcher.Fetched = { _ in
+            PageFetcher.Fetched(url: "https://kura.example/v/work/n/Plan", title: "Plan", html: "<p>secret</p>")
+        }
+        // Through a redirect, saved from a note and opened from the web.
+        #expect(await Saver.saveLink(link, label: nil, anyway: true, client: client, outbox: outbox, fetch: toNote) == .failed(Outbox.otherVaultsNote))
+        #expect(await Saver.saveOpened("https://a.example/post", title: "", query: "q", client: client, outbox: outbox, fetch: toNote) == .failed(Outbox.otherVaultsNote))
+        // And named outright: not even fetched.
+        #expect(await Saver.saveOpened("https://kura.example/v/work/n/Plan", title: "", query: "q", client: client, outbox: outbox, fetch: { _ in
+            Issue.record("fetched a private note")
+            throw URLError(.cancelled)
+        }) == .failed(Outbox.otherVaultsNote))
+        #expect(adds().isEmpty)
+        #expect(!StubProtocol.requests(Self.host).contains { "\($0.url!)".contains("work") })
+        #expect(outbox.status().count == 0)
+    }
+
     @Test func aPageHisterHoldsIsNeverSent() async {
         hister(known: ["https://a.example/post"])
         #expect(await Saver.saveLink(link, label: nil, anyway: false, client: client, outbox: outbox, fetch: fetch) == .alreadyInHister)

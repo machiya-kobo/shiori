@@ -94,7 +94,7 @@ extension AppState {
         let content = AIContent.classify(
             isLocalFile: isFile, isCode: isCode,
             isPrivateNote: isFile || isCode ? false : await isWorkNoteNow(url),
-            isNote: label == Notes.label || isNotePage(url))
+            isNote: label == Notes.label || isNotePage(url) || Notes.mayBeNote(url))
         if content == .workNote || content == .localFile { return nil }
         let title = preview.title.isEmpty ? fallback : preview.title
         let rules = rules

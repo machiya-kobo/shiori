@@ -55,12 +55,14 @@ public struct KuraClient: Sendable {
     /// Kura's vaults (`/api/vaults`): the default one and the
     /// work vaults, with their titles and Obsidian vault names. Four
     /// seconds at most: a write waits on it (`Notes.isPrivateNoteNow`).
+    /// Never from the cache: a vault made private counts at once.
     public func vaults() async throws(NogonError) -> [KuraVault] {
         struct Reply: Decodable { let vaults: [KuraVault] }
         let data: Data
         let response: URLResponse
+        let request = URLRequest(url: baseURL.appending(path: "api/vaults"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
         do {
-            (data, response) = try await session.roomData(for: URLRequest(url: baseURL.appending(path: "api/vaults"), timeoutInterval: 4), signIn: signIn)
+            (data, response) = try await session.roomData(for: request, signIn: signIn)
         } catch {
             throw NogonError(transport: error)
         }

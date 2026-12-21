@@ -798,11 +798,12 @@
     }
     const decoded = pathname.replace(/%([0-7][0-9a-f])/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
     const segments = [];
-    for (const segment of decoded.replace(/^\/+/, '').split('/')) {
+    for (const segment of decoded.replace(/^\//, '').split('/')) {
       if (segment === '..') segments.pop();
       else if (segment !== '.') segments.push(segment);
     }
-    return '/' + segments.join('/');
+    // The slashes in front fold last: `/a/..//v/…` resolves to `//v/…`.
+    return '/' + segments.join('/').replace(/^\/+/, '');
   }
   // A vault name as Kura allows it.
   const VAULT_NAME = /^[a-z0-9-]+$/;
@@ -3430,17 +3431,22 @@
   // hosted search page and the web app only (the extension page has no
   // same-origin route to it, so it never offers Summarize).
 
-  /** A web page may be summarized; a note never (the server refuses them too). */
+  /**
+   * Whether an address could be a note's, for what a note must never reach
+   * (a cloud engine): a list may not say what a page is, and Kura can be on
+   * any host. A note's path on any site (`/n/…`, `/v/<vault>/…`), a room's
+   * host, or an address that can't be read: over-inclusive, so safe.
+   * NogonKit's Notes.mayBeNote is the twin.
+   */
+  function mayBeNote(url) {
+    const path = kuraPath(url);
+    if (path === null) return true;
+    return path.startsWith('/n/') || noteVault(url) !== null || /^(kura|konbini|niwa)\./i.test(new URL(url).hostname);
+  }
+
+  /** A web page may be summarized; a note never (the server refuses them too), nor what may be one. */
   function summarizable(url, label) {
-    // Another vault's note never, shared or not (its label aside): whether
-    // it's still shared would need Kura asked first.
-    if (label === 'vault' || noteVault(url) !== null) return false;
-    try {
-      const u = new URL(url);
-      return /^https?:$/.test(u.protocol) && !/^(kura|konbini|niwa)\./i.test(u.hostname);
-    } catch (_) {
-      return false;
-    }
+    return label !== 'vault' && /^https?:/i.test(String(url)) && !mayBeNote(url);
   }
 
   const AI_PROVIDERS = { anthropic: 'Anthropic', openai: 'OpenAI', local: 'Local Server', apple: 'Apple Intelligence' };
@@ -4398,6 +4404,7 @@
     citedSources,
     decodeEntities,
     summarizable,
+    mayBeNote,
     summaryByline,
     summaryParts,
     summaryError,

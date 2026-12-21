@@ -201,6 +201,22 @@ struct SavingTests {
         #expect(await client.savedLabels(for: ["gemini://example.org/"]).isEmpty)
     }
 
+    @Test func aQueuedLinkThatLeadsToAnotherVaultsNoteIsNeverSent() async throws {
+        let outbox = Outbox(directory: dir)
+        try outbox.enqueue(NewPage(url: "https://short.example/x", title: "short.example", via: "share"))
+        // Queued whole by an earlier version.
+        try outbox.enqueue(NewPage(url: "https://kura.example/v/work/n/Old", title: "Old", html: "<p>old</p>", via: "share"))
+        try outbox.enqueue(NewPage(url: "https://a.example/", title: "A", html: "<p>a</p>", via: "share"))
+        StubProtocol.handle(Self.host) { _ in (201, Data()) }
+        let result = await outbox.drain(using: client, fetch: { _ in
+            PageFetcher.Fetched(url: "https://kura.example/v/work/n/Plan", title: "Secret plan", html: "<p>secret</p>")
+        })
+        #expect(result == .sent(1))
+        #expect(StubProtocol.requests(Self.host).count == 1)
+        #expect(outbox.pages.isEmpty)
+        #expect(outbox.notSaved().map(\.reason) == [Outbox.otherVaultsNote, Outbox.otherVaultsNote])
+    }
+
     @Test func aLinkKeptAloneIsDownloadedWhenTheOutboxDrains() async throws {
         let outbox = Outbox(directory: dir)
         try outbox.enqueue(NewPage(url: "https://later.example/", title: "later.example", via: "share"))

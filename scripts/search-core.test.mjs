@@ -472,6 +472,7 @@ test('summaries: web pages only, never notes', () => {
   assert.equal(S.summarizable('https://kura.example.ts.net/n/x', ''), false);
   assert.equal(S.summarizable('https://konbini.example.ts.net/p/x', 'alpha'), false);
   assert.equal(S.summarizable('https://niwa.example.ts.net/n/x', ''), false);
+  assert.equal(S.summarizable('https://notes.example/n/x', ''), false, 'Kura on a host of any name');
   assert.equal(S.summarizable('file:///etc/passwd', ''), false);
   assert.equal(S.summarizable('not a url', ''), false);
 });
@@ -872,6 +873,9 @@ test("decoded once, dots and backslashes as a browser reads them; anything Kura 
     'https://kura.example/x/%2e%2e/v/work/n/X',
     'https://kura.example/x%2F..%2Fv/work/n/X',
     'https://kura.example/./v/work/n/X',
+    'https://kura.example/a/..//v/work/n/X',
+    'https://kura.example/.//v/work/n/X',
+    'https://kura.example/a%2F..%2F%2Fv/work/n/X',
     'https://kura.example/v\\work\\n\\X',
   ];
   for (const url of ways) assert.equal(S.noteVault(url), 'work', url);
@@ -884,6 +888,17 @@ test("decoded once, dots and backslashes as a browser reads them; anything Kura 
   // An address that can't be parsed could be anything: private.
   assert.equal(S.isPrivateNote('https://[kura/v/work/n/X'), true);
   assert.equal(S.isPrivateNote('https://kura.example/x/../n/X'), false);
+});
+
+// The same cases as KuraTests.swift's whatMayBeANote.
+test('what may be a note, for what a note must never reach', () => {
+  for (const url of ['https://notes.example/n/Plan', 'https://notes.example/v/work/n/Plan', 'https://notes.example/v/work/tags/x',
+    'https://kura.example/', 'https://konbini.example/p/card', 'https://notes.example/%6E/Plan', 'not a url at all: [', '']) {
+    assert.equal(S.mayBeNote(url), true, url);
+  }
+  for (const url of ['https://news.example/2026/story', 'https://news.example/news/n/x', 'https://news.example/v/', 'https://example.com/']) {
+    assert.equal(S.mayBeNote(url), false, url);
+  }
 });
 
 test('work vaults: known by the address alone', () => {

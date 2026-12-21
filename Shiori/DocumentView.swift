@@ -368,7 +368,7 @@ struct DocumentView: View {
     /// Whether an engine may summarize this: code only on the device. From
     /// settings alone: no engine is built, no key read, as the view draws.
     private func canSummarize(note: AppState.NoteLinks?) -> Bool {
-        app.ai.hasEngine(for: code ? .code : note != nil ? .note : .page)
+        app.ai.hasEngine(for: code ? .code : note != nil || app.isNotePage(document.url) || Notes.mayBeNote(document.url) ? .note : .page)
     }
 
     private func load() async {
@@ -461,6 +461,8 @@ struct DocumentView: View {
     /// Versions and extractors, for the menu: quietly nothing on failure.
     private func loadExtras() async {
         guard !workNote, let client = app.client else { return }
+        // Another vault's note: Kura is asked afresh before its address goes to Nogon.
+        if Notes.otherVault(of: document.url) != nil, await app.isWorkNoteNow(document.url) { return }
         async let versions = try? client.versions(of: document.url)
         async let extractors = try? client.extractors(for: document.url)
         self.versions = await versions ?? []
@@ -495,7 +497,9 @@ struct DocumentView: View {
     /// `fresh`: Regenerate, past the cache.
     private func summarize(note: Bool, fresh: Bool = false) {
         guard let preview else { return }
-        summarizer().summarize(document: document, preview: preview, isNote: note, fresh: fresh)
+        // By its address too: a note never goes to a cloud engine, even
+        // when the list it was opened from didn't say it's one.
+        summarizer().summarize(document: document, preview: preview, isNote: note || app.isNotePage(document.url), fresh: fresh)
     }
 
     /// Another of the server's views of the page. The page on screen stays

@@ -66,7 +66,7 @@ struct SummaryStore {
             state = .done(cached)
             return
         }
-        let isNote = isNote || document.label == Notes.label
+        let isNote = isNote || document.label == Notes.label || Notes.mayBeNote(url)
         let isCode = document.code != nil
         let chain = chain()
         let title = preview.title.isEmpty ? document.displayTitle : preview.title

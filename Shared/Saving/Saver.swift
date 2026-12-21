@@ -64,7 +64,7 @@ nonisolated enum Saver {
         }
         // Another vault's note never, not even fetched (fail closed).
         if Notes.otherVault(of: input.url.absoluteString) != nil {
-            return .rejected("A note from another vault stays in Kura.")
+            return .rejected(Outbox.otherVaultsNote)
         }
         var page = NewPage(
             url: input.url.absoluteString, title: input.title ?? "", html: input.html, text: input.text,
@@ -100,7 +100,7 @@ nonisolated enum Saver {
         // redirects too): whether Kura still shares it would need asking
         // first (fail closed).
         if Notes.otherVault(of: input.url.absoluteString) != nil || Notes.otherVault(of: page.url) != nil {
-            return .rejected("A note from another vault stays in Kura.")
+            return .rejected(Outbox.otherVaultsNote)
         }
 
         do {
@@ -251,6 +251,8 @@ extension Saver {
             return .failed("That isn't a web address.")
         }
         if SaveLinks.looksLikeFile(address) { return .failed(Self.notAPage) }
+        // Another vault's note never, not even looked up (fail closed).
+        if Notes.otherVault(of: address) != nil { return .failed(Outbox.otherVaultsNote) }
         if let held = await heldOutcome(address, client: client) { return held }
         // An http:// link is tried as https:// first (`fetchPreferringHTTPS`),
         // and Hister keeps whatever address it lands on.
@@ -269,6 +271,8 @@ extension Saver {
         }
         // A file, not a page (a package, an image): nothing for Hister to read.
         guard !fetched.html.isEmpty else { return .failed(Self.notAPage) }
+        // Nor one the link redirected to.
+        if Notes.otherVault(of: fetched.url) != nil { return .failed(Outbox.otherVaultsNote) }
         if fetched.url != address, let held = await heldOutcome(fetched.url, client: client) { return held }
         let page = NewPage(
             url: fetched.url, title: fetched.title.isEmpty ? (title.isEmpty ? (url.host() ?? address) : title) : fetched.title,

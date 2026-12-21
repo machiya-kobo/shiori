@@ -84,14 +84,15 @@ public enum Notes {
         guard let components = URLComponents(string: text) else { return nil }
         let decoded = decodingASCIIEscapes(components.percentEncodedPath)
         var segments: [Substring] = []
-        for segment in decoded.drop(while: { $0 == "/" }).split(separator: "/", omittingEmptySubsequences: false) {
+        for segment in decoded.dropFirst(decoded.hasPrefix("/") ? 1 : 0).split(separator: "/", omittingEmptySubsequences: false) {
             if segment == ".." {
                 _ = segments.popLast()
             } else if segment != "." {
                 segments.append(segment)
             }
         }
-        return "/" + segments.joined(separator: "/")
+        // The slashes in front fold last: `/a/..//v/…` resolves to `//v/…`.
+        return "/" + segments.drop(while: \.isEmpty).joined(separator: "/")
     }
 
     /// A vault name as Kura allows it: `[a-z0-9-]+`.
@@ -201,6 +202,18 @@ public enum Notes {
             guard let kura else { return [] }
             return try await kura.vaults()
         })
+    }
+
+    /// Whether an address could be a note's, for what a note must never
+    /// reach (a cloud engine): a list may not say what a page is, and Kura
+    /// can be on any host. A note's path on any site (`/n/…`, `/v/<vault>/…`),
+    /// a room's host, or an address that can't be read: over-inclusive, so
+    /// safe. search-core's `mayBeNote` is the twin.
+    public static func mayBeNote(_ url: String) -> Bool {
+        guard let path = kuraPath(of: url) else { return true }
+        let host = URLComponents(string: url)?.host?.lowercased() ?? ""
+        return path.hasPrefix("/n/") || otherVault(of: url) != nil
+            || ["kura.", "konbini.", "niwa."].contains { host.hasPrefix($0) }
     }
 
     /// The vault path ("Projects/Example.md") of a note at this URL.

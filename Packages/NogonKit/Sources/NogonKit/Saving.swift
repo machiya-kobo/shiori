@@ -290,6 +290,8 @@ public struct Outbox: Sendable {
         }
     }
 
+    /// Why another vault's note isn't saved, wherever it was found out.
+    public static let otherVaultsNote = "A note from another vault stays in Kura."
     static let tooOld = "Waited more than \(Int(maxAge / 86400)) days."
 
     /// Queues a page, stamping its visit time if it has none. A page
@@ -400,6 +402,13 @@ public struct Outbox: Sendable {
                     countTry(&entry, at: file, reason: "Couldn't download it in \(Self.maxAttempts) tries.", now: now)
                     continue
                 }
+            }
+            // Another vault's note never goes to Nogon: the link may have
+            // redirected to one, and whether Kura shares it isn't known here.
+            if Notes.otherVault(of: entry.page.url) != nil {
+                Self.log.notice("Dropping an outbox entry: a note from another vault")
+                drop(file, page: nil, reason: Self.otherVaultsNote, now: now)
+                continue
             }
             do {
                 try await client.add(entry.page)

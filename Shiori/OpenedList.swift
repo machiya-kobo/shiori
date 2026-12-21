@@ -181,7 +181,7 @@ struct OpenedListView: View {
     }
 
     @ViewBuilder private func row(_ entry: OpenedEntry) -> some View {
-        let page = StoredPage(opened: OpenedResult(url: entry.url, title: entry.title))
+        let page = OpenedSection.page(OpenedResult(url: entry.url, title: entry.title), app: app)
         let original = app.rowStyle.clickOpensOriginal(pane: selection != nil)
         let row = VStack(alignment: .leading, spacing: 3) {
             // A link: the title always opens the original.
