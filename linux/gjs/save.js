@@ -7,7 +7,7 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
-import { newPage, addRequest, titleIn, capped, rejectionReason, MAX_BYTES } from '../src/page.js';
+import { newPage, addRequest, titleIn, capped, rejectionReason, staysInKura, STAYS_IN_KURA, MAX_BYTES } from '../src/page.js';
 import * as outbox from '../src/outbox.js';
 import { requestJSON } from './http.js';
 
@@ -102,7 +102,10 @@ export async function send(config, page) {
 /** `shiori save`: resolves to { code, message } for the command line. */
 export async function save(config, { url, label = null }) {
   if (!config.server) return { code: 2, message: 'No Nogon server in ~/.config/shiori/config.json' };
+  // Another vault's note never, not even fetched; nor one a link leads to.
+  if (staysInKura(url)) return { code: 1, message: STAYS_IN_KURA };
   const fetched = await fetchPage(url);
+  if (staysInKura(fetched.url || url)) return { code: 1, message: STAYS_IN_KURA };
   const page = newPage({ url: fetched.url || url, title: fetched.title, html: fetched.html || null, label, clientVersion: VERSION });
   const store = fileStore();
   let status;

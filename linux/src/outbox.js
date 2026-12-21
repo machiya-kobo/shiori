@@ -11,6 +11,8 @@ export const MAX_ATTEMPTS = 5;
 /** A page nobody could send for this long is dropped unsent. */
 export const MAX_AGE_SECONDS = 14 * 24 * 60 * 60;
 
+import { staysInKura } from './page.js';
+
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 async function entries(store) {
@@ -79,6 +81,12 @@ export async function drain(store, send, { now = nowSeconds() } = {}) {
       continue;
     }
     if (entry.page.added != null && now - entry.page.added > MAX_AGE_SECONDS) {
+      await store.remove(name);
+      dropped++;
+      continue;
+    }
+    // Another vault's note, queued by an earlier version: never sent, nor kept.
+    if (staysInKura(entry.page.url)) {
       await store.remove(name);
       dropped++;
       continue;

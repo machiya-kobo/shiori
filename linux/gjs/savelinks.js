@@ -5,7 +5,7 @@
 // rules hold: a 406 waits for `shiori save <url>` (Save Anyway). No GTK here,
 // so the command works without a display; the window is savelinks-window.js.
 
-import { newPage, rejectionReason } from '../src/page.js';
+import { newPage, rejectionReason, staysInKura, STAYS_IN_KURA } from '../src/page.js';
 import * as outbox from '../src/outbox.js';
 import { requestJSON } from './http.js';
 import { fetchPage, fileStore, send, VERSION } from './save.js';
@@ -112,6 +112,8 @@ export async function findLinks(config, target) {
 export async function saveLink(config, row, { label = null, anyway = false, store = fileStore() } = {}) {
   if (S().isSmallWebLink(row.url)) return saveThroughGateway(config, row);
   if (S().linkLooksLikeFile(row.url)) return { outcome: 'failed', reason: 'A file, not a web page: not saved.' };
+  // Another vault's note never, not even looked up; nor one a link leads to.
+  if (staysInKura(row.url)) return { outcome: 'failed', reason: STAYS_IN_KURA };
   // Hister's exact answer, or nothing is saved: api/add would replace a
   // held page's metadata.
   const held = async (url) => {
@@ -125,6 +127,7 @@ export async function saveLink(config, row, { label = null, anyway = false, stor
   if (before) return before;
   const fetched = await fetchPage(row.url);
   if (!fetched.html) return { outcome: 'failed', reason: "Couldn't download this page, or it isn't a web page." };
+  if (staysInKura(fetched.url)) return { outcome: 'failed', reason: STAYS_IN_KURA };
   const after = fetched.url !== row.url ? await held(fetched.url) : null;
   if (after) return after;
   const host = (() => {

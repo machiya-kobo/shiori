@@ -38,7 +38,8 @@ export function roomHeaders(config, url, S) {
  * `mode` is config.json's permission bits (null when unknown).
  */
 export function signInStatus(config, mode, S) {
-  if (!configToken(config, S)) return (config && config.machiyaToken) ? 'Machiya: machiyaToken in config.json isn’t a token (mch_… or mcd_…).' : 'Machiya: not signed in.';
+  const room = S.machiyaToken((config && config.roomToken) || '');
+  if (!configToken(config, S) && !/^mht_/.test(room)) return (config && config.machiyaToken) ? 'Machiya: machiyaToken in config.json isn’t a token (mch_… or mcd_…).' : 'Machiya: not signed in.';
   const line = 'Machiya: signed in (a token in config.json).';
   if (typeof mode === 'number' && (mode & 0o077) !== 0) {
     return `${line} Others can read the file (mode ${(mode & 0o777).toString(8)}): chmod 600 ~/.config/shiori/config.json`;

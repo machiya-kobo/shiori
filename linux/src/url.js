@@ -83,7 +83,10 @@ const PATTERN = /^([a-zA-Z][a-zA-Z0-9+.-]*:)(?:\/\/([^/?#]*))?([^?#]*)(\?[^#]*)?
 
 export class ShimURL {
   constructor(input) {
-    const text = String(input).trim();
+    // As browsers read one: no tabs or line breaks, and in an http(s)
+    // address a "\\" before the query is a "/".
+    let text = String(input).trim().replace(/[\t\n\r]/g, '');
+    if (/^https?:/i.test(text)) text = text.replace(/^[^?#]*/, (part) => part.replace(/\\/g, '/'));
     const m = text.match(PATTERN);
     if (!m || m[2] === undefined) throw new TypeError(`Invalid URL: ${text}`);
     const at = m[2].lastIndexOf('@');

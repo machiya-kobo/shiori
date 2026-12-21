@@ -17,6 +17,8 @@ import { roomHeaders, roomOrigins, signInStatus, pairedMessage } from '../linux/
 import { histerHeaders, histerTokenStatus } from '../linux/src/hister.js';
 
 const plain = (v) => JSON.parse(JSON.stringify(v));
+// As the apps load it (the outbox asks it about every page it sends).
+await import('../patches/shiori/search-core.js');
 
 test('the URL shim reads URLs as Node does', () => {
   const urls = [
@@ -31,6 +33,8 @@ test('the URL shim reads URLs as Node does', () => {
     'https://kura.example@evil.example/api/search',
     'https://user@host.example/',
     'https://KURA.example:443/api',
+    'https://kura.example\\v\\work\\n\\x?q=a\\b',
+    'https://kura.example/\tv/work\n/n/x',
   ];
   for (const raw of urls) {
     const ours = new ShimURL(raw);
@@ -329,6 +333,7 @@ test("status says who can read the token, and pair prints the line to add", () =
   assert.match(signInStatus({ machiyaToken: 'nope' }, 0o600, S), /isn’t a token/);
   assert.equal(signInStatus(CONFIG, 0o100600, S), 'Machiya: signed in (a token in config.json).');
   assert.match(signInStatus(CONFIG, 0o100644, S), /mode 644\): chmod 600/);
+  assert.match(signInStatus({ roomToken: `mht_${'a'.repeat(43)}` }, 0o100644, S), /mode 644\): chmod 600/, 'a room token alone too');
   const printed = pairedMessage({ token: TOKEN, principal: 'alex' });
   assert.match(printed, /Paired as alex/);
   assert.ok(printed.includes(`"machiyaToken": "${TOKEN}"`));

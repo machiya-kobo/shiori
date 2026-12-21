@@ -7,6 +7,19 @@
 export const MAX_BYTES = 3 * 1024 * 1024;
 export const MAX_HTML_CHARACTERS = 2 * 1024 * 1024;
 
+/** Why another vault's note isn't saved (NogonKit's Outbox.otherVaultsNote). */
+export const STAYS_IN_KURA = 'A note from another vault stays in Kura.';
+
+/**
+ * Whether an address must never go to Nogon: another vault's note, shared
+ * or not (whether Kura still shares it would need asking first), one that
+ * can't be read, or any while search-core isn't loaded (fail closed). Asked
+ * of the address given and of the one its redirects lead to.
+ */
+export function staysInKura(url, S = globalThis.ShioriSearch) {
+  return !S || S.noteVault(url) !== null || S.isPrivateNote(url);
+}
+
 /**
  * A deliberate save: Hister's skip rules are for automatic capture, so it
  * says to ignore them (the sensitive-content check still applies), and it
