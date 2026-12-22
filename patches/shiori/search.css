@@ -321,6 +321,12 @@ body[data-pill-row="scroll"] #categories { flex-wrap: nowrap; overflow-x: auto; 
   /* At least as wide as Web, the next shortest: All was hard to tap. In the pill's own type, so it holds at any size. */
   min-width: calc(2.1em + 19px); text-align: center;
 }
+/* A finger: each pill takes taps 44px high, half the gap above and below it included. */
+@media (pointer: coarse) {
+  #categories { gap: 10px 6px; padding-block: 5px; }
+  #categories a { position: relative; box-sizing: border-box; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+  #categories a::after { content: ""; position: absolute; inset: -6.5px -4.5px; }
+}
 #categories a[aria-current="page"] { color: var(--bg); background: var(--tab); border-color: var(--tab); }
 /* Under the pointer a pill that isn't chosen lifts onto its hover fill (24% of
    its colour over --raised) with a small shadow, its text moved to the shade
@@ -439,6 +445,10 @@ body:not(.home) header > .tools-row { margin-bottom: calc(8 * var(--u)); }
   -webkit-appearance: none; appearance: none; border: 0; border-radius: 0; padding: 2px 13px 2px 0; cursor: pointer;
   /* As wide as the choice shown, not the longest one ("Past Month"). */
   field-sizing: content;
+}
+/* iOS zooms the page into a choice whose text is under 16px; the row's buttons go with it. */
+@media (pointer: coarse) {
+  .tools-row select, .tools-row .list-controls select, .tools-row button { font-size: max(16px, 1rem); }
 }
 .tools-row label { position: relative; color: var(--secondary); }
 .tools-row label::after {
@@ -1133,6 +1143,12 @@ html:is(.has-bg, .bg-wanted) :is(#skeleton > div > .sk-card:first-child, .sk-inf
   display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 7px;
   border: 1px solid var(--line); color: var(--secondary); font: -apple-system-caption2; line-height: 1.5;
   text-decoration: none; white-space: nowrap;
+}
+/* A finger: taps 44px high, and room between two of them. */
+@media (pointer: coarse) {
+  .places .elsewhere { gap: 16px 10px; }
+  .away { position: relative; }
+  .away::after { content: ""; position: absolute; inset: -11px -5px; }
 }
 .away::before {
   content: ""; width: 1em; height: 1em; flex: none; background: currentColor;

@@ -5,6 +5,21 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.37.1 (2026-12-22)
+
+Small fixes, mostly for the web app and the search page on a phone.
+
+- The web app's Filter menu stays on the screen, and the page no longer
+  scrolls sideways when it opens.
+- Labels in the web app says when it can't reach Nogon, not "No Labels
+  Yet", and keeps the labels it had.
+- The search page's choices under the pills are 16px on a touch screen, so
+  an iPhone doesn't zoom in when you open one.
+- Pills and Archive links are easier to tap.
+- Related by Meaning never lists a page of Kura's or Konbini's, whatever
+  kind it is. The web app asks for it once, not twice, when you open it on
+  a search.
+
 ## 1.37.0 (2026-12-22)
 
 - Related by Meaning: under your results in All and Pages, up to 10 more of

@@ -451,11 +451,16 @@ let aliases = {};
 let labels = [];
 let collections = [];
 
+/** Why the last try failed, or null: Labels says so, not that there are none. */
+let rulesFailure = null;
+
 async function loadRules() {
   try {
     aliases = await api.rules();
-  } catch (_) {
-    aliases = {};
+    rulesFailure = null;
+  } catch (error) {
+    // What was read before stays.
+    rulesFailure = error;
   }
   const found = new Set();
   const byAlias = {};
@@ -1175,9 +1180,24 @@ function dropMenu(button, items) {
     document.querySelectorAll('.menu-list').forEach((m) => (m.hidden = true));
     if (opening) fillItems();
     listEl.hidden = !opening;
+    if (opening) keepOnScreen(listEl);
   });
   wrap.append(button, listEl);
   return wrap;
+}
+
+/**
+ * A menu under Sort · Group · Filter: from its button's left edge, or
+ * further left where it would run off the window (Filter's did on a phone).
+ * Measured from the right edge first: a menu past the window, even for a
+ * moment, leaves a phone's page scrolling sideways.
+ */
+function keepOnScreen(menu) {
+  if (!menu.closest('.controls')) return;
+  Object.assign(menu.style, { left: 'auto', right: '0' });
+  const start = menu.parentElement.getBoundingClientRect().left;
+  const room = document.documentElement.clientWidth - 8 - menu.offsetWidth;
+  Object.assign(menu.style, { left: `${Math.max(8, Math.min(start, room)) - start}px`, right: 'auto' });
 }
 document.addEventListener('click', (e) => {
   document.querySelectorAll('.menu-list').forEach((m) => !m.parentElement.contains(e.target) && (m.hidden = true));
@@ -1613,10 +1633,13 @@ function viewLabels() {
       h('div', { class: 'title', style: 'color:var(--text)' }, name),
     );
   if (!labels.length) {
-    $('list').replaceChildren(status('No Labels Yet', 'Labels come from your Nogon server’s aliases.', async () => {
+    const retry = async () => {
       await loadRules();
       render();
-    }));
+    };
+    $('list').replaceChildren(rulesFailure
+      ? status(rulesFailure.unreachable ? "Can't Reach Nogon" : 'Something Went Wrong', rulesFailure.message, retry)
+      : status('No Labels Yet', 'Labels come from your Nogon server’s aliases.', retry));
     return;
   }
   // Each group with its heading in one item, so the heading sticks while

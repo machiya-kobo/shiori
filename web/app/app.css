@@ -212,6 +212,12 @@ body[data-pill-row="scroll"] .segments { flex-wrap: nowrap; overflow-x: auto; }
 /* Automatic on a short screen (a phone on its side): one scrolling row, as
    the apps do in a compact height; wrapped rows took half the screen. */
 @media (max-height: 500px) { .segments { flex-wrap: nowrap; overflow-x: auto; } }
+/* A finger: each pill takes taps 44px high, half the gap above and below it included. */
+@media (pointer: coarse) {
+  .segments { gap: 10px 6px; padding: 5px 0; margin-bottom: 4px; }
+  .segments button { position: relative; min-height: 34px; }
+  .segments button::after { content: ""; position: absolute; inset: -6.5px -4.5px; }
+}
 /* An end with more to scroll to fades out (fadeEdges() sets data-fade), as
    the search page's tabs. */
 [data-fade] { --fade: 28px; }
@@ -294,13 +300,15 @@ input:placeholder-shown ~ .field-clear { display: none; }
 }
 .controls .quiet svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .controls .quiet.active { color: var(--accent); }
-.controls .menu-list { left: 0; right: auto; }
+/* From the button's left edge: keepOnScreen() sets it as the menu opens. */
 .menu-list .check { display: inline-block; width: 1.2em; color: var(--accent); }
 /* A menu's own search (Filter's labels): it narrows the items under it. */
 .menu-list .menu-find {
   display: block; width: calc(100% - 8px); margin: 4px; padding: 8px 10px; font: inherit; font-size: var(--fs-sub);
   color: var(--text); background: var(--bg); border: 1px solid var(--line2); border-radius: 8px;
 }
+/* iOS zooms the page into a field whose text is under 16px. */
+@media (pointer: coarse) { .menu-list .menu-find { font-size: max(16px, 1rem); } }
 /* A folded run of one site (Fold Repeated Sites), as the apps' row. */
 .fold-row { list-style: none; border-bottom: 1px solid var(--line); }
 .fold-more {
@@ -541,7 +549,7 @@ body.phone-preview #tabs { display: none; }
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 220px; padding: 4px;
   background: var(--card); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
   /* A long one (Filter's labels) scrolls inside the window. */
-  max-height: min(70vh, 520px); overflow-y: auto;
+  max-height: min(70vh, 520px); max-width: calc(100vw - 16px); overflow-y: auto;
 }
 .menu-list button, .menu-list a {
   display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 12px; border-radius: 8px;
