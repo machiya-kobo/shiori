@@ -911,7 +911,14 @@ function groupKey(doc, grouping) {
 }
 
 /** Related by Meaning's pages for `q`: none when it's off, fails, or the server has no semantic search. */
-const askMeaning = (q) => (settings.relatedByMeaning === false ? Promise.resolve([]) : api.meaningMatches(q).catch(() => []));
+function askMeaning(q) {
+  if (settings.relatedByMeaning === false) return Promise.resolve([]);
+  // Opened on a search, the app draws it again once its rules and vaults
+  // are in: the same words within 5 s share one answer.
+  if (meaningAsked.q !== q || Date.now() - meaningAsked.at > 5000) meaningAsked = { q, at: Date.now(), found: api.meaningMatches(q).catch(() => []) };
+  return meaningAsked.found;
+}
+let meaningAsked = {};
 
 /**
  * Related by Meaning: pages of yours about the search without its words,
@@ -924,7 +931,7 @@ async function relatedByMeaning(container, asked, shown) {
   const under = container.lastElementChild;
   const found = await asked;
   if (!found.length || !under || !under.isConnected || under.parentElement !== container) return;
-  const docs = S.meaningShown(found.filter((d) => !S.isNoteURL(d.url, settings.niwaURL, settings.konbiniURL)), shown());
+  const docs = S.meaningShown(found.filter((d) => !S.mayBeNote(d.url, [settings.niwaURL, settings.konbiniURL])), shown());
   if (!docs.length) return;
   container.append(h('section', { class: 'list-section related-meaning' },
     h('div', { class: 'section-head' }, 'Related by Meaning'),

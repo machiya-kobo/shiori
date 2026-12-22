@@ -148,6 +148,9 @@ final class ResultsModel {
     /// `keepOpened` leaves out what this list doesn't show (a note, a file).
     var openedInline = false
     @ObservationIgnored var keepOpened: (String) -> Bool = { _ in true }
+    /// Leaves out of Related by Meaning whatever may be a note, any page of
+    /// Kura's and Konbini's included.
+    @ObservationIgnored var mayBeNote: (String) -> Bool = { Notes.mayBeNote($0) }
     /// The first page in Hister's own order (`NogonClient.rankedSearch`):
     /// any filter turns off Hister's phrase and home-page bonuses, and every
     /// query of Shiori's has some. Best match only; paging stays the
@@ -585,7 +588,7 @@ final class ResultsModel {
     func related(besides shown: [String] = [], hidden: Set<String>) -> [StoredPage] {
         guard !meaning.isEmpty, relates, meaningFor == query else { return [] }
         return MeaningMatches.shown(
-            meaning.filter { !hidden.contains($0.url) && keepOpened($0.url) },
+            meaning.filter { !hidden.contains($0.url) && !mayBeNote($0.url) },
             besides: documents.map(\.url) + opened.map(\.url) + shown)
     }
 

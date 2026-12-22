@@ -107,7 +107,7 @@ struct AllResults: View {
         notes.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
         notes.kura = app.notesKuraInUse
         notes.notesFromHister = app.notesFrom == .hister
-        pages.keepOpened = { [app] in !app.isNotePage($0) && !LocalFiles.isLocalFile($0) }
+        pages.mayBeNote = { [app] in app.mayBeNote($0) }
         async let mine: Void = pages.load(using: app.client)
         async let vault: Void = notes.load(using: app.client)
         async let tunes: Void = loadMedia()

@@ -82,6 +82,7 @@ struct ResultsList<Empty: View>: View {
         // results, first (Hister sends them apart, not among the rest).
         model.openedInline = !app.searchPage.showOpened
         model.keepOpened = { [app] in !app.isNotePage($0) && !LocalFiles.isLocalFile($0) }
+        model.mayBeNote = { [app] in app.mayBeNote($0) }
         model.wantsMeaning = app.searchPage.relatedByMeaning
         await model.load(using: app.client)
     }

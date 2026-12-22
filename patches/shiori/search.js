@@ -2887,7 +2887,7 @@
       if (meaning) return;
       fetchJSON(`${histerBase}search?format=json&query=${encodeURIComponent(JSON.stringify(query))}`, { headers: histerAuth({ Accept: 'application/json' }) })
         .then((reply) => {
-          meaning = S.meaningPages(reply).filter((d) => !S.isNoteURL(d.url, niwaBase, konbiniBase));
+          meaning = S.meaningPages(reply).filter((d) => !S.mayBeNote(d.url, [niwaBase, konbiniBase]));
           pageState.meaning = meaning;
           saveState(run);
           drawMeaning();
