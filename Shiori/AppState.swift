@@ -1159,16 +1159,14 @@ final class AppState {
 
     // MARK: What the server can do
 
-    /// Found once per server: whether meaning-based search is set up.
+    /// Found once per server: whether semantic search is set up (Settings
+    /// offers Related by Meaning only then; a search just asks).
     private(set) var capabilities: ServerCapabilities?
 
     func loadCapabilitiesIfNeeded() async {
         guard capabilities == nil, let client else { return }
         capabilities = try? await client.capabilities()
     }
-
-    /// Meaning-based search is on in Settings and set up on the server.
-    var semanticOn: Bool { searchPage.semanticSearch && capabilities?.semantic == true }
 }
 
 /// Favicons by key, fetched once each and kept for the session.
@@ -1302,8 +1300,9 @@ struct SearchPageOptions: Equatable {
     var frontendRedirect = false
     /// The filter bar (site, date, visits…) on search results.
     var searchFilters = true
-    /// Meaning-based matches mixed in, where the server has them set up.
-    var semanticSearch = false
+    /// Related by Meaning: pages about the search without its words, under
+    /// the results, where the server has semantic search. This device's own.
+    var relatedByMeaning = true
     /// A run of pages from one site shows its first, then "N more".
     var foldRepeats = true
     /// Pages you opened, marked as opened (lifted into Your Pages, "You
@@ -1381,7 +1380,7 @@ struct SearchPageOptions: Equatable {
         flag(K.saveOpenedWeb, &saveOpenedWeb)
         flag(K.frontendRedirect, &frontendRedirect)
         flag(K.searchFilters, &searchFilters)
-        flag(K.semanticSearch, &semanticSearch)
+        flag(K.relatedByMeaning, &relatedByMeaning)
         flag(K.foldRepeats, &foldRepeats)
         flag(K.showOpened, &showOpened)
         // Tint, once, whatever was saved before (the user’s call, 0.5.0); a
@@ -1426,7 +1425,7 @@ struct SearchPageOptions: Equatable {
         defaults.set(saveOpenedWeb, forKey: K.saveOpenedWeb)
         defaults.set(frontendRedirect, forKey: K.frontendRedirect)
         defaults.set(searchFilters, forKey: K.searchFilters)
-        defaults.set(semanticSearch, forKey: K.semanticSearch)
+        defaults.set(relatedByMeaning, forKey: K.relatedByMeaning)
         defaults.set(foldRepeats, forKey: K.foldRepeats)
         defaults.set(showOpened, forKey: K.showOpened)
         defaults.set(resultStyle, forKey: K.resultStyle)

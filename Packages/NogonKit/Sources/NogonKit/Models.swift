@@ -33,14 +33,11 @@ public struct SearchOptions: Sendable, Equatable {
     /// Only pages updated in this range (a custom range; presets are query words).
     public var dateFrom: Date?
     public var dateTo: Date?
-    /// Mix in meaning-based matches, where the server has them on.
-    public var semantic = false
 
-    public init(facets: Bool = false, dateFrom: Date? = nil, dateTo: Date? = nil, semantic: Bool = false) {
+    public init(facets: Bool = false, dateFrom: Date? = nil, dateTo: Date? = nil) {
         self.facets = facets
         self.dateFrom = dateFrom
         self.dateTo = dateTo
-        self.semantic = semantic
     }
 }
 
@@ -298,8 +295,10 @@ struct SearchResponse: Decodable {
     var query_suggestion: String?
     var history: [OpenedResult]?
     var facets: Facets?
+    /// Only for a request that asks (`NogonClient.meaningMatches`).
+    var semantic_hits: [SemanticHitWire]?
 
-    private enum Keys: String, CodingKey { case total, documents, page_key, query_suggestion, history, facets }
+    private enum Keys: String, CodingKey { case total, documents, page_key, query_suggestion, history, facets, semantic_hits }
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
@@ -309,6 +308,7 @@ struct SearchResponse: Decodable {
         // Extras: never the reason a search fails.
         history = try? c.decodeIfPresent([OpenedResult].self, forKey: .history)
         facets = try? c.decodeIfPresent(Facets.self, forKey: .facets)
+        semantic_hits = (try? c.decodeIfPresent(Lenient<SemanticHitWire>.self, forKey: .semantic_hits))?.elements
     }
 }
 

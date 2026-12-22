@@ -5,6 +5,19 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.37.0 (2026-12-22)
+
+- Related by Meaning: under your results in All and Pages, up to 10 more of
+  your web pages about what you searched for, whatever their words. Never
+  notes, files or code. It needs semantic search on your Nogon server and
+  shows only for a plain search in best-match order. The count of results
+  stays the count of pages with your words.
+- It's on by default, in the apps, the web app and the search page. Settings →
+  Results → Related by Meaning turns it off, on each device.
+- In the apps it replaces the Meaning-Based Search setting.
+- The search page with no SearXNG address set: All shows your pages and
+  notes again, not only that no web search is set up.
+
 ## 1.36.3 (2026-12-21)
 
 - Changing the Nogon server in the apps signs you out of the old one. Your

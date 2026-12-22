@@ -774,6 +774,7 @@ const shioriMachiya = (() => {
     previewPane: true,
     foldRepeats: true,
     searchFilters: true,
+    relatedByMeaning: true,
     labelSuggestions: true,
     obsidianVault: '__SHIORI_OBSIDIAN_VAULT__',
     niwaURL: '__SHIORI_KURA_URL__',

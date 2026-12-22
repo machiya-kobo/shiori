@@ -33,6 +33,8 @@ struct AllResults: View {
     /// How many code documents match, for the Code pill's count (never
     /// listed here: code shows only on its own pill).
     @State private var codeTotal = 0
+    /// Related by Meaning came too late to be put in (`loadMeaning`).
+    @State private var relatedLate = false
     /// Your Media (docs/media.md): among the web's results with your pages and notes, its count on the Media pill.
     /// Never to the AI Answer: that reads only the web's results.
     @State private var media: MediaSearchModel
@@ -65,6 +67,7 @@ struct AllResults: View {
     var body: some View {
         content
             .task(id: "\(query)|\(app.searchPage.niwaURL)|\(app.notesFrom.rawValue)") { await load() }
+            .task(id: "\(pages.loads)|\(app.searchPage.relatedByMeaning)") { await loadMeaning() }
             // Return after typing: the web joins what's already shown.
             .task(id: webOn) {
                 if webOn, web.phase == .idle {
@@ -98,13 +101,13 @@ struct AllResults: View {
     }
 
     private func load() async {
-        pages.semantic = app.semanticOn
         // In Hister's own order: the words alone beside the filtered search.
         pages.ranked = true
         pages.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
         notes.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
         notes.kura = app.notesKuraInUse
         notes.notesFromHister = app.notesFrom == .hister
+        pages.keepOpened = { [app] in !app.isNotePage($0) && !LocalFiles.isLocalFile($0) }
         async let mine: Void = pages.load(using: app.client)
         async let vault: Void = notes.load(using: app.client)
         async let tunes: Void = loadMedia()
@@ -117,6 +120,14 @@ struct AllResults: View {
             await web.load(searx: app.searx, hister: app.client)
         }
         _ = await (mine, vault, tunes)
+    }
+
+    /// Related by Meaning goes under the web's first page: coming once
+    /// later ones are up, it would push them down under the reader.
+    private func loadMeaning() async {
+        let first = pages.meaning.isEmpty
+        await pages.loadMeaning(using: app.client, wanted: app.searchPage.relatedByMeaning)
+        if first || relatedLate { relatedLate = web.results.count > web.firstPageCount }
     }
 
     private func loadMedia() async {
@@ -187,7 +198,10 @@ struct AllResults: View {
         let mine = yourPages()
         let vault = shown(notes, count: Self.count)
         let webResults = webOn ? web.results : []
-        if (mine.isEmpty && vault.isEmpty && webResults.isEmpty && media.items.isEmpty) || (holding && mineLoading) || holdingForWeb {
+        // Not one of the web's first page either (later pages arriving don't
+        // take away what's been seen).
+        let related = relatedLate ? [] : pages.related(besides: mine.map(\.url) + webResults.prefix(web.firstPageCount).map(\.url), hidden: app.deletes.hidden)
+        if (mine.isEmpty && vault.isEmpty && webResults.isEmpty && media.items.isEmpty && related.isEmpty) || (holding && mineLoading) || holdingForWeb {
             Group {
                 if stillLoading {
                     ProgressView()
@@ -228,9 +242,10 @@ struct AllResults: View {
                 let mediaItems = Array(media.items.prefix(Self.count))
                 let yours = Self.alternate(mine, vault, mediaItems)
                 if webOn {
-                    webSection(webResults, yours: yours, mine: mine, vault: vault, media: mediaItems, opened: opened)
+                    webSection(webResults, yours: yours, mine: mine, vault: vault, media: mediaItems, opened: opened, related: related)
                 } else {
                     ForEach(yours) { mixed($0, opened: opened) }
+                    RelatedByMeaning(pages: related)
                 }
             }
             .listStyle(.plain)
@@ -268,7 +283,8 @@ struct AllResults: View {
     /// `mine` is drawn as your page in the web's place (`SameItem.fold`: its
     /// title opens the website), and the rest of yours spread among them.
     @ViewBuilder private func webSection(
-        _ results: [WebResult], yours: [Yours], mine: [StoredPage], vault: [StoredPage], media: [MediaItem], opened: Set<String>
+        _ results: [WebResult], yours: [Yours], mine: [StoredPage], vault: [StoredPage], media: [MediaItem], opened: Set<String>,
+        related: [StoredPage]
     ) -> some View {
         switch web.phase {
         case .idle, .loading:
@@ -283,6 +299,7 @@ struct AllResults: View {
                 .foregroundStyle(palette.secondaryText)
                 .listRowBackground(palette.page)
             ForEach(yours) { mixed($0, opened: opened) }
+            RelatedByMeaning(pages: related)
         case .loaded:
             EngineHealthRow(names: web.unanswered)
             if results.isEmpty {
@@ -293,6 +310,7 @@ struct AllResults: View {
                         .listRowBackground(palette.page)
                 }
                 ForEach(yours) { mixed($0, opened: opened) }
+                RelatedByMeaning(pages: related)
             }
             if !web.suggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -328,9 +346,13 @@ struct AllResults: View {
                 if index < slots.count {
                     ForEach(rest[starts[index]..<starts[index + 1]]) { mixed($0, opened: opened) }
                 }
+                // Under the web's first page: its later ones load as you scroll,
+                // so under those it was never reached.
+                if index == slots.count - 1 { RelatedByMeaning(pages: related, webFollows: index < fold.rows.count - 1) }
             }
             if slots.isEmpty, !results.isEmpty {
                 ForEach(rest) { mixed($0, opened: opened) }
+                RelatedByMeaning(pages: related)
             }
             if web.isLoadingMore {
                 ProgressView()

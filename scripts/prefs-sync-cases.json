@@ -5,7 +5,7 @@
     "vaultInGeneral", "vaultTab", "webResults", "searchHistory", "previewImages", "rememberOpened",
     "searchFilters", "foldRepeats", "labelSuggestions", "showOpened", "smallWebTab"
   ],
-  "deviceFlags": ["semanticSearch", "previewPane", "aiAnswer"],
+  "deviceFlags": ["relatedByMeaning", "previewPane", "aiAnswer"],
   "sync": [
     {
       "name": "the account's value wins on a first contact",

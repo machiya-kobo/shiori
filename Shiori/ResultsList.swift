@@ -25,6 +25,9 @@ struct ResultsList<Empty: View>: View {
         content
             // Again when the Kura address changes, for a notes list.
             .task(id: "\(app.serverURL)|\(app.searchPage.niwaURL)|\(app.notesFrom.rawValue)|\(model.source == .notes ? app.notesVault : "")|\(app.searchPage.showOpened)") { await load() }
+            .task(id: "\(model.loads)|\(app.searchPage.relatedByMeaning)") {
+                await model.loadMeaning(using: app.client, wanted: app.searchPage.relatedByMeaning)
+            }
             .pullToRefresh { await load() }
             // Every minute while the app is in front and the list is up,
             // less often (up to ten minutes) while nothing changes: anything
@@ -67,7 +70,6 @@ struct ResultsList<Empty: View>: View {
 
     private func load() async {
         model.wantsFacets = app.searchPage.searchFilters
-        model.semantic = app.semanticOn
         model.webSuggestions = { [app] in await app.webSuggestions(for: $0) }
         // Notes come from Kura or from Hister (Settings → Notes → Notes
         // From); from Kura, a notes list searches the vaults picked in its
@@ -80,7 +82,13 @@ struct ResultsList<Empty: View>: View {
         // results, first (Hister sends them apart, not among the rest).
         model.openedInline = !app.searchPage.showOpened
         model.keepOpened = { [app] in !app.isNotePage($0) && !LocalFiles.isLocalFile($0) }
+        model.wantsMeaning = app.searchPage.relatedByMeaning
         await model.load(using: app.client)
+    }
+
+    /// Under the last of the results, once they're all here.
+    private var related: [StoredPage] {
+        model.hasMore ? [] : model.related(hidden: app.deletes.hidden)
     }
 
     private var visible: [StoredPage] {
@@ -109,12 +117,13 @@ struct ResultsList<Empty: View>: View {
             // Worked out once per draw (it was filtered four times, and
             // grouped and folded twice).
             let shown = Shown(visible: visible, model: model, folds: folds)
-            if shown.visible.isEmpty {
+            let related = related
+            if shown.visible.isEmpty, related.isEmpty, !model.meaningPending {
                 empty()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .themedBackground()
             } else {
-                list(shown)
+                list(shown, related: related)
             }
         }
     }
@@ -194,13 +203,13 @@ struct ResultsList<Empty: View>: View {
             .themedBackground()
     }
 
-    private func list(_ shown: Shown) -> some View {
+    private func list(_ shown: Shown, related: [StoredPage]) -> some View {
         // The order j and k move through, from the data: rows reporting
         // themselves (`ListOrderKey`) redrew the list as each came on
         // screen, and named only those a lazy list had made.
         let opened = app.searchPage.showOpened ? model.opened.map { OpenedSection.page($0, app: app) } : []
         return ResultsListContainer(topRequests: topRequests, top: shown.visible.first?.id,
-                                    rows: opened + shown.order(unfolded: unfolded)) {
+                                    rows: opened + shown.order(unfolded: unfolded) + related) {
             if let failure = model.refreshFailure {
                 ListFailureRow(text: "Couldn't reload: \(failure.userMessage)") { Task { await load() } }
             }
@@ -241,11 +250,53 @@ struct ResultsList<Empty: View>: View {
             } else if model.moreFailed {
                 ListFailureRow(text: "More didn't load.") { Task { await model.retryMore(using: app.client) } }
             }
+            if shown.visible.isEmpty, opened.isEmpty {
+                Text("None of your pages match.")
+                    .foregroundStyle(palette.secondaryText)
+                    .listRowBackground(palette.page)
+                if related.isEmpty {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(palette.page)
+                }
+            }
+            RelatedByMeaning(pages: related)
         }
         .listStyle(.plain)
         .themedBackground()
     }
 
+}
+
+/// Pages of yours about the search without its words (`MeaningMatches`),
+/// under the results. Headings are rows, not sections: in All they sit
+/// among the web's results, whose later pages follow (`webFollows`).
+struct RelatedByMeaning: View {
+    let pages: [StoredPage]
+    var webFollows = false
+
+    var body: some View {
+        if !pages.isEmpty {
+            ListHeadingRow(title: "Related by Meaning")
+            ForEach(pages) { DocumentItem(document: $0) }
+            if webFollows { ListHeadingRow(title: "More from the Web") }
+        }
+    }
+}
+
+/// A heading inside a list, as a row.
+struct ListHeadingRow: View {
+    let title: String
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Text(title)
+            .textStyle(.subheadline, weight: .semibold)
+            .foregroundStyle(palette.secondaryText)
+            .padding(.top, 8)
+            .listRowBackground(palette.page)
+            .accessibilityAddTraits(.isHeader)
+    }
 }
 
 /// A list part that didn't load (the next page, a reload with rows on

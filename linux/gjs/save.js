@@ -11,7 +11,7 @@ import { newPage, addRequest, titleIn, capped, rejectionReason, staysInKura, STA
 import * as outbox from '../src/outbox.js';
 import { requestJSON } from './http.js';
 
-export const VERSION = '1.36.3';
+export const VERSION = '1.37.0';
 
 /** The outbox: one JSON file per page in $XDG_DATA_HOME/shiori/outbox. */
 export function fileStore(dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'shiori', 'outbox'])) {

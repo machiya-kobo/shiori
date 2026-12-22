@@ -1,0 +1,40 @@
+{
+  "$comment": "Related by Meaning, for the twins: search-core.js's meaningPages / meaningShown and NogonKit's MeaningMatches. Both run every case.",
+  "pages": [
+    {
+      "name": "pages of yours, best first; never a note, a file, code, another vault's page, or a match already in the keyword results (no document)",
+      "reply": {
+        "total": 55, "documents": [{ "url": "https://top.example/" }],
+        "semantic_hits": [
+          { "doc_id": "1", "similarity": 0.71, "document": { "url": "https://b.example/", "title": "B", "text": "start of B" } },
+          { "doc_id": "2", "similarity": 0.80, "matched_chunk": "the part that matched", "document": { "url": "https://a.example/", "title": "A", "text": "start of A", "label": "retro" } },
+          { "doc_id": "3", "similarity": 0.99, "document": { "url": "https://kura.example.com/n/x", "title": "Note", "label": "vault" } },
+          { "doc_id": "4", "similarity": 0.98, "document": { "url": "https://kura.example.com/n/y", "title": "Note", "metadata": { "source": "vault" } } },
+          { "doc_id": "5", "similarity": 0.97, "document": { "url": "https://forge.example/o/r", "title": "Code", "metadata": { "source": "code" } } },
+          { "doc_id": "6", "similarity": 0.96, "document": { "url": "file:///home/u/notes.txt", "title": "File" } },
+          { "doc_id": "7", "similarity": 0.95, "document": { "url": "https://notes.example/v/work/n/z", "title": "Another vault's" } },
+          { "doc_id": "8", "similarity": 0.94 },
+          { "doc_id": "9", "similarity": 0.93, "document": { "url": "", "title": "No address" } }
+        ]
+      },
+      "urls": ["https://a.example/", "https://b.example/"],
+      "texts": ["the part that matched", "start of B"]
+    },
+    {
+      "name": "the text is a page's own words, never markup",
+      "reply": { "semantic_hits": [{ "similarity": 0.8, "matched_chunk": "a <b>bold</b> & <img src=x onerror=alert(1)>", "document": { "url": "https://a.example/", "title": "A" } }] },
+      "urls": ["https://a.example/"],
+      "texts": ["a &lt;b&gt;bold&lt;/b&gt; &amp; &lt;img src=x onerror=alert(1)&gt;"]
+    },
+    { "name": "equal matches keep the server's order", "reply": { "semantic_hits": [
+        { "similarity": 0.8, "document": { "url": "https://one.example/" } }, { "similarity": 0.8, "document": { "url": "https://two.example/" } }, { "similarity": 0.9, "document": { "url": "https://three.example/" } } ] },
+      "urls": ["https://three.example/", "https://one.example/", "https://two.example/"], "texts": ["", "", ""] },
+    { "name": "a server without it", "reply": { "total": 3, "documents": [{ "url": "https://a.example/" }] }, "urls": [], "texts": [] },
+    { "name": "nothing matched", "reply": { "total": 0, "documents": null, "semantic_hits": null }, "urls": [], "texts": [] }
+  ],
+  "shown": [
+    { "name": "not one already on the page, whatever its address; each once", "found": ["https://a.example/", "https://www.b.example/x/?utm_source=z", "https://c.example/", "http://c.example"], "besides": ["https://a.example/#top", "https://b.example/x"], "shown": ["https://c.example/"] },
+    { "name": "ten at most", "found": ["https://a.example/1", "https://a.example/2", "https://a.example/3", "https://a.example/4", "https://a.example/5", "https://a.example/6", "https://a.example/7", "https://a.example/8", "https://a.example/9", "https://a.example/10", "https://a.example/11"], "besides": ["https://a.example/2"], "shown": ["https://a.example/1", "https://a.example/3", "https://a.example/4", "https://a.example/5", "https://a.example/6", "https://a.example/7", "https://a.example/8", "https://a.example/9", "https://a.example/10", "https://a.example/11"] },
+    { "name": "none", "found": [], "besides": ["https://a.example/"], "shown": [] }
+  ]
+}

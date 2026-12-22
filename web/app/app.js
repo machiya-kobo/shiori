@@ -186,7 +186,7 @@ const DEFAULTS = {
   obsidianVault: fromBuild('__SHIORI_OBSIDIAN_VAULT__'),
   // The notes' homes, from the build (the server passes them in).
   niwaURL: fromBuild('__SHIORI_KURA_URL__'), konbiniURL: fromBuild('__SHIORI_KONBINI_URL__'),
-  foldRepeats: true, searchFilters: true, labelSuggestions: true, newsBlurURL: '', aiAnswer: true,
+  foldRepeats: true, searchFilters: true, relatedByMeaning: true, labelSuggestions: true, newsBlurURL: '', aiAnswer: true,
   showOpened: true, resultStyle: 'tint', clickOpens: 'auto', smallWebTab: true, smallWebOpen: 'gateway', safeSearch: 'off',
   // How the pills sit when they don't fit: 'auto' (wrap) or 'scroll'. This browser's own.
   pillRow: 'auto',
@@ -910,6 +910,27 @@ function groupKey(doc, grouping) {
   return '';
 }
 
+/** Related by Meaning's pages for `q`: none when it's off, fails, or the server has no semantic search. */
+const askMeaning = (q) => (settings.relatedByMeaning === false ? Promise.resolve([]) : api.meaningMatches(q).catch(() => []));
+
+/**
+ * Related by Meaning: pages of yours about the search without its words,
+ * under what `container` lists now, once they come (`asked`, a request of
+ * their own: a slow embedder never holds the results up). `shown()` is the
+ * addresses already listed.
+ */
+async function relatedByMeaning(container, asked, shown) {
+  // Gone with what it goes under: another search, or this one drawn again.
+  const under = container.lastElementChild;
+  const found = await asked;
+  if (!found.length || !under || !under.isConnected || under.parentElement !== container) return;
+  const docs = S.meaningShown(found.filter((d) => !S.isNoteURL(d.url, settings.niwaURL, settings.konbiniURL)), shown());
+  if (!docs.length) return;
+  container.append(h('section', { class: 'list-section related-meaning' },
+    h('div', { class: 'section-head' }, 'Related by Meaning'),
+    h('ul', { class: 'rows' }, docs.map((d) => docRow(d)))));
+}
+
 /**
  * A Hister query as a list, page after page as you scroll: in groups when
  * `group` is set (by day and month in date order; by site and label, what's
@@ -921,7 +942,7 @@ function resultsList(container, options) {
   // (which never sends notes, S.histerText), 'notes' from Kura, or 'all',
   // both newest first (the Library's All; `merge` says it may, since Kura
   // has no other order and no filter words), as the apps' ResultsModel.
-  const { query, sort = '', source = 'pages', merge = false, empty = 'Nothing here.', opened = true, group = '', heading = '', respell = null } = options;
+  const { query, sort = '', source = 'pages', merge = false, empty = 'Nothing here.', opened = true, group = '', heading = '', respell = null, related = '' } = options;
   const merging = source === 'all' && merge;
   const merger = S.newestFirstMerge();
   let mergedTotal = 0;
@@ -963,6 +984,8 @@ function resultsList(container, options) {
   let newestShown = 0;
   let firstTotal = 0;
   const groups = new Map(); // title → folder
+  // What's listed under You Opened, for Related by Meaning.
+  let openedURLs = [];
   const plain = folder(list);
   let next = '';
   let loading = false;
@@ -994,11 +1017,12 @@ function resultsList(container, options) {
         const close = S.respellings(respell.text, suggestions)[0];
         if (close) {
           loading = false;
-          return resultsList(container, { ...options, query: respell.wrap(close), respell: null, heading: `${respell.title} · for “${close}”` });
+          return resultsList(container, { ...options, query: respell.wrap(close), respell: null, related: related && close, heading: `${respell.title} · for “${close}”` });
         }
       }
       if (first) {
         firstTotal = reply.total || 0;
+        openedURLs = reply.opened.map((o) => o.url);
         container.replaceChildren();
         if (notesWantSignIn) container.append(signInStatus(() => resultsList(container, options), notesWantSignIn));
         if (heading) container.append(h('div', { class: 'section-head' }, heading));
@@ -1033,6 +1057,8 @@ function resultsList(container, options) {
       if (first) dropStaleSelection(container);
       if (first && !seen.size && !reply.opened.length) container.replaceChildren(...[notesWantSignIn ? signInStatus(() => resultsList(container, options), notesWantSignIn) : null, status('Nothing Found', empty)].filter(Boolean));
       loading = false;
+      // Under the last of them, once they're all here (`done` is set once).
+      if (done && related) relatedByMeaning(container, askMeaning(related), () => [...seen, ...openedURLs]);
       // A short page (all seen, or a merge waiting on the other list): keep going.
       if (!done && (added === 0 || list.querySelectorAll('.row').length < 15)) page(false);
     } catch (error) {
@@ -1749,6 +1775,8 @@ function viewSearch(params) {
       source,
       empty: notes ? `No notes match “${q}”.` : `Nothing in your pages matches “${q}”.`,
       respell: { text: q, wrap: (t) => withWord(t, c.word), title: notes ? 'Your Notes' : 'Your Pages' },
+      // Best match first and unfiltered only: Nogon's vector search reads no filter.
+      related: notes || c.word || c.group || c.hister ? '' : q,
     });
   } else if (scope === 'web') {
     if (web) webList(list, q);
@@ -1886,6 +1914,10 @@ async function searchAll(container, q, { web = true } = {}) {
   const myMedia = early && early !== LATE ? mediaRows(early) : [];
   const mix = S.alternate(myPages, myNotes, myMedia);
   const rows = mix;
+  // Related by Meaning goes last, under the web's too, less what's listed.
+  const meaning = askMeaning(respelled || q);
+  const related = () => relatedByMeaning(container, meaning, () => [
+    ...((pages && pages.documents) || []).map((d) => d.url), ...[...container.querySelectorAll('.web-row')].map((row) => row.dataset.url)]);
   // Media answering after the rest is drawn: its rows join the others, placed afresh.
   const lateMedia = (list) => {
     if (!media || early !== LATE) return;
@@ -1916,13 +1948,15 @@ async function searchAll(container, q, { web = true } = {}) {
     else if (!container.children.length) container.replaceChildren(status('Nothing Found', `Nothing matches “${q}”.`));
     // While typing: yours only; Return adds the web (each web search counts).
     if (settings.webResults && !web) container.append(h('p', { class: 'more web-on-return' }, 'Press Return to add the web.'));
-    return;
+    return related();
   }
   const webBox = h('div', {}, h('div', { class: 'spinner' }));
   container.append(webBox);
   webList(webBox, q, { embedded: true, mix }).then(() => {
     const list = webBox.querySelector('ul.rows');
     if (list) lateMedia(list);
+    // Not when Try Again has drawn this again: that one asks too.
+    if (webBox.isConnected) related();
   });
 }
 
@@ -3215,7 +3249,8 @@ function settingsPage(key, title) {
           choice('resultStyle', 'Result Style', [['tint', 'Tint'], ['solid', 'Solid'], ['bar', 'Left Bar'], ['none', 'None']]),
           toggle('foldRepeats', 'Fold Repeated Sites'),
           toggle('searchFilters', 'Search Filters'),
-        ]),
+          toggle('relatedByMeaning', 'Related by Meaning'),
+        ], 'Related by Meaning lists more of your pages about your search, whatever their words, where Nogon has semantic search.'),
         ...group('Opening', [
           choice('clickOpens', 'Click Opens', [['auto', 'Automatic'], ['original', 'The Original'], ['preview', 'Shiori’s Preview']]),
           toggle('previewImages', 'Images in Previews'),

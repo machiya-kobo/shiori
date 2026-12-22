@@ -1501,6 +1501,45 @@
     return { ...filtered, documents: [...first, ...rest], history };
   }
 
+  // --- Related by Meaning (NogonKit's MeaningMatches, on scripts/meaning-cases.json) ---
+  // Pages of yours that are about the words without holding them, where the
+  // server has semantic search set up. Hister sends them apart
+  // (`semantic_hits`), and its vector search reads no filter: it takes
+  // -label:vault for words to match and finds notes, files and code. So it's
+  // asked with the plain words alone, in a request of its own (a slow
+  // embedder never holds up the results), and what isn't a page of yours is
+  // dropped here.
+
+  /** As many as a list shows. Not a similarity cut-off: what a good match scores depends on the server's model. */
+  const MEANING_MOST = 10;
+
+  /**
+   * The query to ask with, or null for a search with syntax. A server
+   * without semantic search ignores the flag. One keyword result: only the
+   * matches are wanted.
+   */
+  function meaningQuery(text) {
+    const words = rankedText(text);
+    return words ? { text: words, limit: 1, semantic_enabled: true } : null;
+  }
+
+  /** The reply's matches that are pages of yours, best first, their text the page's own words, escaped as a search's is. */
+  function meaningPages(reply) {
+    const escaped = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return ((reply && reply.semantic_hits) || [])
+      // No document: it's among the keyword results already.
+      .filter((h) => h && h.document && h.document.url && isOwnPage(h.document)
+        // Another vault's address is a note's, shared or not.
+        && noteVault(h.document.url) === null && !isPrivateNote(h.document.url))
+      .sort((a, b) => (b.similarity || 0) - (a.similarity || 0))
+      .map((h) => ({ ...h.document, text: escaped(h.matched_chunk || h.document.text) }));
+  }
+
+  /** The ones to list under results that already show `besides` (addresses): each item once (itemKey), `most` at most. */
+  function meaningShown(found, besides, most = MEANING_MOST) {
+    return uniqueItems(found, new Set([...besides].map((u) => itemKey(u)))).slice(0, most);
+  }
+
   /**
    * What a newest-first list's "↑ N New Items" counts: results not on
    * screen that are newer than the newest one shown (`newestShown`, unix
@@ -3791,7 +3830,7 @@
   const PAGE_FLAG_KEYS = [
     'combinedSearch', 'showInfobox', 'showRelated', 'showThumbnails', 'histerInGeneral',
     'histerTab', 'vaultInGeneral', 'vaultTab', 'webResults', 'searchHistory', 'previewPane',
-    'previewImages', 'rememberOpened', 'searchFilters', 'semanticSearch', 'foldRepeats',
+    'previewImages', 'rememberOpened', 'searchFilters', 'relatedByMeaning', 'foldRepeats',
     'labelSuggestions', 'aiAnswer', 'showOpened', 'smallWebTab',
   ];
   const PAGE_COUNT_KEYS = ['histerCount', 'vaultCount'];
@@ -4566,6 +4605,9 @@
     rankedText,
     isOwnPage,
     rankedPages,
+    meaningQuery,
+    meaningPages,
+    meaningShown,
     newestFirstMerge,
     openedFirst,
     newItemsCount,

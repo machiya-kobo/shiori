@@ -212,6 +212,7 @@
     showOpened: true,
     resultStyle: 'tint',
     foldRepeats: true,
+    relatedByMeaning: true,
     labelSuggestions: true,
     // The build's SHIORI_OBSIDIAN_VAULT; none in a
     // public build, where notes link to Kura until the gear names one.
@@ -467,6 +468,7 @@
       hister: cached && cached.hister,
       vault: cached && cached.vault,
       web: cached && cached.web,
+      meaning: cached && cached.meaning,
       answer: cached && cached.answer,
       carried: (cached && cached.carried) || null,
       y: 0,
@@ -512,6 +514,7 @@
       vault,
       vaultCount: ALL_COUNT,
       web: state.web,
+      meaning: state.meaning,
       answer: state.answer,
       carried: state.carried,
       y: y ?? ((before && before.y) || 0),
@@ -1177,7 +1180,8 @@
     ['Results', [
       { key: 'resultStyle', label: 'Result Style', options: [['tint', 'Tint'], ['solid', 'Solid'], ['bar', 'Left Bar'], ['none', 'None']] },
       { key: 'foldRepeats', label: 'Fold Repeated Sites' },
-    ]],
+      { key: 'relatedByMeaning', label: 'Related by Meaning' },
+    ], () => 'Related by Meaning lists more of your pages about your search, whatever their words, where Nogon has semantic search.'],
     ['Opening', [
       { key: 'previewPane', label: 'Preview Pane' },
       { key: 'previewImages', label: 'Images in Previews' },
@@ -2868,9 +2872,43 @@
       $('web').hidden = false;
       $('web-status').replaceChildren(...parts.filter((p) => p != null));
     }
+    /**
+     * Related by Meaning: pages of yours about `text` without its words,
+     * under the results once they come (a request of their own: a slow
+     * embedder never holds the results up; a page reopened by Back has them
+     * at once). Failing, or on a server without semantic search, there's
+     * nothing to say. `meaningUnder` lists what's drawn, once it is.
+     */
+    let meaning = pageState.meaning || null;
+    let meaningUnder = null;
+    function askMeaning(text) {
+      const query = settings.relatedByMeaning === false || !histerBase ? null : S.meaningQuery(text);
+      if (!query) meaning = [];
+      if (meaning) return;
+      fetchJSON(`${histerBase}search?format=json&query=${encodeURIComponent(JSON.stringify(query))}`, { headers: histerAuth({ Accept: 'application/json' }) })
+        .then((reply) => {
+          meaning = S.meaningPages(reply).filter((d) => !S.isNoteURL(d.url, niwaBase, konbiniBase));
+          pageState.meaning = meaning;
+          saveState(run);
+          drawMeaning();
+        })
+        .catch(() => {});
+    }
+    function drawMeaning() {
+      if (!meaning || !meaningUnder || !live()) return;
+      const docs = S.meaningShown(meaning, meaningUnder());
+      $('meaning-results').replaceChildren(...docs.map(histerCard));
+      $('meaning').hidden = !docs.length;
+    }
+    /** Every address drawn above: a card's page, or where its title goes. */
+    const drawnAbove = () => [...$('web-results').querySelectorAll('.card')]
+      .map((card) => card.dataset.preview || (card.querySelector('a.title') || {}).href).filter(Boolean);
+
     /** Back to where this page was left, once now and again when images settle. */
     function restoreScroll() {
       if (!live()) return;
+      if (category === 'general' && page === 1) meaningUnder = drawnAbove;
+      drawMeaning();
       settle(); // everything's drawn: show it
       reveal();
       alignInfo(); // once more, as finally drawn
@@ -3128,7 +3166,17 @@
       // One video once, under whichever address Hister holds it (S.uniqueItems).
       let docs = (result.documents || []).filter((d) => vault || pageOf(d));
       if (!vault) docs = S.uniqueItems(docs);
+      // Under the last of your pages, once they're all here; best match first
+      // only (Nogon's vector search reads no filter, and no date order).
+      const relates = !vault && !files && !code && page === 1 && histerSort !== 'new';
+      const relate = () => {
+        if (!relates) return;
+        meaningUnder = drawnAbove;
+        askMeaning(result.closeMatches || q);
+        drawMeaning();
+      };
       if (!docs.length && !(!vault && (result.history || []).some((h) => pageOf(h)))) {
+        relate();
         return showStatus(vault ? 'No notes in the vault match.' : files ? 'None of your files match.' : code ? 'None of your code matches.' : 'None of your pages match.');
       }
       // The heading shows only here, to say the list is for another spelling.
@@ -3188,8 +3236,10 @@
             shown += batch.length;
             count();
             key = next.page_key || '';
-            if (!key || !(next.documents || []).length) row.remove();
-            else {
+            if (!key || !(next.documents || []).length) {
+              row.remove();
+              relate();
+            } else {
               more.disabled = false;
               more.textContent = 'Show More';
             }
@@ -3200,7 +3250,7 @@
         });
         // Centred under the last result, inside the results' panel (beside the paging row it sat on a long strip of glass).
         $('web').append(row);
-      }
+      } else relate();
       if (page > 1) {
         $('prev').hidden = false;
         $('prev').addEventListener('click', (e) => (e.preventDefault(), history.back()));
@@ -3438,6 +3488,7 @@
           saveState(run);
         }
         answered = true;
+        askMeaning(result.closeMatches || q);
         histerDocs = S.uniqueItems(result.documents || []).slice(0, ALL_COUNT);
         if (result.closeMatches) $('hister-title').textContent = `Your Pages · for “${result.closeMatches}”`;
         if (!histerDocs.length && !(result.history || []).length) return;
@@ -3508,8 +3559,12 @@
     }
     if (!searxBase) {
       await histerDone;
+      await vaultDone;
+      await mediaWait();
+      mixIn();
       $('web').hidden = false;
       $('web-status').replaceChildren('No web search is set up. ', el('a', { href: S.fallbackURL(q) }, 'Search DuckDuckGo'));
+      sayYoursFailed();
       return restoreScroll();
     }
 

@@ -43,6 +43,14 @@ Loaded when you work in `Packages/NogonKit`. The same logic lives in JavaScript 
   Hister has users. A 401/403 is `signedOut`, never retried; the outbox keeps
   its pages until sign-in. Test a sign-in only against a throwaway Hister
   with users (`HISTER_USERS_URL`).
+- **Related by Meaning** (`meaningMatches` / `S.meaningQuery`, twins with
+  `scripts/meaning-cases.json`) is a request of its own, in plain words:
+  Nogon's vector search reads no filter (it embeds `-label:vault` as words),
+  so notes, files and code are dropped from the reply, and a slow embedder
+  never holds the results up. Never put `semantic_enabled` on the keyword
+  search: it inflates `total`. A `semantic_hits` entry with no `document` is
+  a page already in that reply's list. No `semantic_threshold` is sent: the
+  right one depends on the embedder, so it's the server's setting.
 
 ## Notes, files, code, small web, AI
 

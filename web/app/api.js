@@ -153,6 +153,13 @@ export async function rankedSearch(text, { limit = 30 } = {}) {
   return merged;
 }
 
+/** Pages of yours related to the words by meaning (S.meaningPages), best first; none for syntax or a server without it. */
+export async function meaningMatches(text) {
+  const S = globalThis.ShioriSearch;
+  const q = S.meaningQuery(text);
+  return q ? S.meaningPages(await request(`search?${query({ format: 'json', query: JSON.stringify(q) })}`)) : [];
+}
+
 function searchPage(reply, { pageKey = '', limit = 30 } = {}) {
   const documents = (reply && reply.documents) || [];
   return {

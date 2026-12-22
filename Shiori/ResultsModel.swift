@@ -123,7 +123,18 @@ final class ResultsModel {
     private(set) var newCount = 0
     /// Set by the list from Settings before it loads.
     var wantsFacets = false
-    var semantic = false
+    /// Related by Meaning (`loadMeaning`): pages about the search without
+    /// its words, best first, for a section under the results.
+    private(set) var meaning: [StoredPage] = []
+    /// The search `meaning` answers: another's never shows here.
+    private var meaningFor = ""
+    /// Set by the list from Settings before it loads.
+    var wantsMeaning = false
+    /// Counts the loads that worked: each asks for `meaning` again.
+    private(set) var loads = 0
+    /// Still on their way, for a search whose words found nothing (3 s at
+    /// most): the list says so, with a spinner, before its empty view.
+    private(set) var meaningPending = false
     /// Kura, for a notes list and the Library's All (nil without a Kura
     /// address in Settings → Search → Notes: then there are no notes). Set by the
     /// list before it loads.
@@ -243,8 +254,7 @@ final class ResultsModel {
 
     private var options: SearchOptions {
         SearchOptions(
-            facets: filterable && wantsFacets, dateFrom: dateRange?.lowerBound, dateTo: dateRange?.upperBound,
-            semantic: semantic)
+            facets: filterable && wantsFacets, dateFrom: dateRange?.lowerBound, dateTo: dateRange?.upperBound)
     }
 
     /// Adds or removes one filter word; the caller reloads.
@@ -487,6 +497,7 @@ final class ResultsModel {
         }
         newCount = 0
         generation += 1
+        meaningPending = false
         let mine = generation
         offlineEpoch = OfflineStore.epoch
         if documents.isEmpty { phase = .loading }
@@ -518,7 +529,9 @@ final class ResultsModel {
             nextPageKey = page.nextPageKey
             opened = openedInline ? [] : page.opened
             if page.facets != nil || !options.facets { facets = page.facets }
+            meaningPending = wantsMeaning && relates && documents.isEmpty && opened.isEmpty
             phase = .loaded
+            loads += 1
             refreshFailure = nil
             savedOnline()
         } catch .cancelled {
@@ -533,6 +546,47 @@ final class ResultsModel {
                 refreshFailure = error
             }
         }
+    }
+
+    /// Whether Related by Meaning goes with this list: only a plain search
+    /// of your pages, best match first. A filter, a date or a group would
+    /// have to hold for them too, and Hister's vector search reads none.
+    private var relates: Bool {
+        source == .pages && order == .bestMatch && grouping == .none && filters.isEmpty && dateRange == nil
+    }
+
+    /// The pages related by meaning, asked for once the list has loaded, in
+    /// a request and a task of their own (`.task(id: loads)`): they come
+    /// under the results, so a slow embedder never holds those up, nor a
+    /// reload. One that fails is silent (they're an extra) and leaves what's
+    /// shown.
+    func loadMeaning(using client: NogonClient?, wanted: Bool) async {
+        guard let client, wanted, loads > 0, relates else {
+            meaning = []
+            meaningPending = false
+            return
+        }
+        let mine = generation
+        let asked = query
+        let patience = Task {
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled, mine == generation { meaningPending = false }
+        }
+        let found = try? await client.meaningMatches(asked)
+        patience.cancel()
+        guard mine == generation else { return }
+        meaningPending = false
+        guard let found else { return }
+        meaning = found
+        meaningFor = asked
+    }
+
+    /// What Related by Meaning lists: not what the list shows already.
+    func related(besides shown: [String] = [], hidden: Set<String>) -> [StoredPage] {
+        guard !meaning.isEmpty, relates, meaningFor == query else { return [] }
+        return MeaningMatches.shown(
+            meaning.filter { !hidden.contains($0.url) && keepOpened($0.url) },
+            besides: documents.map(\.url) + opened.map(\.url) + shown)
     }
 
     /// The first page for a respelling of a typed search that found
@@ -570,7 +624,7 @@ final class ResultsModel {
         }
         guard let client, phase == .loaded, !isLoadingMore else { return }
         let mine = generation
-        let plain = SearchOptions(dateFrom: dateRange?.lowerBound, dateTo: dateRange?.upperBound, semantic: semantic)
+        let plain = SearchOptions(dateFrom: dateRange?.lowerBound, dateTo: dateRange?.upperBound)
         var count = 0
         if merge != nil, hasNotes {
             async let notesPage = try? fetchNotes(client, query, sort: .newest)

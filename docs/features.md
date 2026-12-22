@@ -5,6 +5,7 @@ What Shiori does on iPhone, iPad, Mac and the web app. The Linux app is the web 
 ## Searching and reading
 
 - **Search your pages** with the query syntax of [Nogon](https://nogon.eu/docs/query-language) (formerly Hister), completions included. Filter by date, site, visits, language and type.
+- **Related by Meaning**: where your Nogon has [semantic search](https://nogon.eu/docs/configuration), up to 10 more of your web pages about what you searched for, whatever their words, in their own group under the results in All and Pages. Never notes, files or code; Settings → Results turns it off.
 - **Search your notes**: your Obsidian vault, through [Kura](https://github.com/machiya-kobo/kura). A note opens in Obsidian, its Kura page and [Konbini](https://github.com/machiya-kobo/konbini) card a tap away.
 - **Search the World Wide Web** through your [SearXNG](https://github.com/searxng/searxng), your own pages mixed in (one the web also found is a single entry) and the ones you've visited marked. Settings → Search → Safe Search (Off, Moderate or Strict) hides adult results where the engine allows it.
 - **Images, Videos and News** pills, as on Shiori Search: a grid of pictures with a viewer (Open Image, Visit Page, previous and next), videos with their length, news with its date. Each has an order and filters (size, shape, format; length; source) drawn from what came back, without another web search. Pictures that name a "quoted phrase" from the search come first.

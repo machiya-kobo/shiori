@@ -123,17 +123,29 @@ public struct NogonClient: Sendable {
     /// A first page in Hister's own order (`RankedPages`): the filtered
     /// search and, for plain words, the words alone beside it, since any
     /// filter turns off Hister's phrase and home-page bonuses. The plain one
-    /// failing leaves the filtered page as it is. A date range or meaning-based
-    /// search is the filtered search alone (the plain one would ignore it).
+    /// failing leaves the filtered page as it is. A date range is the filtered
+    /// search alone (the plain one would ignore it).
     public func rankedSearch(
         _ text: String, limit: Int = 30, options: SearchOptions = SearchOptions()
     ) async throws(NogonError) -> SearchPage {
-        guard let ranked = RankedPages.text(text), options.dateFrom == nil, options.dateTo == nil, !options.semantic else {
+        guard let ranked = RankedPages.text(text), options.dateFrom == nil, options.dateTo == nil else {
             return try await search(text, limit: limit, options: options)
         }
         async let plain = try? search(sentText: ranked, limit: limit)
         let filtered = try await search(text, limit: limit, options: options)
         return RankedPages.merge(filtered: filtered, plain: await plain)
+    }
+
+    /// Pages of yours related to the words by meaning (`MeaningMatches`),
+    /// best first; none for a search with syntax, or on a server without
+    /// semantic search (it ignores the flag). Asked for one keyword result:
+    /// only the matches are wanted.
+    public func meaningMatches(_ text: String) async throws(NogonError) -> [StoredPage] {
+        guard let words = RankedPages.text(text) else { return [] }
+        let json = String(decoding: try encodeJSON(["text": words, "limit": 1, "semantic_enabled": true] as [String: any Sendable]), as: UTF8.self)
+        let request = makeRequest("search", query: [URLQueryItem(name: "query", value: json)], accept: "application/json")
+        let response: SearchResponse = try await decode(send(request))
+        return MeaningMatches.pages(response.semantic_hits ?? [])
     }
 
     /// A search with its text already as sent (`forHister`, or `forHisterNotes`).
@@ -147,7 +159,6 @@ public struct NogonClient: Sendable {
         if options.facets { query["facets"] = true }
         if let from = options.dateFrom { query["date_from"] = Int(from.timeIntervalSince1970) }
         if let to = options.dateTo { query["date_to"] = Int(to.timeIntervalSince1970) }
-        if options.semantic { query["semantic_enabled"] = true }
         let json = String(decoding: try encodeJSON(query), as: UTF8.self)
         let request = makeRequest(
             "search", query: [URLQueryItem(name: "query", value: json)], accept: "application/json")

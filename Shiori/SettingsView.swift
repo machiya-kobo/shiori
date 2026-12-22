@@ -295,8 +295,8 @@ struct SettingsView: View {
                 }
                 Toggle("Fold Repeated Sites", isOn: $app.searchPage.foldRepeats)
                 Toggle("Search Filters", isOn: $app.searchPage.searchFilters)
-                if app.capabilities?.semantic == true {
-                    Toggle("Meaning-Based Search", isOn: $app.searchPage.semanticSearch)
+                if app.capabilities?.semantic != false {
+                    Toggle("Related by Meaning", isOn: $app.searchPage.relatedByMeaning)
                 }
             } header: {
                 Text("Results")

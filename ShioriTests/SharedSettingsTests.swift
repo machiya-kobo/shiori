@@ -141,6 +141,13 @@ struct SharedSettingsTests {
         #expect(SharedSettings.recentSearches(in: defaults).isEmpty)
     }
 
+    /// What the page may write, it must read back, or its switch springs
+    /// back on (Related by Meaning's did).
+    @Test func relatedByMeaningTurnedOffReachesTheExtension() {
+        SharedSettings.applyFromPage([SharedSettings.Key.relatedByMeaning: false], to: defaults)
+        #expect(SharedSettings.extensionPayload(from: defaults)[SharedSettings.Key.relatedByMeaning] as? Bool == false)
+    }
+
     @Test func theExtensionGetsOnlyWhatTheAppSet() {
         let empty = SharedSettings.extensionPayload(from: defaults)
         #expect(empty.keys.sorted() == [SharedSettings.Key.recentSearches])

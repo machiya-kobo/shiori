@@ -53,8 +53,9 @@ nonisolated enum SharedSettings {
         static let frontendRedirect = "frontendRedirect"
         /// The filter bar on search results.
         static let searchFilters = "searchFilters"
-        /// Meaning-based search, where the server has it set up.
-        static let semanticSearch = "semanticSearch"
+        /// Pages related to a search by meaning, under its results, where the
+        /// server has semantic search (on by default; this device's own).
+        static let relatedByMeaning = "relatedByMeaning"
         /// Fold a run of pages from one site into its first and "N more".
         static let foldRepeats = "foldRepeats"
         /// Pages you opened, shown: lifted into Your Pages, "You Opened" on
@@ -134,7 +135,7 @@ nonisolated enum SharedSettings {
     static let flagKeys = [
         Key.combinedSearch, Key.showInfobox, Key.showRelated, Key.showThumbnails, Key.histerInGeneral,
         Key.histerTab, Key.vaultInGeneral, Key.vaultTab, Key.webResults, Key.searchHistory, Key.previewPane,
-        Key.previewImages, Key.rememberOpened, Key.searchFilters, Key.semanticSearch, Key.foldRepeats,
+        Key.previewImages, Key.rememberOpened, Key.searchFilters, Key.relatedByMeaning, Key.foldRepeats,
         Key.labelSuggestions, Key.aiAnswer, Key.showOpened, Key.smallWebTab,
     ]
     static let countKeys = [Key.histerCount, Key.vaultCount]
@@ -246,7 +247,7 @@ nonisolated enum SharedSettings {
             Key.showInfobox, Key.showRelated, Key.showThumbnails, Key.histerInGeneral, Key.histerTab,
             Key.vaultInGeneral, Key.vaultTab, Key.webResults, Key.searchHistory, Key.previewPane, Key.previewImages,
             Key.rememberOpened, Key.foldRepeats, Key.searchFilters, Key.labelSuggestions, Key.aiAnswer, Key.showOpened, Key.smallWebTab,
-            Key.frontendRedirect,
+            Key.frontendRedirect, Key.relatedByMeaning,
         ]
         for key in flags where defaults.object(forKey: key) != nil {
             payload[key] = defaults.bool(forKey: key)
