@@ -11,7 +11,7 @@
           { "doc_id": "3", "similarity": 0.99, "document": { "url": "https://kura.example.com/n/x", "title": "Note", "label": "vault" } },
           { "doc_id": "4", "similarity": 0.98, "document": { "url": "https://kura.example.com/n/y", "title": "Note", "metadata": { "source": "vault" } } },
           { "doc_id": "5", "similarity": 0.97, "document": { "url": "https://forge.example/o/r", "title": "Code", "metadata": { "source": "code" } } },
-          { "doc_id": "6", "similarity": 0.96, "document": { "url": "file:///home/u/notes.txt", "title": "File" } },
+          { "doc_id": "6", "similarity": 0.96, "document": { "url": "file:///home/user/notes.txt", "title": "File" } },
           { "doc_id": "7", "similarity": 0.95, "document": { "url": "https://notes.example/v/work/n/z", "title": "Another vault's" } },
           { "doc_id": "8", "similarity": 0.94 },
           { "doc_id": "9", "similarity": 0.93, "document": { "url": "", "title": "No address" } }
