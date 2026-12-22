@@ -1205,6 +1205,9 @@ document.addEventListener('click', (e) => {
 // A click in the preview (a sandboxed iframe) never reaches this document,
 // so an open menu stayed open: the window losing
 // focus to the frame closes it, and so does Escape.
+// A narrower window (a phone turned) moves an open one back inside; closing
+// it would also close it for the on-screen keyboard.
+window.addEventListener('resize', () => document.querySelectorAll('.menu-list:not([hidden])').forEach(keepOnScreen));
 const closeMenus = () => document.querySelectorAll('.menu-list').forEach((m) => (m.hidden = true));
 window.addEventListener('blur', closeMenus);
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus());

@@ -1146,7 +1146,9 @@ html:is(.has-bg, .bg-wanted) :is(#skeleton > div > .sk-card:first-child, .sk-inf
 }
 /* A finger: taps 44px high, and room between two of them. */
 @media (pointer: coarse) {
-  .places .elsewhere { gap: 16px 10px; }
+  /* A row under another leaves the taps above it alone. */
+  .places { row-gap: 12px; }
+  .places .elsewhere { gap: 22px 10px; }
   .away { position: relative; }
   .away::after { content: ""; position: absolute; inset: -11px -5px; }
 }
