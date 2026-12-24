@@ -36,8 +36,11 @@ Loaded when you work in `patches/`. The search page (`patches/shiori/search.*`) 
   capture answers a synthetic 201 (`X-Shiori-Queued: 1`); a manual one
   rethrows. It **fails closed**: nothing is stored until the skip rules have
   been fetched once. No auth headers are stored. 406/413/422 and other 4xx
-  are never retried, but a 401/403 keeps the capture with no try counted;
-  5xx/429 get 5 tries; entries older than 14 days drop. It drains on any
+  are never retried, but a 401/403 or 429 keeps the capture with no try
+  counted. A 5xx passes to the next capture: a second one is the server's
+  trouble and all of it waits; an answer counts a try (of 5) for the first
+  (`Outbox.drain`'s rule too). Entries older than 14 days drop. Safari may
+  refuse a write under `MAX_BYTES`: the oldest then make room (`store`). It drains on any
   Hister reply under 500 and on worker start (no timer: iOS suspends the
   worker), and follows a server change from anywhere (`storage.onChanged`).
 - **The native handler class must be `nonisolated`**: Safari calls it off the

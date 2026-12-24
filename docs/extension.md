@@ -20,7 +20,8 @@ Settings → Safari → Search with Shiori, on by default.
 ## Safari-only behavior
 
 - **Offline queue.** With the server out of reach, a captured page waits on the device, stamped with your visit's time, and goes when the server answers.
-  - It keeps the newest 100 pages (24 M characters at most), one per URL, for up to 14 days, and stores no credentials.
+  - It keeps the newest 100 pages, one per URL, for up to 14 days, and stores no credentials. When Safari's storage for the extension is full, the oldest pages make room.
+  - A server that's down or busy costs a page nothing, however long it lasts. Only a page the server fails on five times while it takes others is given up on.
   - Pages the server refuses (a skip rule, too large, sensitive content) are dropped.
   - Nothing is queued until the skip rules have been fetched once, and they still apply offline.
   - A new server address takes the queue with it.

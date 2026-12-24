@@ -190,7 +190,7 @@ const shioriHisterToken = (() => {
       if (typeof (await storage.get([RULES_KEY]))[RULES_KEY] !== 'string') return false;
       const stamped = stampAdded(rawBody);
       if (!stamped) return false;
-      let index = await readIndex();
+      const index = await readIndex();
 
       // One entry per page: a newer snapshot replaces the queued one but
       // keeps the first visit time.
@@ -206,8 +206,6 @@ const shioriHisterToken = (() => {
             body = JSON.stringify(doc);
           }
         } catch (_) {}
-        index = index.filter((e) => e !== existing);
-        await storage.remove(existing.key);
       }
 
       if (body.length > MAX_BYTES) return false;
@@ -219,26 +217,47 @@ const shioriHisterToken = (() => {
         attempts: 0,
         queuedAt: Date.now(),
       };
-      index.push(entry);
 
       // Over the cap: the oldest captures go first.
-      const evicted = [];
-      let total = index.reduce((n, e) => n + e.bytes, 0);
-      while (index.length > MAX_ITEMS || total > MAX_BYTES) {
-        const e = index.shift();
+      const waiting = index.filter((e) => e !== existing);
+      const gone = existing ? [existing] : [];
+      let total = waiting.reduce((n, e) => n + e.bytes, entry.bytes);
+      while (waiting.length + 1 > MAX_ITEMS || total > MAX_BYTES) {
+        const e = waiting.shift();
         total -= e.bytes;
-        evicted.push(e.key);
+        gone.push(e);
       }
-      if (evicted.length) await storage.remove(evicted);
-
-      try {
-        await storage.set({ [key]: { url, headers: withoutCredentials(headers), body } });
-      } catch (_) {
-        return false; // storage full; drop this capture rather than the queue
-      }
-      await storage.set({ [INDEX_KEY]: index });
-      return true;
+      return store(entry, { url, headers: withoutCredentials(headers), body }, waiting, gone);
     });
+  }
+
+  /** Writes a capture and the index in one go, then removes `gone` (the
+   *  page's older copy, what the cap pushed out): nothing goes before the
+   *  new copy is there. Safari gives an extension less room than MAX_BYTES
+   *  and refuses a write past it: then `gone` makes room first, and the
+   *  oldest of `waiting` after it, up to twice the page's size. Still
+   *  refused, all of it is put back, and false. Under the lock. */
+  async function store(entry, item, waiting, gone) {
+    const write = () => storage.set({ [entry.key]: item, [INDEX_KEY]: [...waiting, entry] }).then(() => true, () => false);
+    const before = await readIndex();
+    const taken = {};
+    let freed = 0;
+    let stored = await write();
+    while (!stored && freed < 2 * entry.bytes) {
+      const e = gone.shift() || waiting.shift();
+      if (!e) break;
+      Object.assign(taken, await storage.get([e.key]));
+      await storage.remove(e.key);
+      freed += e.bytes;
+      stored = await write();
+    }
+    if (stored) {
+      if (gone.length) await storage.remove(gone.map((e) => e.key)).catch(() => {});
+      return true;
+    }
+    for (const [key, value] of Object.entries(taken)) await storage.set({ [key]: value }).catch(() => {});
+    await storage.set({ [INDEX_KEY]: before }).catch(() => {});
+    return false;
   }
 
   // Tell the host how many captures are waiting (the app's Settings →
@@ -271,15 +290,35 @@ const shioriHisterToken = (() => {
   }
 
   let draining = false;
+  /** Removes a capture and its index entry. Under the lock. */
+  async function take(key) {
+    const index = (await readIndex()).filter((e) => e.key !== key);
+    await storage.remove(key);
+    await storage.set({ [INDEX_KEY]: index });
+  }
+
+  /** A page the server failed on while it took another: out of tries, it goes. */
+  function countTry(key) {
+    return withLock(async () => {
+      const index = await readIndex();
+      const e = index.find((x) => x.key === key);
+      if (!e) return;
+      e.attempts = (e.attempts ?? 0) + 1;
+      if (e.attempts >= MAX_ATTEMPTS) return take(key);
+      await storage.set({ [INDEX_KEY]: index });
+    });
+  }
+
   async function drain() {
     if (draining) return;
     draining = true;
+    const passed = new Set(); // failed in this run: left for the next
+    let failed = null; // the last of them, not yet known to be at fault
     try {
       for (;;) {
-        const head = (await readIndex())[0];
+        const head = (await readIndex()).find((e) => !passed.has(e.key));
         if (!head) return;
         const item = (await storage.get([head.key]))[head.key];
-        let done = true;
         const expired = Date.now() - (head.queuedAt ?? Date.now()) > MAX_AGE_MS;
         // Asked again: its vault may have been made private while it waited.
         // Unanswered, every other vault is private, and the copy goes too
@@ -306,26 +345,21 @@ const shioriHisterToken = (() => {
           }
           // No credential (yet): keep everything, count nothing.
           if (refusedForCredentials(r.status)) return;
-          if (r.status >= 500 || r.status === 429) {
-            done = head.attempts + 1 >= MAX_ATTEMPTS;
-            if (!done) {
-              await withLock(async () => {
-                const index = await readIndex();
-                const e = index.find((x) => x.key === head.key);
-                if (e) e.attempts += 1;
-                await storage.set({ [INDEX_KEY]: index });
-              });
-              return; // server unwell; try again on the next trigger
-            }
+          // Busy: everything waits, no try counted.
+          if (r.status === 429) return;
+          if (r.status >= 500) {
+            // The server's trouble, or this page's? The next page tells: a
+            // second failure is the server's, and everything waits.
+            if (failed) return;
+            failed = head;
+            passed.add(head.key);
+            continue;
           }
+          // It answered for this page, so the one before it was at fault.
+          if (failed) await countTry(failed.key);
+          failed = null;
         }
-        if (done) {
-          await withLock(async () => {
-            const index = (await readIndex()).filter((e) => e.key !== head.key);
-            await storage.remove(head.key);
-            await storage.set({ [INDEX_KEY]: index });
-          });
-        }
+        await withLock(() => take(head.key));
       }
     } catch (_) {
     } finally {

@@ -327,25 +327,104 @@ test('the queue drains in order once the server answers, dropping 406/413/422', 
   );
 });
 
-test('a 5xx during a drain keeps the capture for later, up to the retry budget', async () => {
+test("a server that's down costs no waiting page a try, however often it's asked", async () => {
+  for (const status of [429, 500, 502, 503]) {
+    let mode = 'offline';
+    const { ctx, storage, calls } = loadBackground({
+      network: (url) => {
+        if (mode === 'offline') offline();
+        if (url.endsWith('api/add')) return new Response('', { status: mode === 'broken' ? status : 201 });
+        return new Response('{}', { status: 200 });
+      },
+    });
+    for (const p of ['a', 'b', 'c']) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://${p}.example/` }));
+    mode = 'broken';
+    for (let i = 0; i < 12; i++) {
+      await ctx.fetch(BASE + 'api/rules');
+      await settle();
+    }
+    assert.deepEqual(queued(storage).map((e) => e.attempts), [0, 0, 0], `${status}`);
+    mode = 'up';
+    calls.length = 0;
+    await ctx.fetch(BASE + 'api/rules');
+    await settle();
+    assert.equal(queued(storage).length, 0);
+    assert.equal(calls.filter((c) => c.url.endsWith('api/add')).length, 3);
+  }
+});
+
+test('a page the server fails on while it takes others gets five tries, and never holds up the rest', async () => {
   let mode = 'offline';
   const { ctx, storage } = loadBackground({
-    network: (url) => {
+    network: (url, init) => {
       if (mode === 'offline') offline();
-      if (url.endsWith('api/add')) return new Response('', { status: 502 });
+      if (url.endsWith('api/add')) return new Response('', { status: init.body.includes('bad.example') ? 500 : 201 });
       return new Response('{}', { status: 200 });
     },
   });
-  await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://a.example/' }));
-  mode = 'broken';
-  for (let i = 1; i <= 4; i++) {
+  await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://bad.example/' }));
+  for (let i = 1; i <= 5; i++) {
+    mode = 'offline';
+    await ctx.fetch(BASE + 'api/add', addInit({ url: `https://good.example/${i}` }));
+    mode = 'up';
     await ctx.fetch(BASE + 'api/rules');
     await settle();
-    assert.equal(queued(storage)[0].attempts, i);
+    assert.deepEqual(queued(storage).map((e) => [e.pageURL, e.attempts]), i < 5 ? [['https://bad.example/', i]] : []);
   }
+  assert.deepEqual(Object.keys(storage.data).filter((k) => k.startsWith('shioriQueueItem:')), []);
+});
+
+// Safari's own limit on an extension's storage, smaller than the queue's cap.
+function smallStorage(limit) {
+  const storage = fakeStorage({ histerURL: BASE, ...RULES });
+  const set = storage.set;
+  storage.set = async (items) => {
+    if (JSON.stringify({ ...storage.data, ...items }).length > limit) throw new Error('exceeded storage quota');
+    return set(items);
+  };
+  return storage;
+}
+const itemKeys = (storage) => Object.keys(storage.data).filter((k) => k.startsWith('shioriQueueItem:'));
+
+test('storage full before the cap: the oldest pages make room for the newest', async () => {
+  const storage = smallStorage(50_000);
+  const { ctx } = loadBackground({ network: offline, storage });
+  for (let i = 0; i < 12; i++) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://a.example/${i}`, html: 'x'.repeat(9_000) }));
+  const index = queued(storage);
+  assert.equal(index.at(-1).pageURL, 'https://a.example/11');
+  assert.ok(index.length >= 3, `${index.length} wait`);
+  assert.deepEqual(itemKeys(storage).sort(), index.map((e) => e.key).sort());
+});
+
+test("a page that can't fit pushes nothing out, its own older copy least of all", async () => {
+  const storage = smallStorage(50_000);
+  const { ctx } = loadBackground({ network: offline, storage });
+  for (const p of ['a', 'b']) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://${p}.example/`, html: 'x'.repeat(9_000) }));
+  const before = structuredClone(storage.data);
+  await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://a.example/', html: 'x'.repeat(60_000) })).catch(() => {});
+  assert.deepEqual(queued(storage), before.shioriQueueIndex);
+  assert.deepEqual(itemKeys(storage).sort(), itemKeys({ data: before }).sort());
+  for (const k of itemKeys(storage)) assert.deepEqual(storage.data[k], before[k]);
+});
+
+test('pages queued by the version before still go, tries and all', async () => {
+  const old = (key, attempts) => ({ key, pageURL: 'https://' + key.at(-1) + '.example/', bytes: 2, attempts, queuedAt: Date.now() });
+  const item = (key) => ({ url: BASE + 'api/add', headers: {}, body: JSON.stringify({ url: 'https://' + key.at(-1) + '.example/', added: 5 }) });
+  const storage = fakeStorage({
+    histerURL: BASE, ...RULES,
+    shioriQueueIndex: [old('shioriQueueItem:1', 4), old('shioriQueueItem:2', 0)],
+    'shioriQueueItem:1': item('shioriQueueItem:1'), 'shioriQueueItem:2': item('shioriQueueItem:2'),
+  });
+  let status = 502;
+  const { ctx, calls } = loadBackground({ storage, network: (url) => new Response('{}', { status: url.endsWith('api/add') ? status : 200 }) });
+  await settle();
+  assert.equal(queued(storage).length, 2);
+  status = 201;
+  calls.length = 0;
   await ctx.fetch(BASE + 'api/rules');
   await settle();
   assert.equal(queued(storage).length, 0);
+  assert.equal(calls.filter((c) => c.url.endsWith('api/add')).length, 2);
 });
 
 test("a capture Hister refuses for want of a credential (401/403) is kept, with no try counted, until a token works", async () => {
