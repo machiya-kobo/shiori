@@ -121,6 +121,9 @@ const shioriHisterToken = (() => {
   const RULES_KEY = 'shioriCachedRules';
   const MAX_ITEMS = 100;
   const MAX_BYTES = 24 * 1024 * 1024; // UTF-16 code units, close enough
+  // Safari's own limit comes first: 10 MB (QUOTA_BYTES) for all the extension
+  // stores. This much of it stays free for the settings and the skip rules.
+  const RESERVE_BYTES = 512 * 1024;
   const MAX_ATTEMPTS = 5;
   const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -233,17 +236,21 @@ const shioriHisterToken = (() => {
 
   /** Writes a capture and the index in one go, then removes `gone` (the
    *  page's older copy, what the cap pushed out): nothing goes before the
-   *  new copy is there. Safari gives an extension less room than MAX_BYTES
-   *  and refuses a write past it: then `gone` makes room first, and the
-   *  oldest of `waiting` after it, up to twice the page's size. Still
-   *  refused, all of it is put back, and false. Under the lock. */
+   *  new copy is there. With no room (Safari's limit), `gone` goes first,
+   *  then the oldest of `waiting`, up to twice the page's size and the
+   *  reserve. Still refused, all of it is put back, and false. Under the
+   *  lock. */
   async function store(entry, item, waiting, gone) {
-    const write = () => storage.set({ [entry.key]: item, [INDEX_KEY]: [...waiting, entry] }).then(() => true, () => false);
+    const write = async () => {
+      const used = storage.getBytesInUse ? await storage.getBytesInUse().catch(() => 0) : 0;
+      if (used + entry.bytes + RESERVE_BYTES > (storage.QUOTA_BYTES ?? Infinity)) return false;
+      return storage.set({ [entry.key]: item, [INDEX_KEY]: [...waiting, entry] }).then(() => true, () => false);
+    };
     const before = await readIndex();
     const taken = {};
     let freed = 0;
     let stored = await write();
-    while (!stored && freed < 2 * entry.bytes) {
+    while (!stored && freed < 2 * entry.bytes + RESERVE_BYTES) {
       const e = gone.shift() || waiting.shift();
       if (!e) break;
       Object.assign(taken, await storage.get([e.key]));

@@ -396,6 +396,19 @@ test('storage full before the cap: the oldest pages make room for the newest', a
   assert.deepEqual(itemKeys(storage).sort(), index.map((e) => e.key).sort());
 });
 
+test("near Safari's limit the oldest go, and room stays for the settings and the rules", async () => {
+  const quota = 10 * 1024 * 1024;
+  const storage = smallStorage(quota);
+  storage.QUOTA_BYTES = quota;
+  storage.getBytesInUse = async () => JSON.stringify(storage.data).length;
+  const { ctx } = loadBackground({ network: offline, storage });
+  for (let i = 0; i < 30; i++) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://a.example/${i}`, html: 'x'.repeat(900_000) }));
+  assert.equal(queued(storage).at(-1).pageURL, 'https://a.example/29');
+  assert.equal(queued(storage).length, 11);
+  assert.equal(itemKeys(storage).length, 11);
+  await storage.set({ shioriCachedRules: 'y'.repeat(400_000) });
+});
+
 test("a page that can't fit pushes nothing out, its own older copy least of all", async () => {
   const storage = smallStorage(50_000);
   const { ctx } = loadBackground({ network: offline, storage });
