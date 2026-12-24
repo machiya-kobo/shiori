@@ -11,6 +11,7 @@ A fix for pages waiting to be sent.
 
 - Two waiting pages in a row that your server fails on no longer hold up the
   pages behind them. The ones that failed go last the next time.
+- A page your server fails on loses at most one of its five tries an hour.
 - In Safari, a new page is stored before an older one makes room for it,
   unless there's no room at all.
 

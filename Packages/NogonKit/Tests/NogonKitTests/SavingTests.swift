@@ -112,7 +112,7 @@ struct SavingTests {
         for i in 1...Outbox.maxAttempts {
             #expect(outbox.pages.map(\.url) == ["https://bad.example/"])
             try outbox.enqueue(page("https://good.example/\(i)"))
-            #expect(await outbox.drain(using: client) == .sent(1))
+            #expect(await outbox.drain(using: client, now: .now.addingTimeInterval(Double(i) * 3700)) == .sent(1))
         }
         #expect(outbox.pages.isEmpty)
         #expect(outbox.notSaved().map(\.reason) == ["Nogon answered 500 5 times."])
@@ -127,10 +127,16 @@ struct SavingTests {
         #expect(await outbox.drain(using: client) == .stopped(sent: 0))
         #expect(await outbox.drain(using: client) == .stopped(sent: 3))
         #expect(outbox.pages.map(\.url) == ["https://bad1.example/", "https://bad2.example/"])
-        // Five tries each while Hister takes others, and they're listed.
-        for i in 0..<Outbox.maxAttempts {
-            try outbox.enqueue(page("https://more.example/\(i)"))
+        // A few minutes of other pages cost one try, not all of them.
+        for i in 0..<20 {
+            try outbox.enqueue(page("https://live.example/\(i)"))
             await outbox.drain(using: client)
+        }
+        #expect(outbox.pages.count == 2)
+        // Five tries each, an hour apart, while Hister takes others, and they're listed.
+        for hour in 1...Outbox.maxAttempts {
+            try outbox.enqueue(page("https://more.example/\(hour)"))
+            await outbox.drain(using: client, now: .now.addingTimeInterval(Double(hour) * 3700))
         }
         #expect(outbox.pages.isEmpty)
         #expect(outbox.notSaved().count == 2)

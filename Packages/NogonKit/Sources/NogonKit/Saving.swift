@@ -240,8 +240,8 @@ public enum PageFetcher {
 public struct Outbox: Sendable {
     public let directory: URL
     public static let maxAttempts = 5
-    /// A site too busy to give its page gets one try counted in this long:
-    /// the app may drain many times in a few minutes.
+    /// A page gets one try counted in this long, at most: the app may drain
+    /// many times in a few minutes.
     static let tryInterval: TimeInterval = 60 * 60
     /// A page nobody could send for this long is dropped, as the Safari
     /// extension's queue drops its own.
@@ -446,7 +446,6 @@ public struct Outbox: Sendable {
                     continue
                 } catch let error where error is PageFetcher.SiteError || Self.neverLoads(error) {
                     // Busy, or an address the system won't load: kept, a try counted.
-                    if let last = entry.triedAt, now.timeIntervalSince(last) < Self.tryInterval { continue }
                     countTry(&entry, at: file, reason: "Couldn't download it in \(Self.maxAttempts) tries.", now: now)
                     continue
                 } catch {
@@ -553,9 +552,10 @@ public struct Outbox: Sendable {
         try? data.write(to: notSavedFile, options: Self.writeOptions)
     }
 
-    /// A try that failed: the page waits for the next drain, or, out of
-    /// tries, is given up on.
+    /// A try that failed, one counted per `tryInterval`: the page waits for
+    /// the next drain, or, out of tries, is given up on.
     private func countTry(_ entry: inout Entry, at file: URL, reason: String, now: Date) {
+        if let last = entry.triedAt, now.timeIntervalSince(last) < Self.tryInterval { return }
         entry.attempts += 1
         entry.triedAt = now
         if entry.attempts >= Self.maxAttempts {

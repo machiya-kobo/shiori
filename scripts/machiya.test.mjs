@@ -227,7 +227,7 @@ function loadBackground({ storage, network = async () => new Response('{}'), nat
       fetched.push({ url, init });
       return network(url, init);
     },
-    Response, Headers, URL, URLSearchParams, TypeError, JSON, setTimeout, clearTimeout, console, Date, AbortController, Promise,
+    Response, Headers, URL, URLSearchParams, TypeError, JSON, setTimeout, clearTimeout, console, Date, AbortController, TextEncoder, Promise,
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);

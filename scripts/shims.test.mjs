@@ -76,6 +76,7 @@ function loadBackground({ network, storage = fakeStorage({ histerURL: BASE, ...R
     clearTimeout,
     console,
     AbortController,
+    TextEncoder,
   };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
@@ -92,6 +93,8 @@ const offline = () => {
   throw new TypeError('Load failed');
 };
 const queued = (storage) => storage.data.shioriQueueIndex ?? [];
+/** An hour later, for the tries (one is counted an hour). */
+const anHourOn = (storage) => queued(storage).forEach((e) => e.triedAt && (e.triedAt -= 60 * 60 * 1000));
 
 test('an automatic capture made offline is queued with a visit time and answers 201', async () => {
   const { ctx, storage } = loadBackground({ network: offline });
@@ -370,6 +373,7 @@ test('a page the server fails on while it takes others gets five tries, and neve
     await ctx.fetch(BASE + 'api/rules');
     await settle();
     assert.deepEqual(queued(storage).map((e) => [e.pageURL, e.attempts]), i < 5 ? [['https://bad.example/', i]] : []);
+    anHourOn(storage);
   }
   assert.deepEqual(Object.keys(storage.data).filter((k) => k.startsWith('shioriQueueItem:')), []);
 });
@@ -390,9 +394,15 @@ test('two failing pages side by side never hold up the ones behind them', async 
   await ctx.fetch(BASE + 'api/rules');
   await settle();
   assert.deepEqual(queued(storage).map((e) => e.pageURL), ['https://bad1.example/', 'https://bad2.example/']);
-  // Pages saved live say the server is up: the bad ones run out of tries.
-  for (let i = 0; i < 6; i++) {
+  // Pages saved live say the server is up. A few minutes of them cost one try.
+  for (let i = 0; i < 20; i++) {
     await ctx.fetch(BASE + 'api/add', addInit({ url: `https://live.example/${i}` }));
+    await settle();
+  }
+  assert.deepEqual(queued(storage).map((e) => e.attempts), [1, 1]);
+  for (let i = 0; i < 4; i++) {
+    anHourOn(storage);
+    await ctx.fetch(BASE + 'api/add', addInit({ url: `https://later.example/${i}` }));
     await settle();
   }
   assert.deepEqual(queued(storage), []);
@@ -416,6 +426,29 @@ test('five failing pages in a row let the good ones behind them through', async 
     await new Promise((r) => setTimeout(r, 2)); // failedAt is in milliseconds
   }
   assert.deepEqual(queued(storage).map((e) => e.pageURL).sort(), [1, 2, 3, 4, 5].map((n) => `https://bad${n}.example/`));
+});
+
+test('a long Japanese page finds room among plain ones', async () => {
+  const quota = 10 * 1024 * 1024;
+  const storage = smallStorage(quota);
+  storage.QUOTA_BYTES = quota;
+  const size = () => new TextEncoder().encode(JSON.stringify(storage.data)).length;
+  storage.getBytesInUse = async () => size();
+  const { set } = storage;
+  // Full as Safari counts it, in bytes.
+  storage.set = async (items) => {
+    const before = { ...storage.data };
+    await set(items);
+    if (size() > quota) {
+      for (const k of Object.keys(storage.data)) delete storage.data[k];
+      Object.assign(storage.data, before);
+      throw new Error('QUOTA_BYTES quota exceeded');
+    }
+  };
+  const { ctx } = loadBackground({ network: offline, storage });
+  for (let i = 0; i < 40; i++) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://a.example/${i}`, html: 'x'.repeat(300_000) }));
+  await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://ja.example/', html: '日'.repeat(600_000) }));
+  assert.equal(queued(storage).at(-1).pageURL, 'https://ja.example/');
 });
 
 test('a page that fits is stored before any other goes, even with little room left', async () => {
@@ -842,7 +875,7 @@ function loadCombinedSearch({
       fetched.push(url);
       return searchPage && url.startsWith(searchPage) ? pageUp(url, init) : network(url, init);
     },
-    Response, Headers, URL, TypeError, JSON, setTimeout, clearTimeout, console, Date, AbortController,
+    Response, Headers, URL, TypeError, JSON, setTimeout, clearTimeout, console, Date, AbortController, TextEncoder,
   };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
@@ -1211,7 +1244,7 @@ test("Safari's whole background on the Mac: the badge counts the queue and the r
       tabs: { update: async () => {}, onUpdated: { addListener() {} } },
     },
     fetch: async () => new Response('{}'),
-    Response, Headers, URL, URLSearchParams, TypeError, JSON, setTimeout, clearTimeout, console, Date, AbortController,
+    Response, Headers, URL, URLSearchParams, TypeError, JSON, setTimeout, clearTimeout, console, Date, AbortController, TextEncoder,
   };
   ctx.globalThis = ctx;
   vm.createContext(ctx);

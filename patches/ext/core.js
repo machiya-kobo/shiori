@@ -120,11 +120,12 @@ const shioriHisterToken = (() => {
   const ITEM_PREFIX = 'shioriQueueItem:';
   const RULES_KEY = 'shioriCachedRules';
   const MAX_ITEMS = 100;
-  const MAX_BYTES = 24 * 1024 * 1024; // UTF-16 code units, close enough
+  const MAX_BYTES = 24 * 1024 * 1024;
   // Safari's own limit comes first: 10 MB (QUOTA_BYTES) for all the extension
   // stores. This much of it stays free for the settings and the skip rules.
   const RESERVE_BYTES = 512 * 1024;
   const MAX_ATTEMPTS = 5;
+  const TRY_INTERVAL_MS = 60 * 60 * 1000; // a page loses one try in this long, at most
   const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
   const originalFetch = globalThis.fetch.bind(globalThis);
@@ -216,7 +217,8 @@ const shioriHisterToken = (() => {
       const entry = {
         key,
         pageURL: stamped.pageURL,
-        bytes: body.length,
+        // As stored: Japanese takes three bytes a letter, not one.
+        bytes: new TextEncoder().encode(body).length,
         attempts: 0,
         queuedAt: Date.now(),
       };
@@ -309,14 +311,18 @@ const shioriHisterToken = (() => {
 
   /** The server failed on a page: it goes behind the others next time (or two
    *  of them in front would hold up the rest for good). `count`s a try when the
-   *  server took another: out of tries, the page goes. */
+   *  server took another, one an hour: five pages saved in as many minutes
+   *  mustn't use them up. Out of tries, the page goes. */
   function markFailed(key, count) {
     return withLock(async () => {
       const index = await readIndex();
       const e = index.find((x) => x.key === key);
       if (!e) return;
       e.failedAt = Date.now();
-      if (count) e.attempts = (e.attempts ?? 0) + 1;
+      if (count && Date.now() - (e.triedAt ?? 0) >= TRY_INTERVAL_MS) {
+        e.triedAt = Date.now();
+        e.attempts = (e.attempts ?? 0) + 1;
+      }
       if (e.attempts >= MAX_ATTEMPTS) return take(key);
       await storage.set({ [INDEX_KEY]: index });
     });
