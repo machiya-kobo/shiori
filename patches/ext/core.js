@@ -126,6 +126,7 @@ const shioriHisterToken = (() => {
   const RESERVE_BYTES = 512 * 1024;
   const MAX_ATTEMPTS = 5;
   const TRY_INTERVAL_MS = 60 * 60 * 1000; // a page loses one try in this long, at most
+  const REST_MS = 10 * 60 * 1000; // and after any failure it isn't sent again for this long
   const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
   const originalFetch = globalThis.fetch.bind(globalThis);
@@ -337,9 +338,13 @@ const shioriHisterToken = (() => {
     try {
       for (;;) {
         // Oldest first, but the ones that failed last after all the others. One
-        // that just lost a try rests for the hour: every save drains, and it
-        // would go out again each time, megabytes of it.
-        const head = (await readIndex()).filter((e) => !passed.has(e.key) && Date.now() - (e.triedAt ?? 0) >= TRY_INTERVAL_MS).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0))[0];
+        // that lost a try rests for the hour, and one that failed for ten
+        // minutes unless the server has just taken a page: every save, rules
+        // reply and start of the worker drains, and each would send it again,
+        // megabytes of it.
+        const now = Date.now();
+        const resting = (e) => now - (e.triedAt ?? 0) < TRY_INTERVAL_MS || (!up && now - (e.failedAt ?? 0) < REST_MS);
+        const head = (await readIndex()).filter((e) => !passed.has(e.key) && !resting(e)).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0))[0];
         if (!head) return;
         const item = (await storage.get([head.key]))[head.key];
         const expired = Date.now() - (head.queuedAt ?? Date.now()) > MAX_AGE_MS;

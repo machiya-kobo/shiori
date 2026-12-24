@@ -93,8 +93,11 @@ const offline = () => {
   throw new TypeError('Load failed');
 };
 const queued = (storage) => storage.data.shioriQueueIndex ?? [];
-/** An hour later, for the tries (one is counted an hour). */
-const anHourOn = (storage) => queued(storage).forEach((e) => e.triedAt && (e.triedAt -= 60 * 60 * 1000));
+/** Minutes later, for the pages that failed (they rest 10) or lost a try (an hour). */
+const minutesOn = (storage, minutes) => queued(storage).forEach((e) => {
+  for (const k of ['triedAt', 'failedAt']) if (e[k]) e[k] -= minutes * 60 * 1000;
+});
+const anHourOn = (storage) => minutesOn(storage, 60);
 
 test('an automatic capture made offline is queued with a visit time and answers 201', async () => {
   const { ctx, storage } = loadBackground({ network: offline });
@@ -342,11 +345,16 @@ test("a server that's down costs no waiting page a try, however often it's asked
     });
     for (const p of ['a', 'b', 'c']) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://${p}.example/` }));
     mode = 'broken';
+    calls.length = 0;
     for (let i = 0; i < 12; i++) {
       await ctx.fetch(BASE + 'api/rules');
       await settle();
     }
     assert.deepEqual(queued(storage).map((e) => e.attempts), [0, 0, 0], `${status}`);
+    // Nor its data: each goes out once in these minutes, not at every wake.
+    const sends = calls.filter((c) => c.url.endsWith('api/add')).length;
+    if (status !== 429) assert.equal(sends, 3, `${status}: sent ${sends} times`);
+    minutesOn(storage, 10);
     mode = 'up';
     calls.length = 0;
     await ctx.fetch(BASE + 'api/rules');
@@ -530,6 +538,7 @@ test('pages queued by the version before still go, tries and all', async () => {
   const { ctx, calls } = loadBackground({ storage, network: (url) => new Response('{}', { status: url.endsWith('api/add') ? status : 200 }) });
   await settle();
   assert.equal(queued(storage).length, 2);
+  minutesOn(storage, 10);
   status = 201;
   calls.length = 0;
   await ctx.fetch(BASE + 'api/rules');
