@@ -118,6 +118,46 @@ struct SavingTests {
         #expect(outbox.notSaved().map(\.reason) == ["Nogon answered 500 5 times."])
     }
 
+    @Test func twoFailingPagesSideBySideNeverHoldUpTheOthers() async throws {
+        let outbox = Outbox(directory: dir)
+        for host in ["bad1", "bad2", "g1", "g2", "g3"] { try outbox.enqueue(page("https://\(host).example/")) }
+        StubProtocol.handle(Self.host) { request in
+            ((try jsonBody(request)["url"] as? String)?.contains("bad") == true ? 500 : 201, Data())
+        }
+        #expect(await outbox.drain(using: client) == .stopped(sent: 0))
+        #expect(await outbox.drain(using: client) == .stopped(sent: 3))
+        #expect(outbox.pages.map(\.url) == ["https://bad1.example/", "https://bad2.example/"])
+        // Five tries each while Hister takes others, and they're listed.
+        for i in 0..<Outbox.maxAttempts {
+            try outbox.enqueue(page("https://more.example/\(i)"))
+            await outbox.drain(using: client)
+        }
+        #expect(outbox.pages.isEmpty)
+        #expect(outbox.notSaved().count == 2)
+    }
+
+    @Test func aRowOfFailingPagesLetsTheGoodOnesBehindThemThrough() async throws {
+        let outbox = Outbox(directory: dir)
+        for host in ["bad1", "bad2", "bad3", "bad4", "bad5", "g1", "g2", "g3"] { try outbox.enqueue(page("https://\(host).example/")) }
+        StubProtocol.handle(Self.host) { request in
+            ((try jsonBody(request)["url"] as? String)?.contains("bad") == true ? 500 : 201, Data())
+        }
+        for minute in 0..<3 { await outbox.drain(using: client, now: .now.addingTimeInterval(Double(minute) * 60)) }
+        #expect(Set(outbox.pages.map(\.url)) == Set((1...5).map { "https://bad\($0).example/" }))
+    }
+
+    /// The last page failed after others went: that page's fault, so the app
+    /// doesn't say Hister is out of reach; the page still waits.
+    @Test func aFailureAfterOthersWentIsThePagesOwn() async throws {
+        let outbox = Outbox(directory: dir)
+        for host in ["g1", "bad1"] { try outbox.enqueue(page("https://\(host).example/")) }
+        StubProtocol.handle(Self.host) { request in
+            ((try jsonBody(request)["url"] as? String)?.contains("bad") == true ? 500 : 201, Data())
+        }
+        #expect(await outbox.drain(using: client) == .sent(1))
+        #expect(outbox.pages.map(\.url) == ["https://bad1.example/"])
+    }
+
     @Test func aLinkSharedOfflineWaitsHoweverManyDrainsFindNoNetwork() async throws {
         let outbox = Outbox(directory: dir)
         try outbox.enqueue(NewPage(url: "https://later.example/", title: "later.example", via: "share"))

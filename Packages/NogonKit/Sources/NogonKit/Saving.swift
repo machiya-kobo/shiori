@@ -386,8 +386,9 @@ public struct Outbox: Sendable {
 
     /// Sends oldest first. Stops when Hister is unreachable, busy or wants a
     /// sign-in, no try counted. A page it fails on (5xx, or a proxy's 404) is
-    /// passed over for the next: a second failure is the server's, so all of
-    /// it waits; an answer for the next counts a try for the first. Drops
+    /// passed over for the next, and goes behind the others next time
+    /// (`passOver`); two in a row stop it. A try is counted only when Hister
+    /// takes another page in the same run. Drops
     /// pages Hister refuses for good (skip rule, too large, sensitive, a
     /// request it can't read), pages older than `maxAge` and pages out of
     /// tries, each listed in `notSaved()`. A page kept as its link alone
@@ -398,14 +399,26 @@ public struct Outbox: Sendable {
     public func drain(using client: NogonClient, now: Date = .now,
                       fetch: (@Sendable (URL) async throws -> PageFetcher.Fetched)? = nil) async -> DrainResult {
         var sent = 0
-        // The last page Hister failed on, not yet known to be at fault.
+        // Hister has answered for a page in this run: a failure is the page's own.
+        var up = false
+        // The page before failed too, not yet known to be at fault.
         var failed: (entry: Entry, file: URL, reason: String)?
-        // Hister answered for a page, so the failure before it was that page's.
+        var failures = 0
         func answered() {
             if var last = failed { countTry(&last.entry, at: last.file, reason: last.reason, now: now) }
             failed = nil
+            failures = 0
+            up = true
         }
-        for item in listing() {
+        // True to stop: two in a row.
+        func failedOn(_ entry: Entry, _ file: URL, _ reason: String) -> Bool {
+            var entry = entry
+            passOver(file, now: now)
+            failures += 1
+            if up { countTry(&entry, at: file, reason: reason, now: now) } else if failed == nil { failed = (entry, file, reason) }
+            return failures > 1
+        }
+        for item in inTurn(listing()) {
             var file = item.file
             var downloaded = false
             guard var entry = read(file) else {
@@ -469,16 +482,44 @@ public struct Outbox: Sendable {
                 return .signedOut(sent: sent)
             } catch .notFound {
                 // Hister always has api/add: a 404 is the way there (a proxy).
-                if failed != nil { return .stopped(sent: sent) }
-                failed = (entry, file, "Nogon answered 404 \(Self.maxAttempts) times.")
+                if failedOn(entry, file, "Nogon answered 404 \(Self.maxAttempts) times.") { return .stopped(sent: sent) }
             } catch .server(let status, _) where status != 429 {
-                if failed != nil { return .stopped(sent: sent) }
-                failed = (entry, file, "Nogon answered \(status) \(Self.maxAttempts) times.")
+                if failedOn(entry, file, "Nogon answered \(status) \(Self.maxAttempts) times.") { return .stopped(sent: sent) }
             } catch {
                 return .stopped(sent: sent)
             }
         }
+        // A page that failed while Hister took others isn't Hister out of reach.
         return failed == nil ? .sent(sent) : .stopped(sent: sent)
+    }
+
+    // MARK: Passed over
+
+    /// Not a page: no ".json", so never listed as one.
+    private var passedOverFile: URL { directory.appending(path: "PassedOver.data") }
+
+    /// The files Hister failed on, and when. Kept beside the pages, not in
+    /// them: an order for sending shouldn't need every page read.
+    private func passedOver() -> [String: Date] {
+        (try? Data(contentsOf: passedOverFile)).flatMap { try? JSONDecoder().decode([String: Date].self, from: $0) } ?? [:]
+    }
+
+    private func passOver(_ file: URL, now: Date) {
+        let waiting = Set(listing().map(\.file.lastPathComponent))
+        var list = passedOver().filter { waiting.contains($0.key) }
+        list[file.lastPathComponent] = now
+        try? JSONEncoder().encode(list).write(to: passedOverFile, options: Self.writeOptions)
+    }
+
+    /// Oldest first, but the ones Hister failed on last after all the others:
+    /// two of those in front would hold up the rest for good.
+    private func inTurn(_ items: [Listed]) -> [Listed] {
+        let failed = passedOver()
+        guard !failed.isEmpty else { return items }
+        return items.enumerated().sorted { a, b in
+            let (x, y) = (failed[a.element.file.lastPathComponent], failed[b.element.file.lastPathComponent])
+            return x == y ? a.offset < b.offset : (x ?? .distantPast) < (y ?? .distantPast)
+        }.map(\.element)
     }
 
     /// An address the system refuses to load, network or not.

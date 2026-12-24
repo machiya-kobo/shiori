@@ -374,6 +374,66 @@ test('a page the server fails on while it takes others gets five tries, and neve
   assert.deepEqual(Object.keys(storage.data).filter((k) => k.startsWith('shioriQueueItem:')), []);
 });
 
+test('two failing pages side by side never hold up the ones behind them', async () => {
+  let mode = 'offline';
+  const { ctx, storage } = loadBackground({
+    network: (url, init) => {
+      if (mode === 'offline') offline();
+      if (url.endsWith('api/add')) return new Response('', { status: init.body.includes('bad') ? 500 : 201 });
+      return new Response('{}', { status: 200 });
+    },
+  });
+  for (const p of ['bad1', 'bad2', 'g1', 'g2', 'g3']) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://${p}.example/` }));
+  mode = 'up';
+  await ctx.fetch(BASE + 'api/rules');
+  await settle();
+  await ctx.fetch(BASE + 'api/rules');
+  await settle();
+  assert.deepEqual(queued(storage).map((e) => e.pageURL), ['https://bad1.example/', 'https://bad2.example/']);
+  // Pages saved live say the server is up: the bad ones run out of tries.
+  for (let i = 0; i < 6; i++) {
+    await ctx.fetch(BASE + 'api/add', addInit({ url: `https://live.example/${i}` }));
+    await settle();
+  }
+  assert.deepEqual(queued(storage), []);
+  assert.deepEqual(itemKeys(storage), []);
+});
+
+test('five failing pages in a row let the good ones behind them through', async () => {
+  let mode = 'offline';
+  const { ctx, storage } = loadBackground({
+    network: (url, init) => {
+      if (mode === 'offline') offline();
+      if (url.endsWith('api/add')) return new Response('', { status: init.body.includes('bad') ? 500 : 201 });
+      return new Response('{}', { status: 200 });
+    },
+  });
+  for (const p of ['bad1', 'bad2', 'bad3', 'bad4', 'bad5', 'g1', 'g2', 'g3']) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://${p}.example/` }));
+  mode = 'up';
+  for (let i = 0; i < 3; i++) {
+    await ctx.fetch(BASE + 'api/rules');
+    await settle();
+    await new Promise((r) => setTimeout(r, 2)); // failedAt is in milliseconds
+  }
+  assert.deepEqual(queued(storage).map((e) => e.pageURL).sort(), [1, 2, 3, 4, 5].map((n) => `https://bad${n}.example/`));
+});
+
+test('a page that fits is stored before any other goes, even with little room left', async () => {
+  const quota = 10 * 1024 * 1024;
+  const storage = smallStorage(quota);
+  storage.QUOTA_BYTES = quota;
+  storage.getBytesInUse = async () => JSON.stringify(storage.data).length;
+  const { ctx } = loadBackground({ network: offline, storage });
+  for (let i = 0; i < 40; i++) await ctx.fetch(BASE + 'api/add', addInit({ url: `https://a.example/${i}`, html: 'x'.repeat(300_000) }));
+  const log = [];
+  const { set, remove } = storage;
+  storage.set = (items) => { log.push(Object.keys(items).some((k) => k.startsWith('shioriQueueItem:')) ? 'store' : 'index'); return set(items); };
+  storage.remove = (keys) => { log.push('remove'); return remove(keys); };
+  await ctx.fetch(BASE + 'api/add', addInit({ url: 'https://new.example/', html: 'x'.repeat(300_000) }));
+  assert.equal(queued(storage).at(-1).pageURL, 'https://new.example/');
+  assert.deepEqual(log, ['store', 'remove', 'index']);
+});
+
 // Safari's own limit on an extension's storage, smaller than the queue's cap.
 function smallStorage(limit) {
   const storage = fakeStorage({ histerURL: BASE, ...RULES });

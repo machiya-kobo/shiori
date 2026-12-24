@@ -235,22 +235,20 @@ const shioriHisterToken = (() => {
   }
 
   /** Writes a capture and the index in one go, then removes `gone` (the
-   *  page's older copy, what the cap pushed out): nothing goes before the
-   *  new copy is there. With no room (Safari's limit), `gone` goes first,
-   *  then the oldest of `waiting`, up to twice the page's size and the
-   *  reserve. Still refused, all of it is put back, and false. Under the
-   *  lock. */
+   *  page's older copy, what the cap pushed out), and the oldest of `waiting`
+   *  till the reserve is free again: nothing goes before the new copy is
+   *  there. Only a page Safari has no room for at all needs some made first:
+   *  `gone`, then the oldest, up to twice its size. Still refused, all of it
+   *  is put back, and false. Under the lock. */
   async function store(entry, item, waiting, gone) {
-    const write = async () => {
-      const used = storage.getBytesInUse ? await storage.getBytesInUse().catch(() => 0) : 0;
-      if (used + entry.bytes + RESERVE_BYTES > (storage.QUOTA_BYTES ?? Infinity)) return false;
-      return storage.set({ [entry.key]: item, [INDEX_KEY]: [...waiting, entry] }).then(() => true, () => false);
-    };
+    const write = () => storage.set({ [entry.key]: item, [INDEX_KEY]: [...waiting, entry] }).then(() => true, () => false);
+    const tight = async () => !!storage.getBytesInUse
+      && (await storage.getBytesInUse().catch(() => 0)) + RESERVE_BYTES > (storage.QUOTA_BYTES ?? Infinity);
     const before = await readIndex();
     const taken = {};
     let freed = 0;
     let stored = await write();
-    while (!stored && freed < 2 * entry.bytes + RESERVE_BYTES) {
+    while (!stored && freed < 2 * entry.bytes) {
       const e = gone.shift() || waiting.shift();
       if (!e) break;
       Object.assign(taken, await storage.get([e.key]));
@@ -260,6 +258,11 @@ const shioriHisterToken = (() => {
     }
     if (stored) {
       if (gone.length) await storage.remove(gone.map((e) => e.key)).catch(() => {});
+      while (waiting.length && (await tight())) {
+        const e = waiting.shift();
+        await storage.remove(e.key).catch(() => {});
+        await storage.set({ [INDEX_KEY]: [...waiting, entry] }).catch(() => {});
+      }
       return true;
     }
     for (const [key, value] of Object.entries(taken)) await storage.set({ [key]: value }).catch(() => {});
@@ -304,26 +307,31 @@ const shioriHisterToken = (() => {
     await storage.set({ [INDEX_KEY]: index });
   }
 
-  /** A page the server failed on while it took another: out of tries, it goes. */
-  function countTry(key) {
+  /** The server failed on a page: it goes behind the others next time (or two
+   *  of them in front would hold up the rest for good). `count`s a try when the
+   *  server took another: out of tries, the page goes. */
+  function markFailed(key, count) {
     return withLock(async () => {
       const index = await readIndex();
       const e = index.find((x) => x.key === key);
       if (!e) return;
-      e.attempts = (e.attempts ?? 0) + 1;
+      e.failedAt = Date.now();
+      if (count) e.attempts = (e.attempts ?? 0) + 1;
       if (e.attempts >= MAX_ATTEMPTS) return take(key);
       await storage.set({ [INDEX_KEY]: index });
     });
   }
 
-  async function drain() {
+  // `up`: the server has just taken a page, so a failure is the page's.
+  async function drain({ up = false } = {}) {
     if (draining) return;
     draining = true;
     const passed = new Set(); // failed in this run: left for the next
     let failed = null; // the last of them, not yet known to be at fault
     try {
       for (;;) {
-        const head = (await readIndex()).find((e) => !passed.has(e.key));
+        // Oldest first, but the ones that failed last after all the others.
+        const head = (await readIndex()).filter((e) => !passed.has(e.key)).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0))[0];
         if (!head) return;
         const item = (await storage.get([head.key]))[head.key];
         const expired = Date.now() - (head.queuedAt ?? Date.now()) > MAX_AGE_MS;
@@ -355,16 +363,18 @@ const shioriHisterToken = (() => {
           // Busy: everything waits, no try counted.
           if (r.status === 429) return;
           if (r.status >= 500) {
-            // The server's trouble, or this page's? The next page tells: a
-            // second failure is the server's, and everything waits.
+            // The server's trouble, or this page's? Two in a row: stop, the
+            // others go first next time. A try only if it takes another page.
+            passed.add(head.key);
+            await markFailed(head.key, up);
             if (failed) return;
             failed = head;
-            passed.add(head.key);
             continue;
           }
           // It answered for this page, so the one before it was at fault.
-          if (failed) await countTry(failed.key);
+          if (failed && !up) await markFailed(failed.key, true);
           failed = null;
+          up = true;
         }
         await withLock(() => take(head.key));
       }
@@ -552,7 +562,7 @@ const shioriHisterToken = (() => {
       } else {
         // The server has answered for this page; a queued copy is stale.
         await forget(prepared.pageURL).catch(() => {});
-        void drain();
+        void drain({ up: true });
       }
       return r;
     }
