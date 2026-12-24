@@ -5,13 +5,22 @@ Every deploy of Shiori is a release: a version here, the same as
 features, patch for fixes). The
 hosted pages serve this file as `/_shiori/CHANGELOG.md`.
 
+## 1.37.3 (2026-12-24)
+
+A fix for pages waiting to be sent.
+
+- Two waiting pages in a row that your server fails on no longer hold up the
+  pages behind them. The ones that failed go last the next time.
+- In Safari, a new page is stored before an older one makes room for it,
+  unless there's no room at all.
+
 ## 1.37.2 (2026-12-24)
 
 Pages waiting to be sent are no longer lost, and the web app's pictures are
 back.
 
 - The web app shows pictures from web searches again: Images, and the
-  thumbnails in Web, Videos and News. They had been missing since 1.36.1.
+  thumbnails in Web and Videos. They had been missing since 1.36.1.
 - A page waiting to be sent, from Safari or the share sheet, stays while
   your server is down or busy, for up to 14 days. It used to be dropped
   after five failed tries. A page is still given up on when the server
