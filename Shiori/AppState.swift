@@ -925,14 +925,15 @@ final class AppState {
     }
 
     /// Sends what the share sheet and shortcuts queued.
-    func sendWaiting() async {
+    /// `asked`: Send Now, so pages resting after a failed try go too.
+    func sendWaiting(asked: Bool = false) async {
         guard !isSending, let outbox, let client else {
             refreshWaiting()
             return
         }
         isSending = true
         // A page kept as its link alone is downloaded here first.
-        let result = await outbox.drain(using: client, fetch: { try await PageFetcher.fetchPreferringHTTPS($0) })
+        let result = await outbox.drain(using: client, asked: asked, fetch: { try await PageFetcher.fetchPreferringHTTPS($0) })
         isSending = false
         sendStop = switch result {
         case .sent: nil

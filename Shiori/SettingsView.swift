@@ -740,7 +740,7 @@ private struct WaitingSection: View {
             }
             if waiting.outbox.count > 0 {
                 Button(app.isSending ? "Sending…" : "Send Now") {
-                    Task { await app.sendWaiting() }
+                    Task { await app.sendWaiting(asked: true) }
                 }
                 .disabled(app.isSending)
                 if let stop = app.sendStop, !app.isSending {

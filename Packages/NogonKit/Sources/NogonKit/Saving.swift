@@ -394,9 +394,11 @@ public struct Outbox: Sendable {
     /// tries, each listed in `notSaved()`. A page kept as its link alone
     /// (the site or the network was down when it was shared) is downloaded
     /// with `fetch` first: a site error drops it, a busy site counts a try
-    /// (one per `tryInterval`), and no network counts none.
+    /// and no network counts none. A page that lost a try rests for
+    /// `tryInterval`, neither sent nor downloaded again, unless the user
+    /// `asked` (Send Now).
     @discardableResult
-    public func drain(using client: NogonClient, now: Date = .now,
+    public func drain(using client: NogonClient, now: Date = .now, asked: Bool = false,
                       fetch: (@Sendable (URL) async throws -> PageFetcher.Fetched)? = nil) async -> DrainResult {
         var sent = 0
         // Hister has answered for a page in this run: a failure is the page's own.
@@ -433,6 +435,7 @@ public struct Outbox: Sendable {
                 drop(file, page: entry.page, reason: Self.tooOld, now: now)
                 continue
             }
+            if !asked, resting(entry, now: now) { continue }
             if let fetch, (entry.page.html ?? "").isEmpty, (entry.page.text ?? "").isEmpty, let url = URL(string: entry.page.url) {
                 do {
                     let fetched = try await fetch(url)
@@ -552,10 +555,14 @@ public struct Outbox: Sendable {
         try? data.write(to: notSavedFile, options: Self.writeOptions)
     }
 
+    private func resting(_ entry: Entry, now: Date) -> Bool {
+        entry.triedAt.map { now.timeIntervalSince($0) < Self.tryInterval } ?? false
+    }
+
     /// A try that failed, one counted per `tryInterval`: the page waits for
     /// the next drain, or, out of tries, is given up on.
     private func countTry(_ entry: inout Entry, at file: URL, reason: String, now: Date) {
-        if let last = entry.triedAt, now.timeIntervalSince(last) < Self.tryInterval { return }
+        if resting(entry, now: now) { return }
         entry.attempts += 1
         entry.triedAt = now
         if entry.attempts >= Self.maxAttempts {

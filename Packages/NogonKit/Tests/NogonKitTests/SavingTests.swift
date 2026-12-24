@@ -133,6 +133,17 @@ struct SavingTests {
             await outbox.drain(using: client)
         }
         #expect(outbox.pages.count == 2)
+        // And each goes out no more than twice meanwhile: before Hister took
+        // another page, and when that cost it the try.
+        func sent(_ host: String) throws -> Int {
+            try StubProtocol.requests(Self.host).filter { try jsonBody($0)["url"] as? String == "https://\(host).example/" }.count
+        }
+        #expect(try sent("bad1") <= 2 && sent("bad2") <= 2)
+        // Unless the user asks (Send Now).
+        let before = try sent("bad1")
+        await outbox.drain(using: client, asked: true)
+        #expect(try sent("bad1") == before + 1)
+        #expect(outbox.pages.count == 2)
         // Five tries each, an hour apart, while Hister takes others, and they're listed.
         for hour in 1...Outbox.maxAttempts {
             try outbox.enqueue(page("https://more.example/\(hour)"))

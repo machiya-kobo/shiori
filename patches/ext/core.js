@@ -336,8 +336,10 @@ const shioriHisterToken = (() => {
     let failed = null; // the last of them, not yet known to be at fault
     try {
       for (;;) {
-        // Oldest first, but the ones that failed last after all the others.
-        const head = (await readIndex()).filter((e) => !passed.has(e.key)).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0))[0];
+        // Oldest first, but the ones that failed last after all the others. One
+        // that just lost a try rests for the hour: every save drains, and it
+        // would go out again each time, megabytes of it.
+        const head = (await readIndex()).filter((e) => !passed.has(e.key) && Date.now() - (e.triedAt ?? 0) >= TRY_INTERVAL_MS).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0))[0];
         if (!head) return;
         const item = (await storage.get([head.key]))[head.key];
         const expired = Date.now() - (head.queuedAt ?? Date.now()) > MAX_AGE_MS;

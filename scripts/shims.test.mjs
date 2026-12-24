@@ -380,10 +380,11 @@ test('a page the server fails on while it takes others gets five tries, and neve
 
 test('two failing pages side by side never hold up the ones behind them', async () => {
   let mode = 'offline';
+  let badSent = 0;
   const { ctx, storage } = loadBackground({
     network: (url, init) => {
       if (mode === 'offline') offline();
-      if (url.endsWith('api/add')) return new Response('', { status: init.body.includes('bad') ? 500 : 201 });
+      if (url.endsWith('api/add') && init.body.includes('bad')) return badSent++, new Response('', { status: 500 });
       return new Response('{}', { status: 200 });
     },
   });
@@ -395,11 +396,13 @@ test('two failing pages side by side never hold up the ones behind them', async 
   await settle();
   assert.deepEqual(queued(storage).map((e) => e.pageURL), ['https://bad1.example/', 'https://bad2.example/']);
   // Pages saved live say the server is up. A few minutes of them cost one try.
+  badSent = 0;
   for (let i = 0; i < 20; i++) {
     await ctx.fetch(BASE + 'api/add', addInit({ url: `https://live.example/${i}` }));
     await settle();
   }
   assert.deepEqual(queued(storage).map((e) => e.attempts), [1, 1]);
+  assert.ok(badSent <= 2, `sent ${badSent} times in a few minutes`);
   for (let i = 0; i < 4; i++) {
     anHourOn(storage);
     await ctx.fetch(BASE + 'api/add', addInit({ url: `https://later.example/${i}` }));
@@ -407,6 +410,8 @@ test('two failing pages side by side never hold up the ones behind them', async 
   }
   assert.deepEqual(queued(storage), []);
   assert.deepEqual(itemKeys(storage), []);
+  // Two pages, five tries each, and two sends from before the server took any.
+  assert.ok(badSent <= 10, `sent ${badSent} times in all`);
 });
 
 test('five failing pages in a row let the good ones behind them through', async () => {
