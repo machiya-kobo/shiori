@@ -64,6 +64,13 @@ function reset(list) {
   server.calls = [];
 }
 
+test("a web result's picture goes through SearXNG's image proxy, under either of its names", () => {
+  globalThis.location ??= new URL('https://app.example/');
+  assert.equal(api.proxiedImage('/image?url=x&h=y'), '/searx/image?url=x&h=y');
+  assert.equal(api.proxiedImage('/image_proxy?url=x&h=y'), '/searx/image_proxy?url=x&h=y');
+  for (const no of ['https://pictures.example/a.png', '/search?q=x', '', null]) assert.equal(api.proxiedImage(no), '');
+});
+
 test("the web app's vaults come from Kura and say which are shared; a failure shares none", async () => {
   reset(vaults(false));
   assert.equal((await api.kuraVaults()).length, 2);
