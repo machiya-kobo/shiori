@@ -42,6 +42,18 @@ public struct NewPage: Codable, Sendable, Equatable {
         self.metadata = metadata
     }
 
+    /// Shared again while `waiting` was still queued: its label stays unless
+    /// this one has its own, and a bare link (shared with no network) doesn't
+    /// replace the page's content.
+    mutating func keep(from waiting: NewPage) {
+        label = label ?? waiting.label
+        guard (html ?? "").isEmpty, (text ?? "").isEmpty else { return }
+        html = waiting.html
+        text = waiting.text
+        // A bare link's title is its host's name when the app sharing it gave none.
+        if !waiting.title.isEmpty, title.isEmpty || title == URL(string: url)?.host() { title = waiting.title }
+    }
+
     public enum MetadataValue: Codable, Sendable, Equatable {
         case string(String)
         case bool(Bool)
@@ -228,6 +240,9 @@ public enum PageFetcher {
 public struct Outbox: Sendable {
     public let directory: URL
     public static let maxAttempts = 5
+    /// A site too busy to give its page gets one try counted in this long:
+    /// the app may drain many times in a few minutes.
+    static let tryInterval: TimeInterval = 60 * 60
     /// A page nobody could send for this long is dropped, as the Safari
     /// extension's queue drops its own.
     public static let maxAge: TimeInterval = 14 * 24 * 60 * 60
@@ -257,6 +272,8 @@ public struct Outbox: Sendable {
     struct Entry: Codable {
         var page: NewPage
         var attempts: Int
+        /// When the last try was counted (nil in a file from before 1.37.2).
+        var triedAt: Date?
     }
 
     public struct Status: Sendable, Equatable {
@@ -295,8 +312,9 @@ public struct Outbox: Sendable {
     static let tooOld = "Waited more than \(Int(maxAge / 86400)) days."
 
     /// Queues a page, stamping its visit time if it has none. A page
-    /// already waiting is replaced, keeping its first time. Throws `Full`
-    /// past `maxCount` pages or `maxBytes`.
+    /// already waiting is replaced, keeping its first time, its label when
+    /// this one has none, and its content when this one is a bare link.
+    /// Throws `Full` past `maxCount` pages or `maxBytes`.
     public func enqueue(_ page: NewPage, now: Date = .now) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // Pages in transit, holding their HTML: not for device backups.
@@ -312,19 +330,23 @@ public struct Outbox: Sendable {
         for item in listing() {
             var added = item.added
             var same = false
+            var waiting: NewPage?
             if let itemKey = item.key {
                 // The same key: read that one alone, to be sure it's the same address.
                 if itemKey == key, let entry = read(item.file), entry.page.url == page.url {
                     same = true
+                    waiting = entry.page
                     added = entry.page.added
                 }
             } else if let entry = read(item.file) {
                 // Queued before names said what's inside.
                 same = entry.page.url == page.url
+                waiting = entry.page
                 added = entry.page.added
             }
             if same {
                 page.added = page.added ?? added
+                if let waiting { page.keep(from: waiting) }
                 replaced.append(item.file)
             } else if let added, now.timeIntervalSince1970 - TimeInterval(added) > Self.maxAge {
                 // Too old to send: gone now, not only when a drain reaches it.
@@ -362,19 +384,30 @@ public struct Outbox: Sendable {
         case signedOut(sent: Int)
     }
 
-    /// Sends oldest first. Stops at the first unreachable/unwell reply
-    /// (a try counted for a reply, none for no answer or a sign-in); drops
+    /// Sends oldest first. Stops when Hister is unreachable, busy or wants a
+    /// sign-in, no try counted. A page it fails on (5xx, or a proxy's 404) is
+    /// passed over for the next: a second failure is the server's, so all of
+    /// it waits; an answer for the next counts a try for the first. Drops
     /// pages Hister refuses for good (skip rule, too large, sensitive, a
     /// request it can't read), pages older than `maxAge` and pages out of
     /// tries, each listed in `notSaved()`. A page kept as its link alone
     /// (the site or the network was down when it was shared) is downloaded
-    /// with `fetch` first: a site error drops it, a busy site keeps it a try.
+    /// with `fetch` first: a site error drops it, a busy site counts a try
+    /// (one per `tryInterval`), and no network counts none.
     @discardableResult
     public func drain(using client: NogonClient, now: Date = .now,
                       fetch: (@Sendable (URL) async throws -> PageFetcher.Fetched)? = nil) async -> DrainResult {
         var sent = 0
+        // The last page Hister failed on, not yet known to be at fault.
+        var failed: (entry: Entry, file: URL, reason: String)?
+        // Hister answered for a page, so the failure before it was that page's.
+        func answered() {
+            if var last = failed { countTry(&last.entry, at: last.file, reason: last.reason, now: now) }
+            failed = nil
+        }
         for item in listing() {
-            let file = item.file
+            var file = item.file
+            var downloaded = false
             guard var entry = read(file) else {
                 // Unreadable (a damaged write, or a newer app's shape): the
                 // page is lost either way, so say so rather than nothing.
@@ -391,15 +424,20 @@ public struct Outbox: Sendable {
                 do {
                     let fetched = try await fetch(url)
                     entry.page.html = fetched.html
+                    downloaded = true
                     if !fetched.url.isEmpty { entry.page.url = fetched.url }
                     if !fetched.title.isEmpty, entry.page.title.isEmpty || entry.page.title == url.host() { entry.page.title = fetched.title }
                 } catch let error as PageFetcher.SiteError where !error.isTemporary {
                     Self.log.notice("Dropping an outbox entry: the site answered \(error.status)")
                     drop(file, page: entry.page, reason: error.message, now: now)
                     continue
-                } catch {
-                    // Busy or out of reach: kept, a try counted, for the next drain.
+                } catch let error where error is PageFetcher.SiteError || Self.neverLoads(error) {
+                    // Busy, or an address the system won't load: kept, a try counted.
+                    if let last = entry.triedAt, now.timeIntervalSince(last) < Self.tryInterval { continue }
                     countTry(&entry, at: file, reason: "Couldn't download it in \(Self.maxAttempts) tries.", now: now)
+                    continue
+                } catch {
+                    // No network, or the site is out of reach: it waits, no try counted.
                     continue
                 }
             }
@@ -410,13 +448,18 @@ public struct Outbox: Sendable {
                 drop(file, page: nil, reason: Self.otherVaultsNote, now: now)
                 continue
             }
+            // What was downloaded is kept, whether or not Hister takes it now.
+            if downloaded { file = rewrite(entry, at: file) }
             do {
                 try await client.add(entry.page)
                 sent += 1
                 try? FileManager.default.removeItem(at: file)
+                answered()
             } catch .rejected(let rejection) {
+                answered()
                 drop(file, page: entry.page, reason: rejection.reason, now: now)
             } catch .invalidQuery(let message) {
+                answered()
                 // 400: Hister can't read this page's request; sending it again won't change that.
                 drop(file, page: entry.page, reason: message.isEmpty ? "Nogon couldn't read it." : "Nogon refused it: \(message.prefix(120))", now: now)
             } catch .badResponse {
@@ -425,17 +468,25 @@ public struct Outbox: Sendable {
                 // Kept, no try counted: it goes once this device signs in again.
                 return .signedOut(sent: sent)
             } catch .notFound {
-                // Hister always has api/add: a 404 is the way there (a proxy), so it waits, a try counted.
-                countTry(&entry, at: file, reason: "Nogon answered 404 \(Self.maxAttempts) times.", now: now)
-                return .stopped(sent: sent)
-            } catch .server(let status, _) {
-                countTry(&entry, at: file, reason: "Nogon answered \(status) \(Self.maxAttempts) times.", now: now)
-                return .stopped(sent: sent)
+                // Hister always has api/add: a 404 is the way there (a proxy).
+                if failed != nil { return .stopped(sent: sent) }
+                failed = (entry, file, "Nogon answered 404 \(Self.maxAttempts) times.")
+            } catch .server(let status, _) where status != 429 {
+                if failed != nil { return .stopped(sent: sent) }
+                failed = (entry, file, "Nogon answered \(status) \(Self.maxAttempts) times.")
             } catch {
                 return .stopped(sent: sent)
             }
         }
-        return .sent(sent)
+        return failed == nil ? .sent(sent) : .stopped(sent: sent)
+    }
+
+    /// An address the system refuses to load, network or not.
+    private static func neverLoads(_ error: any Error) -> Bool {
+        switch (error as? URLError)?.code {
+        case .appTransportSecurityRequiresSecureConnection, .unsupportedURL, .badURL: true
+        default: false
+        }
     }
 
     // MARK: Not Saved
@@ -465,6 +516,7 @@ public struct Outbox: Sendable {
     /// tries, is given up on.
     private func countTry(_ entry: inout Entry, at file: URL, reason: String, now: Date) {
         entry.attempts += 1
+        entry.triedAt = now
         if entry.attempts >= Self.maxAttempts {
             drop(file, page: entry.page, reason: reason, now: now)
         } else {
@@ -474,14 +526,18 @@ public struct Outbox: Sendable {
 
     /// Writes an entry back under its name (renamed if a download moved its
     /// address). Not if it's gone meanwhile (queued again from the share
-    /// sheet, so a newer copy waits): that one stays the only one.
-    private func rewrite(_ entry: Entry, at file: URL) {
+    /// sheet, so a newer copy waits): that one stays the only one. Returns
+    /// the file it's in now.
+    @discardableResult
+    private func rewrite(_ entry: Entry, at file: URL) -> URL {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)),
             let data = try? JSONEncoder().encode(entry)
-        else { return }
+        else { return file }
         let name = Self.name(queued: Self.queuedPart(of: file.lastPathComponent), added: entry.page.added ?? 0, url: entry.page.url)
-        guard (try? data.write(to: directory.appending(path: name), options: Self.writeOptions)) != nil else { return }
+        let written = directory.appending(path: name)
+        guard (try? data.write(to: written, options: Self.writeOptions)) != nil else { return file }
         if name != file.lastPathComponent { try? FileManager.default.removeItem(at: file) }
+        return written
     }
 
     // MARK: Files

@@ -89,15 +89,109 @@ struct SavingTests {
         #expect(outbox.status().count == 2)
     }
 
-    @Test func aBrokenServerGetsFiveTriesPerPage() async throws {
+    /// Down, or busy, for as long as it takes: no page is given up on.
+    @Test(arguments: [404, 429, 500, 502, 503]) func aServerThatsDownCostsNoTry(status: Int) async throws {
         let outbox = Outbox(directory: dir)
-        try outbox.enqueue(page("https://a.example/"))
-        StubProtocol.handle(Self.host) { _ in (502, Data()) }
-        for _ in 1..<Outbox.maxAttempts { await outbox.drain(using: client) }
+        for host in ["a", "b", "c"] { try outbox.enqueue(page("https://\(host).example/")) }
+        StubProtocol.handle(Self.host) { _ in (status, Data()) }
+        for _ in 0..<(Outbox.maxAttempts * 3) {
+            #expect(await outbox.drain(using: client) == .stopped(sent: 0))
+        }
+        #expect(outbox.status().count == 3)
+        #expect(outbox.notSaved().isEmpty)
+        StubProtocol.handle(Self.host) { _ in (201, Data()) }
+        #expect(await outbox.drain(using: client) == .sent(3))
+    }
+
+    @Test func aPageOnlyItselfToBlameGetsFiveTriesAndHoldsUpNoOther() async throws {
+        let outbox = Outbox(directory: dir)
+        try outbox.enqueue(page("https://bad.example/"))
+        StubProtocol.handle(Self.host) { request in
+            ((try jsonBody(request)["url"] as? String) == "https://bad.example/" ? 500 : 201, Data())
+        }
+        for i in 1...Outbox.maxAttempts {
+            #expect(outbox.pages.map(\.url) == ["https://bad.example/"])
+            try outbox.enqueue(page("https://good.example/\(i)"))
+            #expect(await outbox.drain(using: client) == .sent(1))
+        }
+        #expect(outbox.pages.isEmpty)
+        #expect(outbox.notSaved().map(\.reason) == ["Nogon answered 500 5 times."])
+    }
+
+    @Test func aLinkSharedOfflineWaitsHoweverManyDrainsFindNoNetwork() async throws {
+        let outbox = Outbox(directory: dir)
+        try outbox.enqueue(NewPage(url: "https://later.example/", title: "later.example", via: "share"))
+        StubProtocol.handle(Self.host) { _ in (201, Data()) }
+        for _ in 0..<(Outbox.maxAttempts * 3) {
+            await outbox.drain(using: client, fetch: { _ in throw URLError(.notConnectedToInternet) })
+        }
         #expect(outbox.status().count == 1)
-        await outbox.drain(using: client)
-        #expect(outbox.status().count == 0)
-        #expect(outbox.notSaved().map(\.reason) == ["Nogon answered 502 5 times."])
+        #expect(outbox.notSaved().isEmpty)
+        let result = await outbox.drain(using: client, fetch: { _ in
+            PageFetcher.Fetched(url: "https://later.example/", title: "Later", html: "<p>later</p>")
+        })
+        #expect(result == .sent(1))
+    }
+
+    @Test func aBusySiteIsCountedOnceAnHour() async throws {
+        let outbox = Outbox(directory: dir)
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        try outbox.enqueue(NewPage(url: "https://busy.example/", title: "", via: "share"), now: start)
+        let busy: @Sendable (URL) async throws -> PageFetcher.Fetched = { _ in throw PageFetcher.SiteError(status: 503) }
+        // Many drains in a few minutes are one try.
+        for minute in 0..<20 { await outbox.drain(using: client, now: start + Double(minute) * 60, fetch: busy) }
+        #expect(outbox.status().count == 1)
+        for hour in 1..<Outbox.maxAttempts {
+            #expect(outbox.status().count == 1)
+            await outbox.drain(using: client, now: start + Double(hour) * 3700, fetch: busy)
+        }
+        #expect(outbox.notSaved().map(\.reason) == ["Couldn't download it in 5 tries."])
+    }
+
+    @Test func aPageSharedAgainAsALinkKeepsItsContentAndLabel() throws {
+        let outbox = Outbox(directory: dir)
+        try outbox.enqueue(page("https://a.example/"), now: Date(timeIntervalSince1970: 100))
+        try outbox.enqueue(NewPage(url: "https://a.example/", title: "a.example", via: "share"), now: Date(timeIntervalSince1970: 200))
+        let kept = try #require(outbox.pages.first)
+        #expect(outbox.pages.count == 1)
+        #expect(kept.html == "<p>x</p>")
+        #expect(kept.title == "T")
+        #expect(kept.label == "books")
+        #expect(kept.added == 100)
+        // A newer copy of the page, with a label of its own, replaces both.
+        try outbox.enqueue(NewPage(url: "https://a.example/", title: "New", html: "<p>new</p>", label: "films", via: "share"),
+                           now: Date(timeIntervalSince1970: 300))
+        #expect(outbox.pages.map(\.html) == ["<p>new</p>"])
+        #expect(outbox.pages.map(\.title) == ["New"])
+        #expect(outbox.pages.map(\.label) == ["films"])
+    }
+
+    @Test func aDownloadedLinkIsntDownloadedAgainWhenNogonIsOutOfReach() async throws {
+        let outbox = Outbox(directory: dir)
+        try outbox.enqueue(NewPage(url: "https://later.example/", title: "", via: "share"))
+        StubProtocol.handle(Self.host) { _ in throw URLError(.cannotFindHost) }
+        #expect(await outbox.drain(using: client, fetch: { _ in
+            PageFetcher.Fetched(url: "https://later.example/", title: "Later", html: "<p>later</p>")
+        }) == .stopped(sent: 0))
+        #expect(outbox.pages.map(\.html) == ["<p>later</p>"])
+        StubProtocol.handle(Self.host) { _ in (201, Data()) }
+        #expect(await outbox.drain(using: client, fetch: { _ in throw URLError(.notConnectedToInternet) }) == .sent(1))
+    }
+
+    /// A file as 1.37.1 wrote it, on its last try.
+    @Test func aPageQueuedByTheVersionBeforeStillWaitsAndGoes() async throws {
+        let outbox = Outbox(directory: dir)
+        try outbox.enqueue(page("https://a.example/", added: Int(Date.now.timeIntervalSince1970)))
+        let file = try #require(try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).first)
+        var old = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        old["attempts"] = 4
+        old["triedAt"] = nil
+        try JSONSerialization.data(withJSONObject: old).write(to: file)
+        StubProtocol.handle(Self.host) { _ in (502, Data()) }
+        #expect(await outbox.drain(using: client) == .stopped(sent: 0))
+        #expect(outbox.status().count == 1)
+        StubProtocol.handle(Self.host) { _ in (201, Data()) }
+        #expect(await outbox.drain(using: client) == .sent(1))
     }
 
     @Test func pagesOlderThanTwoWeeksAreDroppedUnsent() async throws {
@@ -254,20 +348,14 @@ struct SavingTests {
         #expect(await outbox.drain(using: client) == .sent(2))
     }
 
-    @Test func aBusyServerCountsATryAndStops() async throws {
+    @Test func aBusyServerIsAskedOnceADrain() async throws {
         let outbox = Outbox(directory: dir)
         try outbox.enqueue(page("https://a.example/"))
         try outbox.enqueue(page("https://b.example/"))
         StubProtocol.handle(Self.host) { _ in (429, Data()) }
-        for _ in 1..<Outbox.maxAttempts {
-            #expect(await outbox.drain(using: client) == .stopped(sent: 0))
-        }
-        // Only the first page was tried each time: the second keeps all its tries.
-        #expect(StubProtocol.requests(Self.host).count == Outbox.maxAttempts - 1)
-        #expect(outbox.status().count == 2)
         #expect(await outbox.drain(using: client) == .stopped(sent: 0))
-        #expect(outbox.pages.map(\.url) == ["https://b.example/"])
-        #expect(outbox.notSaved().map(\.reason) == ["Nogon answered 429 5 times."])
+        #expect(StubProtocol.requests(Self.host).count == 1)
+        #expect(outbox.status().count == 2)
     }
 
     @Test func aMisroutedServerIsRetriedNotDropped() async throws {
